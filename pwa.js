@@ -3,8 +3,12 @@
  'use strict';
  const root=document.documentElement;
  const shortcutAtLaunch=new URLSearchParams(location.search).get('launch')==='desktop';
- const standaloneAtLaunch=shortcutAtLaunch || !!navigator.standalone || ['standalone','fullscreen','window-controls-overlay','minimal-ui'].some(mode=>matchMedia('(display-mode: '+mode+')').matches);
- let installed=standaloneAtLaunch, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
+ const standaloneAtLaunch=!!navigator.standalone || ['standalone','fullscreen','window-controls-overlay','minimal-ui'].some(mode=>matchMedia('(display-mode: '+mode+')').matches);
+ let installed=standaloneAtLaunch||shortcutAtLaunch, installPrompt=null, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();installPrompt=event;
+  const native=document.getElementById('sifPwaNativeInstall');if(native)native.hidden=false;
+ });
  const controls=document.createElement('div');
  controls.id='sifPwaControls';controls.dataset.pwaUi='true';
  const dismissKey='sif-pwa-install-dismissed';
@@ -15,8 +19,25 @@
  document.body.append(controls);
  const installButton=controls.querySelector('#sifPwaInstall'),dismissInstallButton=controls.querySelector('#sifPwaDismiss');
  const guide=document.createElement('section');guide.id='sifPwaGuide';guide.dataset.pwaUi='true';guide.hidden=true;guide.setAttribute('role','dialog');guide.setAttribute('aria-labelledby','sifPwaGuideTitle');
- guide.innerHTML='<header><strong id="sifPwaGuideTitle">Установка СИФ</strong><button type="button" aria-label="Закрыть инструкцию">×</button></header><ol><li>Выйдите из полноэкранного режима (Esc или F11) и уменьшите окно браузера.</li><li>Перетащите ярлык на рабочий стол.<a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a></li><li>Скачайте иконку. В свойствах ярлыка выберите «Сменить значок» и укажите скачанный файл.<a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></li></ol><div id="sifPwaGuideStatus" role="status" hidden></div>';
+ const isYandex=/YaBrowser\//i.test(navigator.userAgent);
+ const manualInstall=isYandex?'В адресной строке Яндекс Браузера выберите «Установить как приложение», затем «Отдельное окно». В настройках приложения включите «Добавить ярлык».':'В меню браузера выберите установку сайта как приложения. Включите создание ярлыка на рабочем столе, если браузер предложит этот вариант.';
+ guide.innerHTML='<header><strong id="sifPwaGuideTitle">Установка СИФ</strong><button type="button" aria-label="Закрыть инструкцию">×</button></header><ol><li>Выйдите из полноэкранного режима (Esc или F11).</li><li>Установите СИФ как приложение, чтобы запускать его в отдельном окне.<button id="sifPwaNativeInstall" type="button" hidden>Установить приложение</button><span id="sifPwaManualInstall">'+manualInstall+'</span></li><li>Запускайте СИФ с созданного браузером ярлыка на рабочем столе.</li></ol><details id="sifPwaLegacy"><summary>Обычный интернет-ярлык (вкладка браузера)</summary><p>Этот вариант открывает сайт в браузере по умолчанию, без гарантии отдельного окна. Перетащите ссылку на рабочий стол.</p><a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a><p>Чтобы сменить значок обычного ярлыка, скачайте файл:</p><a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></details><div id="sifPwaGuideStatus" role="status" hidden></div>';
  document.body.append(guide);
+ const nativeInstall=guide.querySelector('#sifPwaNativeInstall');
+ nativeInstall.hidden=!installPrompt;
+ nativeInstall.addEventListener('click',async()=>{
+  if(document.fullscreenElement){try{await document.exitFullscreen()}catch{}const tip=guide.querySelector('#sifPwaGuideStatus');tip.hidden=false;tip.textContent='Повторно нажмите «Установить приложение».';return}
+  const prompt=installPrompt;
+  if(!prompt)return;
+  installPrompt=null;nativeInstall.hidden=true;
+  const tip=guide.querySelector('#sifPwaGuideStatus');
+  try{
+   await prompt.prompt();
+   const choice=await prompt.userChoice;
+   if(choice?.outcome==='accepted'){tip.hidden=false;tip.textContent='Подтвердите установку в браузере. Для запуска используйте ярлык приложения.'}
+   else{tip.hidden=false;tip.textContent='Установка отменена. Её можно повторить через меню браузера.'}
+  }catch{tip.hidden=false;tip.textContent='Используйте установку приложения через меню браузера.'}
+ });
  function setGuide(open){guide.hidden=!open;installButton.setAttribute('aria-expanded',String(open))}
  function setInstallDismissed(dismissed){
   installDismissed=dismissed;
@@ -59,7 +80,7 @@
  navigator.windowControlsOverlay?.addEventListener('geometrychange',setOverlay);
  new MutationObserver(setOverlay).observe(document.querySelector('title'),{childList:true});
  setOverlay();
- window.addEventListener('appinstalled',()=>{installed=true;sync('full',true)});
+ window.addEventListener('appinstalled',()=>{installed=true;installPrompt=null;nativeInstall.hidden=true;setInstallDismissed(true);sync('full',true)});
  function sync(kind='check',manual=false){
   if(!('serviceWorker' in navigator)){
    if(manual)show('Автономный режим не поддерживается этим браузером.');return

@@ -32,3 +32,11 @@ html.sif-pwa-overlay #sifPwaControls{top:calc(env(titlebar-area-height,32px) + 1
 #sifPwaControls #sifPwaDismiss{display:grid;place-items:center;align-self:stretch;min-width:28px;padding:0 7px;border-radius:0 3px 3px 0;border-left:0;opacity:.76;cursor:pointer;font-size:17px;line-height:1}
 #sifPwaControls #sifPwaDismiss:hover,#sifPwaControls #sifPwaDismiss:focus-visible{opacity:1}
 #sifPwaRestore[hidden]{display:none!important}
+
+/* Native app installation is the primary way to create a separate-window shortcut. */
+#sifPwaNativeInstall{display:block;width:fit-content;margin:6px 0;padding:5px 8px;cursor:pointer}
+#sifPwaNativeInstall[hidden]{display:none!important}
+#sifPwaManualInstall{display:block;margin-top:6px;color:#a6c3cc}
+#sifPwaLegacy{margin-top:12px;padding-top:9px;border-top:1px solid #37525f;color:#a6c3cc}
+#sifPwaLegacy summary{cursor:pointer;color:#99d9e3}
+#sifPwaLegacy p{margin:8px 0 4px;font:inherit}
