@@ -141,8 +141,9 @@ html.photo-ready #officeScene{filter:brightness(.13) saturate(.72);transition:fi
 html.photo-ready.sif-powered #officeScene{filter:brightness(1) saturate(1)}
 html:not(.photo-ready):not(.sif-powered) body::after{content:"";position:fixed;inset:0;background:#000d;z-index:89;pointer-events:none}
 html:not(.sif-powered) #officeDust{visibility:hidden}
-html:not(.sif-powered) #powerControl[aria-pressed=false]::after{content:"";display:block!important;position:absolute;inset:auto;width:clamp(2px,calc(var(--screenW,700px)*.0037),5px);height:clamp(2px,calc(var(--screenW,700px)*.0037),5px);border-radius:50%;background:#79bfa4;box-shadow:0 0 3px #79bfa4a0,0 0 9px #3e947046;opacity:.78;pointer-events:none;transform:none;animation:none}
-html:not(.sif-powered) #powerControl[aria-pressed=false]{backdrop-filter:none!important;background:transparent!important;box-shadow:none!important}
-html:not(.sif-powered) #powerControl[aria-pressed=false]:hover::after{opacity:1;box-shadow:0 0 5px #79bfa4b0,0 0 10px #3e947050}
+html:not(.sif-powered) #powerControl[aria-pressed=false]::after{display:none!important}
+html:not(.sif-powered) #powerControl[aria-pressed=false]{backdrop-filter:none!important;background:transparent!important;box-shadow:none!important;color:#91d9bc!important}
+html:not(.sif-powered) #powerControl[aria-pressed=false] svg{opacity:.94!important;width:54%;height:54%;filter:drop-shadow(0 0 2px #8bd9bd) drop-shadow(0 0 5px #4ba68288)!important;transition:opacity .2s,filter .2s}
+html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif-powered) #powerControl[aria-pressed=false]:focus-visible svg{opacity:1!important;filter:drop-shadow(0 0 3px #a8f3d9) drop-shadow(0 0 7px #70cba6aa)!important}
 @media(prefers-reduced-motion:reduce){html.photo-ready #officeScene{transition:none!important}}
 </style><script src="./pwa.js" defer></script></body></html>
