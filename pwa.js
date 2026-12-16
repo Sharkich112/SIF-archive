@@ -7,9 +7,19 @@
  let installed=standaloneAtLaunch, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
  const controls=document.createElement('div');
  controls.id='sifPwaControls';controls.dataset.pwaUi='true';
- controls.innerHTML='<a id="sifPwaInstall" href="./?launch=desktop" draggable="true" hidden title="Перетащите на рабочий стол" aria-label="Ярлык СИФ — перетащить на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a><a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico" hidden title="Скачать фирменную иконку для ярлыка">Иконка (.ico)</a>';
+ controls.hidden=standaloneAtLaunch;
+ controls.innerHTML='<button id="sifPwaInstall" type="button" aria-expanded="false" aria-controls="sifPwaGuide"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Установить СИФ</button>';
  document.body.append(controls);
- const installButton=controls.querySelector('a');
+ const installButton=controls.querySelector('button');
+ const guide=document.createElement('section');guide.id='sifPwaGuide';guide.dataset.pwaUi='true';guide.hidden=true;guide.setAttribute('role','dialog');guide.setAttribute('aria-labelledby','sifPwaGuideTitle');
+ guide.innerHTML='<header><strong id="sifPwaGuideTitle">Установка СИФ</strong><button type="button" aria-label="Закрыть инструкцию">×</button></header><ol><li>Выйдите из полноэкранного режима (Esc или F11) и уменьшите окно браузера.</li><li>Перетащите ярлык на рабочий стол.<a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a></li><li>Скачайте иконку. В свойствах ярлыка выберите «Сменить значок» и укажите скачанный файл.<a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></li></ol><div id="sifPwaGuideStatus" role="status" hidden></div>';
+ document.body.append(guide);
+ function setGuide(open){guide.hidden=!open;installButton.setAttribute('aria-expanded',String(open))}
+ installButton.addEventListener('click',()=>setGuide(guide.hidden));
+ guide.querySelector('header button').addEventListener('click',()=>{setGuide(false);installButton.focus()});
+ guide.querySelector('#sifPwaShortcut').addEventListener('click',event=>{event.preventDefault();const tip=guide.querySelector('#sifPwaGuideStatus');tip.hidden=false;tip.textContent='Зажмите ссылку левой кнопкой мыши и перенесите её на рабочий стол.'});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!guide.hidden)setGuide(false)});
+ document.addEventListener('sif-power',event=>{if(!event.detail)setGuide(false)});
  const notice=document.createElement('aside');notice.id='sifPwaNotice';notice.dataset.pwaUi='true';notice.hidden=true;
  notice.innerHTML='<div id="sifPwaNoticeHeader"><span>СИФ / ЛОКАЛЬНЫЙ АРХИВ</span><button type="button" aria-label="Закрыть уведомление">×</button></div><div id="sifPwaStatus" role="status" aria-live="polite"></div><progress id="sifPwaProgress" hidden max="1" value="0"></progress><button id="sifPwaRefresh" hidden type="button">Применить обновление</button>';
  document.body.append(notice);
@@ -38,11 +48,6 @@
  navigator.windowControlsOverlay?.addEventListener('geometrychange',setOverlay);
  new MutationObserver(setOverlay).observe(document.querySelector('title'),{childList:true});
  setOverlay();
- if(!standaloneAtLaunch){installButton.hidden=false;controls.querySelector('#sifPwaIcon').hidden=false;}
- installButton.addEventListener('click',event=>{
-  event.preventDefault();
-  show('Уменьшите окно браузера, чтобы был виден рабочий стол. Затем перетащите ссылку «Ярлык СИФ» мышью на рабочий стол. Браузер создаст ярлык, открывающий архив через браузер по умолчанию.',{auto:16000});
- });
  window.addEventListener('appinstalled',()=>{installed=true;sync('full',true)});
  function sync(kind='check',manual=false){
   if(!('serviceWorker' in navigator)){
