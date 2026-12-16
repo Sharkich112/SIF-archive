@@ -2,11 +2,12 @@
 (() => {
  'use strict';
  const root=document.documentElement;
- const standaloneAtLaunch=!!navigator.standalone || ['standalone','fullscreen','window-controls-overlay','minimal-ui'].some(mode=>matchMedia('(display-mode: '+mode+')').matches);
- let installed=standaloneAtLaunch, installPrompt=null, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
+ const shortcutAtLaunch=new URLSearchParams(location.search).get('launch')==='desktop';
+ const standaloneAtLaunch=shortcutAtLaunch || !!navigator.standalone || ['standalone','fullscreen','window-controls-overlay','minimal-ui'].some(mode=>matchMedia('(display-mode: '+mode+')').matches);
+ let installed=standaloneAtLaunch, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
  const controls=document.createElement('div');
  controls.id='sifPwaControls';controls.dataset.pwaUi='true';
- controls.innerHTML='<button id="sifPwaInstall" type="button" hidden><img src="pwa-icons/icon-192.png" alt="">Установить СИФ</button>';
+ controls.innerHTML='<button id="sifPwaInstall" type="button" hidden><img src="pwa-icons/icon-192.png" alt="">Скачать ярлык СИФ</button>';
  document.body.append(controls);
  const installButton=controls.querySelector('button');
  const notice=document.createElement('aside');notice.id='sifPwaNotice';notice.dataset.pwaUi='true';notice.hidden=true;
@@ -37,13 +38,14 @@
  navigator.windowControlsOverlay?.addEventListener('geometrychange',setOverlay);
  new MutationObserver(setOverlay).observe(document.querySelector('title'),{childList:true});
  setOverlay();
- if(!installed)installButton.hidden=false;
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(!installed)installButton.hidden=false});
- installButton.addEventListener('click',async()=>{
-  if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted'){installed=true;installButton.hidden=true;sync('full',true)}}catch(_){show('Для установки используйте меню браузера → Установить приложение / Создать приложение.')}}
-  else show('Для установки откройте меню браузера и выберите «Установить приложение» (если доступно). В установленной версии откроется отдельное окно.');
+ if(!standaloneAtLaunch)installButton.hidden=false;
+ installButton.addEventListener('click',()=>{
+  const link=document.createElement('a');
+  link.href=new URL('SIF.lnk',location.href).href;
+  link.download='СИФ.lnk';document.body.append(link);link.click();link.remove();
+  show('Ярлык Windows скачивается. Откройте его из загрузок или перенесите на рабочий стол. Он запускает архив в отдельном окне Microsoft Edge.',{auto:8500});
  });
- window.addEventListener('appinstalled',()=>{installed=true;installPrompt=null;installButton.hidden=true;sync('full',true)});
+ window.addEventListener('appinstalled',()=>{installed=true;sync('full',true)});
  function sync(kind='check',manual=false){
   if(!('serviceWorker' in navigator)){
    if(manual)show('Автономный режим не поддерживается этим браузером.');return
