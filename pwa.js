@@ -41,9 +41,9 @@
  if(!standaloneAtLaunch)installButton.hidden=false;
  installButton.addEventListener('click',()=>{
   const link=document.createElement('a');
-  link.href=new URL('SIF.lnk',location.href).href;
-  link.download='СИФ.lnk';document.body.append(link);link.click();link.remove();
-  show('Ярлык Windows скачивается. Откройте его из загрузок или перенесите на рабочий стол. Он запускает архив в отдельном окне Microsoft Edge.',{auto:8500});
+  link.href=new URL('SIF.url',location.href).href;
+  link.download='СИФ.url';document.body.append(link);link.click();link.remove();
+  show('Скачивается интернет-ярлык СИФ.url. Перенесите его на рабочий стол. Архив откроется в браузере по умолчанию.',{auto:8500});
  });
  window.addEventListener('appinstalled',()=>{installed=true;sync('full',true)});
  function sync(kind='check',manual=false){
