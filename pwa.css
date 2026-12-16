@@ -25,3 +25,10 @@ html:not(.sif-powered) #sifPwaControls,html:not(.sif-powered) #sifPwaGuide,html:
 #sifPwaTitlebar img{width:19px;height:19px}
 html.sif-pwa-overlay #sifPwaControls{top:calc(env(titlebar-area-height,32px) + 10px)}html.sif-pwa-overlay #sifPwaGuide{top:calc(env(titlebar-area-height,32px) + 52px)}
 @media(max-width:600px){#sifPwaControls{top:6px;left:6px}#sifPwaGuide{top:42px;left:6px;max-height:calc(100dvh - 54px)}#sifPwaInstall{font-size:10px;padding:5px 7px}}
+
+/* Dismiss the installation offer independently of the guide. */
+#sifPwaControls{align-items:stretch}
+#sifPwaControls #sifPwaInstall{border-radius:3px 0 0 3px}
+#sifPwaControls #sifPwaDismiss{display:grid;place-items:center;align-self:stretch;min-width:28px;padding:0 7px;border-radius:0 3px 3px 0;border-left:0;opacity:.76;cursor:pointer;font-size:17px;line-height:1}
+#sifPwaControls #sifPwaDismiss:hover,#sifPwaControls #sifPwaDismiss:focus-visible{opacity:1}
+#sifPwaRestore[hidden]{display:none!important}

@@ -7,14 +7,25 @@
  let installed=standaloneAtLaunch, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
  const controls=document.createElement('div');
  controls.id='sifPwaControls';controls.dataset.pwaUi='true';
- controls.hidden=standaloneAtLaunch;
- controls.innerHTML='<button id="sifPwaInstall" type="button" aria-expanded="false" aria-controls="sifPwaGuide"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Установить СИФ</button>';
+ const dismissKey='sif-pwa-install-dismissed';
+ let installDismissed=false,restoreInstallButton=null;
+ try{installDismissed=localStorage.getItem(dismissKey)==='1'}catch{}
+ controls.hidden=standaloneAtLaunch||installDismissed;
+ controls.innerHTML='<button id="sifPwaInstall" type="button" aria-expanded="false" aria-controls="sifPwaGuide"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Установить СИФ</button><button id="sifPwaDismiss" type="button" aria-label="Скрыть предложение установки СИФ" title="Больше не показывать">×</button>';
  document.body.append(controls);
- const installButton=controls.querySelector('button');
+ const installButton=controls.querySelector('#sifPwaInstall'),dismissInstallButton=controls.querySelector('#sifPwaDismiss');
  const guide=document.createElement('section');guide.id='sifPwaGuide';guide.dataset.pwaUi='true';guide.hidden=true;guide.setAttribute('role','dialog');guide.setAttribute('aria-labelledby','sifPwaGuideTitle');
  guide.innerHTML='<header><strong id="sifPwaGuideTitle">Установка СИФ</strong><button type="button" aria-label="Закрыть инструкцию">×</button></header><ol><li>Выйдите из полноэкранного режима (Esc или F11) и уменьшите окно браузера.</li><li>Перетащите ярлык на рабочий стол.<a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a></li><li>Скачайте иконку. В свойствах ярлыка выберите «Сменить значок» и укажите скачанный файл.<a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></li></ol><div id="sifPwaGuideStatus" role="status" hidden></div>';
  document.body.append(guide);
  function setGuide(open){guide.hidden=!open;installButton.setAttribute('aria-expanded',String(open))}
+ function setInstallDismissed(dismissed){
+  installDismissed=dismissed;
+  try{if(dismissed)localStorage.setItem(dismissKey,'1');else localStorage.removeItem(dismissKey)}catch{}
+  controls.hidden=standaloneAtLaunch||dismissed;
+  if(dismissed)setGuide(false);
+  if(restoreInstallButton)restoreInstallButton.hidden=!dismissed||standaloneAtLaunch;
+ }
+ dismissInstallButton.addEventListener('click',()=>setInstallDismissed(true));
  installButton.addEventListener('click',()=>setGuide(guide.hidden));
  guide.querySelector('header button').addEventListener('click',()=>{setGuide(false);installButton.focus()});
  guide.querySelector('#sifPwaShortcut').addEventListener('click',event=>{event.preventDefault();const tip=guide.querySelector('#sifPwaGuideStatus');tip.hidden=false;tip.textContent='Зажмите ссылку левой кнопкой мыши и перенесите её на рабочий стол.'});
@@ -65,6 +76,11 @@
  const tray=document.getElementById('systemTray');
  if(tray){
   const button=document.createElement('button');button.type='button';button.textContent='Синхронизация офлайн-кэша';button.dataset.pwaUi='true';button.addEventListener('click',()=>{tray.hidden=true;sync('full',true)});tray.append(button);
+  if(!standaloneAtLaunch){
+   restoreInstallButton=document.createElement('button');restoreInstallButton.type='button';restoreInstallButton.id='sifPwaRestore';restoreInstallButton.textContent='Показать кнопку установки СИФ';restoreInstallButton.hidden=!installDismissed;
+   restoreInstallButton.addEventListener('click',()=>{setInstallDismissed(false);tray.hidden=true;installButton.focus()});
+   tray.append(restoreInstallButton);
+  }
  }
  if(!('serviceWorker' in navigator))return;
  navigator.serviceWorker.addEventListener('message',event=>{
