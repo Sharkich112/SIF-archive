@@ -40,3 +40,34 @@ html.sif-pwa-overlay #sifPwaControls{top:calc(env(titlebar-area-height,32px) + 1
 #sifPwaLegacy{margin-top:12px;padding-top:9px;border-top:1px solid #37525f;color:#a6c3cc}
 #sifPwaLegacy summary{cursor:pointer;color:#99d9e3}
 #sifPwaLegacy p{margin:8px 0 4px;font:inherit}
+
+/* Annotated browser schematic and browser-specific installation instructions. */
+#sifPwaGuide{width:min(410px,calc(100vw - 20px));box-sizing:border-box}
+#sifPwaGuide .sifInstallSteps{gap:12px;padding-left:22px;margin-top:11px}
+#sifPwaGuide .sifInstallSteps>li{padding-left:0}
+#sifPwaGuide .sifInstallSteps>li>strong{display:block;color:#b5e7ee;font-weight:700}
+#sifPwaGuide .sifInstallSteps p{margin:5px 0;font:inherit;line-height:1.45}
+#sifPwaGuide kbd{display:inline-block;padding:0 3px;border:1px solid #557380;border-radius:3px;background:#132b36;font:inherit;line-height:1.35;color:#e3f7fa}
+#sifPwaGuide .sifInstallMuted{color:#8fadb8}
+#sifPwaGuide #sifPwaExitFull{margin:4px 0;padding:5px 8px;cursor:pointer}
+#sifPwaGuide .sifBrowserLabel{display:block;font:inherit;color:#89c6d3;margin:7px 0 3px}
+#sifPwaBrowserChoice{width:100%;border:1px solid #456878;background:#132a35;color:#d4eef1;border-radius:3px;padding:5px 8px;font:inherit;cursor:pointer;outline-color:#80dae5}
+#sifBrowserDiagram{margin:8px 0;padding:7px;background:#07131a;border:1px solid #426371;border-radius:4px;box-sizing:border-box;font:11px/1.35 monospace}
+#sifBrowserDiagram .sifBrowserTabs{display:flex;align-items:center;gap:6px;border-bottom:1px solid #45626d;padding-bottom:4px;color:#91b5c3}
+#sifBrowserDiagram .sifBrowserTabs>span:first-child{padding:3px 6px;border:1px solid #476572;border-radius:4px 4px 0 0;background:#20323a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+#sifBrowserDiagram .sifBrowserWindow{margin-left:auto;white-space:nowrap;color:#71909c}
+#sifBrowserDiagram .sifBrowserBar{margin-top:5px;display:flex;align-items:center;gap:5px;color:#94afb9;min-width:0}
+#sifBrowserDiagram .sifBrowserNav{white-space:nowrap;flex-shrink:0}
+#sifBrowserDiagram .sifBrowserAddress{flex:1;min-width:0;display:flex;align-items:center;border:1px solid #568091;background:#152a34;border-radius:9px;padding:3px 3px 3px 7px;gap:2px;color:#d0f0f3}
+#sifBrowserDiagram .sifBrowserUrl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+#sifBrowserDiagram .sifBrowserAction{display:grid;place-items:center;flex-shrink:0;min-width:20px;height:20px;font:bold 16px/1 monospace;border:1px solid transparent;border-radius:4px;color:#7999a4}
+#sifBrowserDiagram .sifBrowserAction.highlight{color:#e8ffff;background:#2c5360;border-color:#95edff;box-shadow:0 0 5px #7fdaef88}
+#sifBrowserDiagram .sifBrowserCallouts{display:flex;justify-content:space-between;align-items:start;gap:4px;margin:4px 0;color:#91dae7;font-size:10px}
+#sifBrowserDiagram .sifBrowserCallouts>span:first-child{padding-left:22px}
+#sifBrowserDiagram[data-where=address] .sifBrowserCallouts>span:last-child{padding-right:24px}
+#sifBrowserDiagram figcaption{font-size:10px;color:#a6c3cc;line-height:1.35;padding-top:5px;border-top:1px solid #263e48}
+#sifPwaGuide .sifInstallRoute b{color:#8cd3e0}
+#sifPwaGuide .sifOfficialHelp{font-size:11px;padding:3px 0;background:transparent;border:0;color:#96dbe7;text-decoration:underline;margin:3px 0;display:inline-block}
+#sifPwaGuide .sifOfficialHelp:hover{color:#e5ffff;background:transparent;border:0}
+
+#sifPwaExitFullStatus[hidden]{display:none!important}

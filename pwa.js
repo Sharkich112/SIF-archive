@@ -19,9 +19,60 @@
  document.body.append(controls);
  const installButton=controls.querySelector('#sifPwaInstall'),dismissInstallButton=controls.querySelector('#sifPwaDismiss');
  const guide=document.createElement('section');guide.id='sifPwaGuide';guide.dataset.pwaUi='true';guide.hidden=true;guide.setAttribute('role','dialog');guide.setAttribute('aria-labelledby','sifPwaGuideTitle');
- const isYandex=/YaBrowser\//i.test(navigator.userAgent);
- const manualInstall=isYandex?'В адресной строке Яндекс Браузера выберите «Установить как приложение», затем «Отдельное окно». В настройках приложения включите «Добавить ярлык».':'В меню браузера выберите установку сайта как приложения. Включите создание ярлыка на рабочем столе, если браузер предложит этот вариант.';
- guide.innerHTML='<header><strong id="sifPwaGuideTitle">Установка СИФ</strong><button type="button" aria-label="Закрыть инструкцию">×</button></header><ol><li>Выйдите из полноэкранного режима (Esc или F11).</li><li>Установите СИФ как приложение, чтобы запускать его в отдельном окне.<button id="sifPwaNativeInstall" type="button" hidden>Установить приложение</button><span id="sifPwaManualInstall">'+manualInstall+'</span></li><li>Запускайте СИФ с созданного браузером ярлыка на рабочем столе.</li></ol><details id="sifPwaLegacy"><summary>Обычный интернет-ярлык (вкладка браузера)</summary><p>Этот вариант открывает сайт в браузере по умолчанию, без гарантии отдельного окна. Перетащите ссылку на рабочий стол.</p><a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a><p>Чтобы сменить значок обычного ярлыка, скачайте файл:</p><a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></details><div id="sifPwaGuideStatus" role="status" hidden></div>';
+ const ua=navigator.userAgent;
+ const detectedBrowser=/YaBrowser\//i.test(ua)?'yandex':/Edg(?:A|iOS)?\//i.test(ua)?'edge':/Firefox\//i.test(ua)?'firefox':/OPR\//i.test(ua)?'other':/CriOS\/|Chrome\//i.test(ua)?'chrome':/Safari\//i.test(ua)?'safari':'other';
+ const browserHelp={
+  yandex:{name:'Яндекс Браузер',mark:'⋯',where:'address',label:'Кнопка действий справа в Умной строке',steps:['Откройте меню действий в конце Умной строки. Найдите «Установить как приложение».','Выберите «Отдельное окно». В настройках приложения включите «Добавить ярлык».'],fallback:'Если пункта нет, откройте «Приложения» на боковой панели и выберите «Добавить сайт как приложение».',url:'https://browser.yandex.ru/help/ru/personalization/web-app'},
+  chrome:{name:'Google Chrome',mark:'⋮',where:'toolbar',label:'Меню с тремя точками — справа вверху',steps:['Откройте ⋮ → «Транслировать, сохранить, поделиться» → «Установить страницу как приложение». Если справа от адреса есть значок установки, можно нажать его.','Подтвердите установку. Для создания ярлыка откройте chrome://apps, нажмите правой кнопкой на СИФ и выберите «Создать ярлык».'],fallback:'Название пунктов может немного различаться в разных версиях.',url:'https://support.google.com/chrome/answer/9658361?hl=ru'},
+  edge:{name:'Microsoft Edge',mark:'⋯',where:'toolbar',label:'Меню с тремя точками — справа вверху',steps:['Откройте ⋯ → «Дополнительные инструменты» → «Приложения» → «Установить этот сайт как приложение».','В edge://apps откройте сведения о СИФ и выберите создание ярлыка на рабочем столе.'],fallback:'Если справа в адресной строке есть значок установки приложения, можно использовать его.',url:'https://support.microsoft.com/en-US/edge/install-manage-or-uninstall-apps-in-microsoft-edge'},
+  firefox:{name:'Mozilla Firefox',mark:'▣',where:'address',label:'Значок веб-приложений в адресной строке',steps:['В Firefox для Windows нажмите значок веб-приложения справа в адресной строке.','СИФ появится в меню «Пуск» и на панели задач Windows; закрепите его, если появится предложение.'],fallback:'Нужен Firefox 143+ (или 150+ из Microsoft Store). На macOS и Linux эта функция Firefox недоступна.',url:'https://support.mozilla.org/en-US/kb/web-apps-firefox-windows'},
+  safari:{name:'Safari (Mac)',mark:'↥',where:'toolbar',label:'Кнопка «Поделиться» на верхней панели',steps:['Нажмите «Поделиться» на панели Safari или откройте меню «Файл». Выберите «Добавить в Dock».','Подтвердите добавление. Значок СИФ появится в Dock и в «Приложениях».'],fallback:'Необходима macOS Sonoma 14 или новее.',url:'https://support.apple.com/ru-ru/104996'},
+  other:{name:'Другой браузер',mark:'⋯',where:'toolbar',label:'Меню браузера или кнопка установки около адреса',steps:['Проверьте меню браузера: ищите «Установить приложение» или «Установить сайт как приложение».','Если браузер поддерживает веб-приложения, подтвердите установку и создание ярлыка.'],fallback:'Если такой функции нет, используйте обычный интернет-ярлык ниже или откройте СИФ в поддерживаемом браузере.',url:''}
+ };
+ guide.innerHTML=`
+ <header><strong id="sifPwaGuideTitle">Установка СИФ</strong><button type="button" aria-label="Закрыть инструкцию">×</button></header>
+ <ol class="sifInstallSteps">
+  <li><strong>Верните верхнюю панель браузера.</strong>
+    <p>Если вкладок не видно, нажмите <kbd>Esc</kbd> или <kbd>F11</kbd> (на некоторых ноутбуках <kbd>Fn</kbd>+<kbd>F11</kbd>).</p>
+    <button id="sifPwaExitFull" type="button">Показать панель браузера</button>
+    <p id="sifPwaExitFullStatus" class="sifInstallMuted" role="status" hidden></p>
+    <p class="sifInstallMuted">Адресная строка — длинное поле сверху, где указан адрес сайта. <kbd>Ctrl</kbd>+<kbd>L</kbd> выделяет его (на Mac <kbd>⌘</kbd>+<kbd>L</kbd>).</p>
+  </li>
+  <li><strong>Установите СИФ как приложение.</strong>
+    <button id="sifPwaNativeInstall" type="button" hidden>Установить приложение</button>
+    <label class="sifBrowserLabel" for="sifPwaBrowserChoice">Ваш браузер</label>
+    <select id="sifPwaBrowserChoice"><option value="yandex">Яндекс Браузер</option><option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="firefox">Mozilla Firefox</option><option value="safari">Safari (Mac)</option><option value="other">Другой браузер</option></select>
+    <figure id="sifBrowserDiagram" aria-label="Условная схема верхней панели браузера">
+      <div class="sifBrowserTabs" aria-hidden="true"><span>СИФ | Терминал</span><span class="sifBrowserPlus">＋</span><span class="sifBrowserWindow">— □ ×</span></div>
+      <div class="sifBrowserBar" aria-hidden="true"><span class="sifBrowserNav">← ⟳</span><div class="sifBrowserAddress"><span class="sifBrowserUrl">sharkich112.github.io/SIF-archive/</span><span class="sifBrowserAction" id="sifDiagramAddress">⋯</span></div><span class="sifBrowserAction" id="sifDiagramToolbar">⋯</span></div>
+      <div class="sifBrowserCallouts" aria-hidden="true"><span>↑ Адресная строка</span><span id="sifDiagramCallout">↑ Нажмите здесь</span></div>
+      <figcaption id="sifDiagramLabel"></figcaption>
+    </figure>
+    <div id="sifPwaManualInstall"></div>
+  </li>
+  <li><strong>Запускайте приложение с его ярлыка.</strong><p>Обычная ссылка не гарантирует отдельное окно. Если вы уже сделали старый интернет-ярлык, замените его ярлыком приложения.</p></li>
+ </ol>
+ <details id="sifPwaLegacy"><summary>Обычный интернет-ярлык (вкладка браузера)</summary><p>Этот вариант открывает сайт в браузере по умолчанию, без гарантии отдельного окна. Перетащите ссылку на рабочий стол.</p><a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a><p>Чтобы сменить значок обычного ярлыка, скачайте файл:</p><a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></details>
+ <div id="sifPwaGuideStatus" role="status" hidden></div>`;
+ const browserChoice=guide.querySelector('#sifPwaBrowserChoice');
+ function renderBrowserHelp(){
+  const item=browserHelp[browserChoice.value]||browserHelp.other;
+  const address=guide.querySelector('#sifDiagramAddress'),toolbar=guide.querySelector('#sifDiagramToolbar'),diagram=guide.querySelector('#sifBrowserDiagram');
+  diagram.dataset.where=item.where;
+  address.classList.toggle('highlight',item.where==='address');toolbar.classList.toggle('highlight',item.where==='toolbar');
+  address.textContent=item.where==='address'?item.mark:'⋯';toolbar.textContent=item.where==='toolbar'?item.mark:'☰';
+  guide.querySelector('#sifDiagramLabel').textContent=item.label+' (примерное расположение и значок).';
+  const manual=guide.querySelector('#sifPwaManualInstall');manual.replaceChildren();
+  item.steps.forEach((step,i)=>{const p=document.createElement('p');p.className='sifInstallRoute';const number=document.createElement('b');number.textContent=(i+1)+'. ';p.append(number,step);manual.append(p)});
+  const hint=document.createElement('p');hint.className='sifInstallMuted';hint.textContent=item.fallback;manual.append(hint);
+  if(item.url){const help=document.createElement('a');help.className='sifOfficialHelp';help.textContent='Официальная инструкция ↗';help.href=item.url;help.target='_blank';help.rel='noopener noreferrer';manual.append(help)}
+ }
+ browserChoice.value=detectedBrowser;browserChoice.addEventListener('change',renderBrowserHelp);renderBrowserHelp();
+ guide.querySelector('#sifPwaExitFull').addEventListener('click',async()=>{
+  const tip=guide.querySelector('#sifPwaExitFullStatus');tip.hidden=false;
+  if(document.fullscreenElement){try{await document.exitFullscreen();tip.textContent='Панель браузера должна появиться сверху. Если не появилась, нажмите F11.'}catch{tip.textContent='Нажмите Esc или F11, чтобы показать панель браузера.'}}
+  else{tip.textContent='Если верхней панели всё ещё нет, нажмите F11 (на Mac — Ctrl+⌘+F).'}
+ });
  document.body.append(guide);
  const nativeInstall=guide.querySelector('#sifPwaNativeInstall');
  nativeInstall.hidden=!installPrompt;
@@ -50,7 +101,7 @@
  installButton.addEventListener('click',()=>setGuide(guide.hidden));
  guide.querySelector('header button').addEventListener('click',()=>{setGuide(false);installButton.focus()});
  guide.querySelector('#sifPwaShortcut').addEventListener('click',event=>{event.preventDefault();const tip=guide.querySelector('#sifPwaGuideStatus');tip.hidden=false;tip.textContent='Зажмите ссылку левой кнопкой мыши и перенесите её на рабочий стол.'});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!guide.hidden)setGuide(false)});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!guide.hidden&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)setGuide(false)});
  document.addEventListener('sif-power',event=>{if(!event.detail)setGuide(false)});
  const notice=document.createElement('aside');notice.id='sifPwaNotice';notice.dataset.pwaUi='true';notice.hidden=true;
  notice.innerHTML='<div id="sifPwaNoticeHeader"><span>СИФ / ЛОКАЛЬНЫЙ АРХИВ</span><button type="button" aria-label="Закрыть уведомление">×</button></div><div id="sifPwaStatus" role="status" aria-live="polite"></div><progress id="sifPwaProgress" hidden max="1" value="0"></progress><button id="sifPwaRefresh" hidden type="button">Применить обновление</button>';
