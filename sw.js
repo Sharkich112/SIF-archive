@@ -6,7 +6,7 @@ const HOME=new URL('index.html',BASE).href;
 const META=new URL('.sif-offline-sync-state',BASE).href;
 const CORE=['index.html','manifest.webmanifest','pwa.css','pwa.js','pwa-icons/icon-192.png','pwa-icons/icon-512.png','pwa-icons/icon-maskable.png','images/office.jpg','images/office-sif.png','luxor.html','zuma.html'];
 const REQUIRED=CORE.filter(p=>!['zuma.html'].includes(p));
-const EXTRA=['images/complex-ambient.mp3'];
+const EXTRA=['images/complex-ambient.mp3','pwa-icons/SIF.ico'];
 let running=null;
 function inside(url){return url.origin===BASE.origin&&url.pathname.startsWith(BASE.pathname)}
 function key(raw){const url=new URL(raw,BASE);if(url.pathname===BASE.pathname||url.pathname===BASE.pathname+'index.html')return HOME;url.search='';url.hash='';return url.href}

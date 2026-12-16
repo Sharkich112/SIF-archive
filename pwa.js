@@ -7,7 +7,7 @@
  let installed=standaloneAtLaunch, reg=null, dismissTimer=0, syncRunning=false, updateAvailable=false;
  const controls=document.createElement('div');
  controls.id='sifPwaControls';controls.dataset.pwaUi='true';
- controls.innerHTML='<a id="sifPwaInstall" href="./?launch=desktop" draggable="true" hidden title="Перетащите на рабочий стол" aria-label="Ярлык СИФ — перетащить на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a>';
+ controls.innerHTML='<a id="sifPwaInstall" href="./?launch=desktop" draggable="true" hidden title="Перетащите на рабочий стол" aria-label="Ярлык СИФ — перетащить на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a><a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico" hidden title="Скачать фирменную иконку для ярлыка">Иконка (.ico)</a>';
  document.body.append(controls);
  const installButton=controls.querySelector('a');
  const notice=document.createElement('aside');notice.id='sifPwaNotice';notice.dataset.pwaUi='true';notice.hidden=true;
@@ -38,7 +38,7 @@
  navigator.windowControlsOverlay?.addEventListener('geometrychange',setOverlay);
  new MutationObserver(setOverlay).observe(document.querySelector('title'),{childList:true});
  setOverlay();
- if(!standaloneAtLaunch)installButton.hidden=false;
+ if(!standaloneAtLaunch){installButton.hidden=false;controls.querySelector('#sifPwaIcon').hidden=false;}
  installButton.addEventListener('click',event=>{
   event.preventDefault();
   show('Уменьшите окно браузера, чтобы был виден рабочий стол. Затем перетащите ссылку «Ярлык СИФ» мышью на рабочий стол. Браузер создаст ярлык, открывающий архив через браузер по умолчанию.',{auto:16000});
