@@ -29,6 +29,15 @@ html.sif-loading #sifLoadingOverlay{display:block;visibility:visible!important}
 #sifUtilityBody{flex:1;min-height:0;overflow:auto;padding:1em;line-height:1.45}
 #sifUtilityBody h3{margin:.25em 0 .6em;font-size:1.1em;color:#a6e2eb}
 #sifUtilityBody p{margin:.5em 0;white-space:normal}
+#sifUtilityBody .foundation-doc{max-width:62em;margin:0 auto;padding:.1em .2em .9em;color:#b9dce6}
+#sifUtilityBody .foundation-masthead{display:grid;grid-template-columns:5.7em minmax(0,1fr);align-items:center;gap:1em;padding:.6em 0 1.05em;border-bottom:1px solid #567884;margin-bottom:1.05em}
+#sifUtilityBody .foundation-emblem{display:block;width:100%;height:auto;max-height:6em;color:#a6dce7;filter:drop-shadow(0 0 .45em #79c7d326)}
+#sifUtilityBody .foundation-name{font-size:.77em;font-weight:700;letter-spacing:.13em;color:#83b9c9;line-height:1.35;overflow-wrap:anywhere}
+#sifUtilityBody .foundation-masthead h3{margin:.35em 0 0;font-size:1.32em;line-height:1.25;color:#d0f0f3}
+#sifUtilityBody .foundation-section{margin:0 0 .9em}
+#sifUtilityBody .foundation-section h4{margin:0 0 .3em;font-size:1em;line-height:1.35;color:#a6e2eb;border-left:2px solid #6f9cab;padding-left:.6em}
+#sifUtilityBody .foundation-section p{margin:0 0 .5em;line-height:1.55}
+#sifUtilityBody .foundation-doc .foundation-footer{margin:1em 0 0;padding-top:.7em;border-top:1px solid #34525e;color:#8aa7b0;font-size:.85em}
 #sifUtilityBody .util-note{font-size:.85em;color:#8aa7b0;border-bottom:1px solid #34525e;padding-bottom:.6em;margin-bottom:.75em}
 #sifUtilityBody .util-item{display:flex;align-items:center;gap:.8em;width:100%;margin:.3em 0;padding:.65em .7em;text-align:left;background:#132a36;border:1px solid #3c606e;border-radius:0;clip-path:none;font-size:1em;letter-spacing:0}
 #sifUtilityBody .util-item:hover{background:#254758;transform:none}
@@ -70,11 +79,29 @@ function note(txt){body.append(el('div',txt,'util-note'))}
 function item(label,callback,cls='util-item'){const b=el('button',label,cls);b.type='button';b.addEventListener('click',callback);body.append(b);return b}
 function detail(heading,paragraphs,back){body.replaceChildren();item('← Назад',back,'util-item util-back');body.append(el('h3',heading));paragraphs.forEach(t=>body.append(el('p',t)))}
 const documents=[
- {name:'Общие сведения о Фонде.txt',paragraphs:['Секретно Исследовательский Фонд (СИФ) — мультивселенская организация, распределённая по миллионам вселенных.','Основная задача Фонда — поддержание стабильности мультивселенной. Единого штаба нет. Приказы начальника передаются через посредника.']},
+ {name:'Общие сведения о Фонде.txt',foundation:true},
  {name:'Уровни допуска.txt',paragraphs:['Уровень 1 — солдаты.','Уровень 2 — учёные и офицеры.','Уровень 3 — старшие учёные и офицеры.','Уровень 4 — генералы и высшие учёные.','Уровень 5 — приближённые начальника.']},
  {name:'Руководство по терминалу.txt',paragraphs:['Для доступа к сохранённым данным используйте ярлыки рабочего стола.','Если связь с внешней сетью утрачена, доступ к локальным материалам сохраняется.','Для завершения работы удерживайте кнопку питания в течение трёх секунд.','При бездействии терминал переходит в режим ожидания. Для восстановления сеанса достаточно взаимодействия с терминалом.']}
 ];
-function renderDocs(){body.replaceChildren();note('ЛОКАЛЬНЫЕ ДОКУМЕНТЫ / 3 ФАЙЛА');documents.forEach(d=>item('▤  '+d.name,()=>detail(d.name,d.paragraphs,renderDocs)))}
+function renderFoundation(){
+ body.replaceChildren();body.scrollTop=0;item('← Назад',renderDocs,'util-item util-back');
+ const doc=el('article',null,'foundation-doc');
+ const mast=el('div',null,'foundation-masthead');
+ const logo=desktop.querySelector('#desktopMark svg').cloneNode(true);
+ logo.setAttribute('class','foundation-emblem');logo.setAttribute('role','img');logo.setAttribute('aria-label','Эмблема Секретно Исследовательского Фонда');
+ const heading=el('div');heading.append(el('div','СЕКРЕТНО ИССЛЕДОВАТЕЛЬСКИЙ ФОНД','foundation-name'),el('h3','Общие сведения о Фонде'));
+ mast.append(logo,heading);doc.append(mast);
+ const sections=[
+ {title:'Общая характеристика',paragraphs:['Секретно Исследовательский Фонд (СИФ) — мультивселенская корпорация, осуществляющая деятельность в масштабах миллионов вселенных. По имеющимся сведениям, Фонд существует порядка двух-трёх тысяч лет и за это время достиг господствующего положения в мультивселенной.']},
+ {title:'Цель деятельности',paragraphs:['Основное назначение Фонда — обеспечение и поддержание стабильности мультивселенной. Научно-исследовательская и оперативная деятельность подразделений осуществляется в интересах этой задачи.']},
+ {title:'Организационная структура',paragraphs:['Фонд имеет распределённую структуру. Его подразделения размещены в различных вселенных; единый физический штаб отсутствует. В состав организации входят научные сотрудники, воинские подразделения, офицерский и высший руководящий состав.']},
+ {title:'Руководство и порядок управления',paragraphs:['Высшее руководство Фондом осуществляет Начальник. Приказы Начальника передаются через единственного посредника посредством командной строки мультивселенной. Сведения о личности и природе Начальника остаются ограниченными.']},
+ {title:'Разграничение доступа',paragraphs:['В Фонде применяется пятиуровневая система допуска. Уровень определяется положением сотрудника в организационной иерархии. Сведения о категориях персонала и соответствующих уровнях приведены в отдельном документе «Уровни допуска.txt».']}
+ ];
+ sections.forEach(s=>{const section=el('section',null,'foundation-section');section.append(el('h4',s.title));s.paragraphs.forEach(t=>section.append(el('p',t)));doc.append(section)});
+ doc.append(el('p','СИФ / ВНУТРЕННЯЯ ДОКУМЕНТАЦИЯ','foundation-footer'));body.append(doc);
+}
+function renderDocs(){body.replaceChildren();body.scrollTop=0;note('ЛОКАЛЬНЫЕ ДОКУМЕНТЫ / 3 ФАЙЛА');documents.forEach(d=>item('▤  '+d.name,()=>d.foundation?renderFoundation():detail(d.name,d.paragraphs,renderDocs)))}
 const cameras=['Входная зона','Коридор','Архив','Лифт'];
 function renderCameras(){body.replaceChildren();note('СИФ / ВИДЕОНАБЛЮДЕНИЕ · СВЯЗЬ С УЗЛОМ ОТСУТСТВУЕТ');const grid=el('div',null,'camera-grid');cameras.forEach((c,i)=>{const b=el('button',null,'camera-feed');b.type='button';b.append(el('span','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('b','НЕТ СИГНАЛА'));b.addEventListener('click',()=>{body.replaceChildren();item('← Все камеры',renderCameras,'util-item util-back');body.append(el('h3','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('div','НЕТ СИГНАЛА','camera-full'),el('p','Последняя запись недоступна. Канал отключён.'))});grid.append(b)});body.append(grid)}
 const messages=[
