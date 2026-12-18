@@ -4,24 +4,24 @@
 </style></head><body>
 <canvas id="view" aria-label="Интерактивная панорама комнаты СИФ"></canvas>
 <div class="top"><b>СИФ / КОМПЛЕКС № 27</b><span id="label">ФРОНТ · 000°</span><span>Тяни мышью · A/D или ←/→ · колёсико — приближение</span></div>
-<div class="controls"><a href="./index.html">← Архив</a><button data-angle="0" aria-pressed="true">Фронт</button><button data-angle="90" aria-pressed="false">Камеры</button><button data-angle="180" aria-pressed="false">Назад</button><button data-angle="270" aria-pressed="false">Влево</button><button id="reset">Сброс</button></div>
+<div class="controls"><a href="./index.html">← Архив</a><button data-angle="0" aria-pressed="true">Фронт</button><button data-angle="90" aria-pressed="false">Камеры</button><button data-angle="180" aria-pressed="false">Назад</button><button data-angle="270" aria-pressed="false">Влево</button><button id="mode" aria-pressed="false">Плоская панорама</button><button id="reset">Сброс</button></div>
 <div id="loading">Загрузка панорамы…</div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),loading=$('loading'),TAU=Math.PI*2;
 const wrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-let yaw=0,target=0,pitch=.055,targetPitch=.055,fov=84*Math.PI/180,targetFov=fov,drag=null,raf=0,last=0,renderer=null,ready=false,dirty=true;
+let yaw=0,target=0,pitch=.055,targetPitch=.055,fov=84*Math.PI/180,targetFov=fov,drag=null,raf=0,last=0,renderer=null,ready=false,dirty=true,flat=true;
 const img=new Image(),btns=[...document.querySelectorAll('[data-angle]')];
 const center=235/1774; // photographic front monitor alignment
 function webgl(){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});if(!gl)return null;
  function sh(t,s){const a=gl.createShader(t);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a}
- const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=p;gl_Position=vec4(p,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D tex;uniform float yaw,pitch,lens,aspect,center;
- void main(){vec3 v=normalize(vec3(uv.x*lens,-uv.y*lens/aspect,1.));float a=cos(pitch),b=sin(pitch);v=vec3(v.x,v.y*a+v.z*b,v.z*a-v.y*b);float u=fract(center+(atan(v.x,v.z)+yaw)/6.28318530718);float y=.5+asin(clamp(v.y,-1.,1.))/3.14159265359;gl_FragColor=texture2D(tex,vec2(u,y));}`));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
+ const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=p;gl_Position=vec4(p,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D tex;uniform float yaw,pitch,lens,aspect,center,fov,flat;
+ void main(){if(flat>.5){vec2 q=vec2(fract(center+yaw/6.28318530718+uv.x*fov/12.56637061436),clamp(.5+pitch/3.14159265359-uv.y*fov/(6.28318530718*aspect),0.,1.));gl_FragColor=texture2D(tex,q);return;}vec3 v=normalize(vec3(uv.x*lens,-uv.y*lens/aspect,1.));float a=cos(pitch),b=sin(pitch);v=vec3(v.x,v.y*a+v.z*b,v.z*a-v.y*b);float u=fract(center+(atan(v.x,v.z)+yaw)/6.28318530718);float y=.5+asin(clamp(v.y,-1.,1.))/3.14159265359;gl_FragColor=texture2D(tex,vec2(u,y));}`));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);for(const n of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,n,gl.CLAMP_TO_EDGE);for(const n of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,n,gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
- const u={};for(const k of ['yaw','pitch','lens','aspect','center'])u[k]=gl.getUniformLocation(p,k);gl.uniform1i(gl.getUniformLocation(p,'tex'),0);
- return{draw(){const ratio=Math.min(devicePixelRatio||1,1.5,1600/innerWidth),w=Math.max(2,Math.round(innerWidth*ratio)),h=Math.max(2,Math.round(innerHeight*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)};gl.uniform1f(u.yaw,yaw);gl.uniform1f(u.pitch,pitch);gl.uniform1f(u.lens,Math.tan(fov/2));gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.center,center);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}};
+ const u={};for(const k of ['yaw','pitch','lens','aspect','center','fov','flat'])u[k]=gl.getUniformLocation(p,k);gl.uniform1i(gl.getUniformLocation(p,'tex'),0);
+ return{draw(){const ratio=Math.min(devicePixelRatio||1,1.5,1600/innerWidth),w=Math.max(2,Math.round(innerWidth*ratio)),h=Math.max(2,Math.round(innerHeight*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)};gl.uniform1f(u.yaw,yaw);gl.uniform1f(u.pitch,pitch);gl.uniform1f(u.lens,Math.tan(fov/2));gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.center,center);gl.uniform1f(u.fov,fov);gl.uniform1f(u.flat,flat?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}};
 }
 function software(){
  // Same perspective projection on CPU, low-resolution fallback for browsers without WebGL.
@@ -29,12 +29,12 @@ function software(){
  const src=document.createElement('canvas');src.width=img.naturalWidth;src.height=img.naturalHeight;const sg=src.getContext('2d',{willReadFrequently:true});sg.drawImage(img,0,0);const sw=src.width,sh=src.height,pixels=sg.getImageData(0,0,sw,sh).data;
  let output=null,W=0,H=0,rayX,rayY,rayZ,cacheFov=0;
  return{draw(){const w=Math.min(720,innerWidth|0),h=Math.max(1,Math.round(w*innerHeight/innerWidth));if(w!==W||h!==H||Math.abs(cacheFov-fov)>.0005){W=w;H=h;canvas.width=w;canvas.height=h;cacheFov=fov;output=g.createImageData(w,h);rayX=new Float32Array(w*h);rayY=new Float32Array(w*h);rayZ=new Float32Array(w*h);const t=Math.tan(fov/2);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const X=(2*(x+.5)/w-1)*t,Y=(2*(y+.5)/h-1)*t*h/w,n=1/Math.hypot(X,Y,1);rayX[i]=X*n;rayY[i]=Y*n;rayZ[i]=n}}
- const o=output.data,a=Math.cos(pitch),b=Math.sin(pitch);for(let i=0,j=0;i<rayX.length;i++,j+=4){const x=rayX[i],y=rayY[i]*a+rayZ[i]*b,z=rayZ[i]*a-rayY[i]*b;let u=center+(Math.atan2(x,z)+yaw)/TAU;u-=Math.floor(u);const v=.5+Math.asin(clamp(y,-1,1))/Math.PI,k=(clamp((v*sh)|0,0,sh-1)*sw+((u*sw)|0)%sw)*4;o[j]=pixels[k];o[j+1]=pixels[k+1];o[j+2]=pixels[k+2];o[j+3]=255}g.putImageData(output,0,0)}};
+ const o=output.data,a=Math.cos(pitch),b=Math.sin(pitch);for(let i=0,j=0;i<rayX.length;i++,j+=4){const x=rayX[i],y=rayY[i]*a+rayZ[i]*b,z=rayZ[i]*a-rayY[i]*b;let u=flat?center+yaw/TAU+((i%W+.5)/W-.5)*fov/TAU:center+(Math.atan2(x,z)+yaw)/TAU;u-=Math.floor(u);const v=flat?.5+pitch/Math.PI+((Math.floor(i/W)+.5)/H-.5)*fov/(Math.PI*W/H):.5+Math.asin(clamp(y,-1,1))/Math.PI,k=(clamp((v*sh)|0,0,sh-1)*sw+((u*sw)|0)%sw)*4;o[j]=pixels[k];o[j+1]=pixels[k+1];o[j+2]=pixels[k+2];o[j+3]=255}g.putImageData(output,0,0)}};
 }
 function schedule(){dirty=true;if(ready&&!raf)raf=requestAnimationFrame(tick)}
 function tick(t){raf=0;const dt=Math.min(.05,last?(t-last)/1000:1/60);last=t;const s=1-Math.exp(-dt*12);yaw+=wrap(target-yaw)*s;pitch+=(targetPitch-pitch)*s;fov+=(targetFov-fov)*s;const moving=Math.abs(wrap(target-yaw))>.0005||Math.abs(targetPitch-pitch)>.0005||Math.abs(targetFov-fov)>.0005;if(!moving){yaw=target;pitch=targetPitch;fov=targetFov}if(moving||dirty){renderer.draw();const deg=(Math.round(yaw*180/Math.PI)%360+360)%360,idx=Math.round(deg/90)%4;$('label').textContent=['ФРОНТ','КАМЕРЫ','НАЗАД','ВЛЕВО'][idx]+' · '+String(deg).padStart(3,'0')+'°';btns.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===idx)));dirty=false}if(moving)raf=requestAnimationFrame(tick);else last=0}
 function look(deg){target=deg*Math.PI/180;targetPitch=([.055,-.17,.03,.03][Math.round(deg/90)%4]??.055);schedule()}
-btns.forEach(b=>b.onclick=()=>look(Number(b.dataset.angle)));$('reset').onclick=()=>{targetFov=84*Math.PI/180;look(0)};
+btns.forEach(b=>b.onclick=()=>look(Number(b.dataset.angle)));$('mode').onclick=()=>{flat=!flat;$('mode').textContent=flat?'Плоская панорама':'Перспектива';$('mode').setAttribute('aria-pressed',String(!flat));schedule()};$('reset').onclick=()=>{targetFov=84*Math.PI/180;look(0)};
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:target,pitch:targetPitch};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;target=drag.yaw-(e.clientX-drag.x)*fov/innerWidth;targetPitch=clamp(drag.pitch-(e.clientY-drag.y)*fov/innerWidth,-.72,.72);schedule()});
 for(const k of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(k,()=>drag=null);
