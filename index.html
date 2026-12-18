@@ -45,7 +45,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const monitor=document.querySelector('#monitor');
 function mote(){
  const z=Math.random();
- return {x:Math.random()*w,y:Math.random()*h,z,phase:rand(0,6.28),v:rand(2,7),grain:rand(.35,1),tilt:rand(0,6.28),glint:Math.random()<.16}
+ return {x:Math.random()*w,y:Math.random()*h,z,vx:0,vy:0,phase:rand(0,6.28),v:rand(2,7),grain:rand(.35,1),tilt:rand(0,6.28),glint:Math.random()<.16}
 }
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);
@@ -53,21 +53,71 @@ function resize(){
  particles=Array.from({length:Math.round(clamp(w*h/16000,36,95))},mote)
 }
 resize();addEventListener('resize',resize);
+let pointer=null,waves=[];
+function sweep(x,y,stamp){
+ if(pointer&&stamp-pointer.t<140){
+  const dx=x-pointer.x,dy=y-pointer.y,d=Math.hypot(dx,dy);
+  if(d>.5){
+   const speed=Math.min(1800,d*1000/Math.max(8,stamp-pointer.t));
+   waves.push({x:pointer.x,y:pointer.y,dx,dy,d,speed});
+   if(waves.length>24)waves.shift()
+  }
+ }
+ pointer={x,y,t:stamp}
+}
+function movePointer(e){sweep(e.clientX,e.clientY,performance.now())}
+addEventListener('pointermove',movePointer,{passive:true});
+addEventListener('pointerout',e=>{if(!e.relatedTarget)pointer=null},{passive:true});
+addEventListener('blur',()=>{pointer=null;waves=[]});
+const gameFrame=document.querySelector('#zumaFrame');
+if(gameFrame){
+ let previousDoc=null;
+ function frameMove(e){
+  const r=gameFrame.getBoundingClientRect();
+  sweep(r.left+e.clientX*r.width/Math.max(1,gameFrame.clientWidth),r.top+e.clientY*r.height/Math.max(1,gameFrame.clientHeight),performance.now())
+ }
+ gameFrame.addEventListener('load',()=>{
+  try{
+   if(previousDoc)previousDoc.removeEventListener('pointermove',frameMove);
+   previousDoc=gameFrame.contentDocument;
+   previousDoc?.addEventListener('pointermove',frameMove,{passive:true})
+  }catch(_){}
+ })
+}
+function air(q,x,y,strokes,dt){
+ let ax=0,ay=0,best=0;
+ const radius=clamp(Math.min(w,h)*.12,66,125);
+ for(const seg of strokes){
+  const u=clamp(((x-seg.x)*seg.dx+(y-seg.y)*seg.dy)/(seg.d*seg.d),0,1);
+  let rx=x-seg.x-u*seg.dx,ry=y-seg.y-u*seg.dy;
+  const dist=Math.hypot(rx,ry);
+  if(dist>=radius)continue;
+  if(dist<.01){rx=-seg.dy/seg.d;ry=seg.dx/seg.d}else{rx/=dist;ry/=dist}
+  const weight=(1-dist/radius)**2*(45+.43*seg.speed)*(.64+.36*q.z);
+  if(weight>best){best=weight;ax=weight*(rx*.88+seg.dx/seg.d*.66);ay=weight*(ry*.88+seg.dy/seg.d*.66)}
+ }
+ q.vx+=ax;q.vy+=ay;
+ const speed=Math.hypot(q.vx,q.vy);if(speed>310){q.vx*=310/speed;q.vy*=310/speed}
+ q.x+=q.vx*dt;q.y+=q.vy*dt;
+ const damping=Math.exp(-dt*3.4);q.vx*=damping;q.vy*=damping
+}
 function draw(t){
  requestAnimationFrame(draw);if(t-last<33)return;
  const dt=Math.min(.1,(t-last)/1000);last=t;g.clearRect(0,0,w,h);
- if(document.hidden||!root.classList.contains('sif-powered')||root.classList.contains('fx-off')||matchMedia('(prefers-reduced-motion: reduce)').matches){screenLight=0;return}
+ if(document.hidden||!root.classList.contains('sif-powered')||root.classList.contains('fx-off')||matchMedia('(prefers-reduced-motion: reduce)').matches){screenLight=0;waves=[];pointer=null;return}
  const r=monitor.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  const on=p.getAttribute('aria-pressed')==='true',standby=root.classList.contains('sif-standby');
  const boot=document.querySelector('#bootMessage'),booting=boot&&!boot.hidden&& !root.classList.contains('archive-unlocked');
  const target=standby?.035:on?(booting?.72:1):.025;
  screenLight+=(target-screenLight)*(1-Math.exp(-dt*3));
  const scale=clamp(r.height/620,.65,1.35);
+ const strokes=waves;waves=[];
  for(const q of particles){
   const phase=t*.00045+q.phase;
   q.x+=(Math.sin(phase)*.7+Math.sin(phase*.37+q.tilt)*.32)*q.v*dt;
   q.y-=(.32+.23*Math.cos(phase*.82))*q.v*dt;
-  if(q.y<-8)q.y=h+8;if(q.x<-8)q.x=w+8;if(q.x>w+8)q.x=-8;
+  air(q,q.x+(cx-w/2)*q.z*.45,q.y+(cy-h/2)*q.z*.45,strokes,dt);
+  if(q.y<-8)q.y=h+8;if(q.y>h+8)q.y=-8;if(q.x<-8)q.x=w+8;if(q.x>w+8)q.x=-8;
   const x=q.x+(cx-w/2)*q.z*.45,y=q.y+(cy-h/2)*q.z*.45;
   // Approximate a rectangular diffuse emitter. The same light field extends beyond its edges.
   const ex=Math.max(r.left-x,0,x-r.right)/Math.max(1,r.width*.21);
