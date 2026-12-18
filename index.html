@@ -234,8 +234,11 @@ requestAnimationFrame(draw);let ac,bus,noise,vent;function enabled(){return root
 #sifUtilityBody .cam01-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #476371;overflow:hidden;isolation:isolate}
 #sifUtilityBody .cam01-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
 #sifUtilityBody .cam01-stage img.cam01-visible{opacity:1}
-#sifUtilityBody .cam01-noise{position:absolute;inset:0;pointer-events:none;opacity:.20;background:repeating-linear-gradient(0deg,#0004 0 1px,transparent 1px 4px);z-index:2}
-#sifUtilityBody .cam01-noise:after{content:"";position:absolute;left:0;right:0;height:9%;top:-12%;background:linear-gradient(transparent,#c9e8d317,transparent);animation:cam01-interference 4.7s linear infinite;opacity:.6}
+#sifUtilityBody .cam01-noise{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000000e 0 1px,transparent 1px 4px);z-index:2}
+#sifUtilityBody .cam01-noise:before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cfilter%20id%3D%22n%22%20x%3D%220%25%22%20y%3D%220%25%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.87%22%20numOctaves%3D%221%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%22.65%20.65%20.65%200%20-.48%20.65%20.65%20.65%200%20-.48%20.65%20.65%20.65%200%20-.48%200%200%200%200%201%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E");background-size:160px 160px;background-repeat:repeat;opacity:.19;animation:cam01-gray-static 1.05s steps(1,end) infinite}
+@keyframes cam01-gray-static{0%,100%{background-position:0 0}12%{background-position:47px -33px}25%{background-position:-71px 19px}37%{background-position:22px 76px}50%{background-position:-43px -69px}62%{background-position:91px 39px}75%{background-position:-29px 103px}87%{background-position:63px -91px}}
+html.fx-off #sifUtilityBody .cam01-noise:before,html.fx-off #sifUtilityBody .cam01-noise:after{animation:none}
+#sifUtilityBody .cam01-noise:after{content:"";position:absolute;left:0;right:0;height:9%;top:-12%;background:linear-gradient(transparent,#c9e8d317,transparent);animation:cam01-interference 4.7s linear infinite;opacity:.12}
 @keyframes cam01-interference{to{transform:translateY(1300%)}}
 #sifUtilityBody .cam01-live-tag,#sifUtilityBody .cam01-mode{position:absolute;z-index:3;top:.65em;font-size:.73em;color:#d4ede6;text-shadow:0 1px 3px #000;background:#00110b94;padding:.25em .45em;pointer-events:none}
 #sifUtilityBody .cam01-live-tag{left:.65em;color:#8effb4}
@@ -245,7 +248,7 @@ requestAnimationFrame(draw);let ac,bus,noise,vent;function enabled(){return root
 #sifUtilityBody .cam01-toggle{width:auto;margin:0;padding:.6em .8em;white-space:normal}
 #sifUtilityBody .cam01-toggle[aria-pressed=true]{border-color:#77d78c;color:#b1ffb7;background:#153b22}
 #sifUtilityBody .cam01-link{font-size:.67em;color:#7ac8a7}
-@media(prefers-reduced-motion:reduce){#sifUtilityBody .cam01-noise:after{animation:none}}
+@media(prefers-reduced-motion:reduce){#sifUtilityBody .cam01-noise:before,#sifUtilityBody .cam01-noise:after{animation:none}}
 #sifUtilityBody .mail-dot{color:#97e4f0;font-size:.75em}
 #sifStandby{position:absolute;inset:0;z-index:45;background:radial-gradient(ellipse at center,#101b20,#030709 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#a8c6ce;font:clamp(10px,1.3cqw,17px) monospace;gap:1em;padding:8%;cursor:default}
 #sifStandby strong{color:#b4e4e9;font-size:1.2em;letter-spacing:.11em}
