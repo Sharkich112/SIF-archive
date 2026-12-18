@@ -40,8 +40,8 @@
   </li>
   <li><strong>Установите СИФ как приложение.</strong>
     <button id="sifPwaNativeInstall" type="button" hidden>Установить приложение</button>
-    <label class="sifBrowserLabel" for="sifPwaBrowserChoice">Ваш браузер</label>
-    <select id="sifPwaBrowserChoice"><option value="yandex">Яндекс Браузер</option><option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="firefox">Mozilla Firefox</option><option value="safari">Safari (Mac)</option><option value="other">Другой браузер</option></select>
+    <span class="sifBrowserLabel" id="sifPwaBrowserLabel">Ваш браузер</span>
+    <details id="sifPwaBrowserChoice"><summary aria-labelledby="sifPwaBrowserLabel sifPwaBrowserSelection"><span id="sifPwaBrowserSelection"></span></summary><div class="sifBrowserOptions" role="group" aria-labelledby="sifPwaBrowserLabel"></div></details>
     <figure id="sifBrowserDiagram" aria-label="Условная схема верхней панели браузера">
       <div class="sifBrowserTabs" aria-hidden="true"><span>СИФ | Терминал</span><span class="sifBrowserPlus">＋</span><span class="sifBrowserWindow">— □ ×</span></div>
       <div class="sifBrowserBar" aria-hidden="true"><span class="sifBrowserNav">← ⟳</span><div class="sifBrowserAddress"><span class="sifBrowserUrl">sharkich112.github.io/SIF-archive/</span><span class="sifBrowserAction" id="sifDiagramAddress">⋯</span></div><span class="sifBrowserAction" id="sifDiagramToolbar">⋯</span></div>
@@ -55,8 +55,20 @@
  <details id="sifPwaLegacy"><summary>Обычный интернет-ярлык (вкладка браузера)</summary><p>Этот вариант открывает сайт в браузере по умолчанию, без гарантии отдельного окна. Перетащите ссылку на рабочий стол.</p><a id="sifPwaShortcut" href="./?launch=desktop" draggable="true" title="Перетащите на рабочий стол"><img src="pwa-icons/icon-192.png" alt="" draggable="false">Ярлык СИФ</a><p>Чтобы сменить значок обычного ярлыка, скачайте файл:</p><a id="sifPwaIcon" href="./pwa-icons/SIF.ico" download="СИФ.ico">Скачать иконку</a></details>
  <div id="sifPwaGuideStatus" role="status" hidden></div>`;
  const browserChoice=guide.querySelector('#sifPwaBrowserChoice');
+ const browserSummary=browserChoice.querySelector('summary'), browserSelection=browserChoice.querySelector('#sifPwaBrowserSelection'), browserOptions=browserChoice.querySelector('.sifBrowserOptions');
+ let selectedBrowser=detectedBrowser;
+ const browserButtons=Object.entries(browserHelp).map(([key,item])=>{
+  const button=document.createElement('button');button.type='button';button.textContent=item.name;
+  button.addEventListener('click',()=>{selectedBrowser=key;browserChoice.open=false;browserSummary.focus();renderBrowserHelp()});
+  browserOptions.append(button);return [key,button];
+ });
+ guide.addEventListener('click',event=>{if(!browserChoice.contains(event.target))browserChoice.open=false});
+ browserChoice.addEventListener('focusout',event=>{if(event.relatedTarget&&!browserChoice.contains(event.relatedTarget))browserChoice.open=false});
+ browserChoice.addEventListener('keydown',event=>{if(event.key==='Escape'&&browserChoice.open){event.preventDefault();event.stopPropagation();browserChoice.open=false;browserSummary.focus()}});
  function renderBrowserHelp(){
-  const item=browserHelp[browserChoice.value]||browserHelp.other;
+  const item=browserHelp[selectedBrowser]||browserHelp.other;
+  browserSelection.textContent=item.name;
+  browserButtons.forEach(([key,button])=>button.setAttribute('aria-pressed',String(key===selectedBrowser)));
   const address=guide.querySelector('#sifDiagramAddress'),toolbar=guide.querySelector('#sifDiagramToolbar'),diagram=guide.querySelector('#sifBrowserDiagram');
   diagram.dataset.where=item.where;
   address.classList.toggle('highlight',item.where==='address');toolbar.classList.toggle('highlight',item.where==='toolbar');
@@ -67,7 +79,7 @@
   const hint=document.createElement('p');hint.className='sifInstallMuted';hint.textContent=item.fallback;manual.append(hint);
   if(item.url){const help=document.createElement('a');help.className='sifOfficialHelp';help.textContent='Официальная инструкция ↗';help.href=item.url;help.target='_blank';help.rel='noopener noreferrer';manual.append(help)}
  }
- browserChoice.value=detectedBrowser;browserChoice.addEventListener('change',renderBrowserHelp);renderBrowserHelp();
+ renderBrowserHelp();
  guide.querySelector('#sifPwaExitFull').addEventListener('click',async()=>{
   const tip=guide.querySelector('#sifPwaExitFullStatus');tip.hidden=false;
   if(document.fullscreenElement){try{await document.exitFullscreen();tip.textContent='Панель браузера должна появиться сверху. Если не появилась, нажмите F11.'}catch{tip.textContent='Нажмите Esc или F11, чтобы показать панель браузера.'}}
@@ -89,7 +101,7 @@
    else{tip.hidden=false;tip.textContent='Установка отменена. Её можно повторить через меню браузера.'}
   }catch{tip.hidden=false;tip.textContent='Используйте установку приложения через меню браузера.'}
  });
- function setGuide(open){guide.hidden=!open;installButton.setAttribute('aria-expanded',String(open))}
+ function setGuide(open){guide.hidden=!open;if(!open)browserChoice.open=false;installButton.setAttribute('aria-expanded',String(open))}
  function setInstallDismissed(dismissed){
   installDismissed=dismissed;
   try{if(dismissed)localStorage.setItem(dismissKey,'1');else localStorage.removeItem(dismissKey)}catch{}
