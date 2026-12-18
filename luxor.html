@@ -67,7 +67,7 @@ function unlock(){
  audio=globalThis.frameElement?.sifAudio||new AudioContext()
  if(globalThis.frameElement?.menuBuffer)cache.set(24,globalThis.frameElement.menuBuffer)
  analyser=audio.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.73
- gain=audio.createGain();gain.gain.value=data.music*.004
+ gain=audio.createGain();gain.gain.value=data.music*.002
  analyser.connect(gain);gain.connect(audio.destination)
  }
  if(audio.state==='suspended')audio.resume().catch(()=>{})
@@ -161,7 +161,7 @@ function main(){music('menu')
 }
 function settings(){
  panel('ЗВУК',[['Назад',main]],['music','fx'].map((k,i)=>'<label>'+(i?'Эффекты':'Музыка')+' <input type=range id='+k+' value='+data[k]+'></label>').join('')+'<p>ЛКМ — выстрел　 ПКМ / пробел — смена　 Esc — пауза</p>')
- for(let k of ['music','fx'])$('#'+k).oninput=e=>{data[k]=+e.target.value;save();if(k==='music')gain.gain.setTargetAtTime(data.music*.004,audio.currentTime,.03);else tone(440,.2)}
+ for(let k of ['music','fx'])$('#'+k).oninput=e=>{data[k]=+e.target.value;save();if(k==='music')gain.gain.setTargetAtTime(data.music*.002,audio.currentTime,.03);else tone(440,.2)}
 }
 function resume(){if(mode==='pause'){mode='level';audio?.resume()}else music('level');running=true;menu.hidden=true;hold.hidden=false;c.focus()}
 function pause(){if(running){mode='pause';audio?.suspend()}if(running)panel('ПАУЗА',[['Продолжить',resume],['Повторить',()=>start(L,base)],['В меню',main]])}
