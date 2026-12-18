@@ -45,12 +45,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const monitor=document.querySelector('#monitor');
 function mote(){
  const z=Math.random();
- return {x:Math.random()*w,y:Math.random()*h,z,phase:rand(0,6.28),v:rand(2,7),grain:rand(.35,1),tilt:rand(0,6.28),glint:Math.random()<.10}
+ return {x:Math.random()*w,y:Math.random()*h,z,phase:rand(0,6.28),v:rand(2,7),grain:rand(.35,1),tilt:rand(0,6.28),glint:Math.random()<.16}
 }
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);
  c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0);
- particles=Array.from({length:Math.round(clamp(w*h/21000,28,76))},mote)
+ particles=Array.from({length:Math.round(clamp(w*h/16000,36,95))},mote)
 }
 resize();addEventListener('resize',resize);
 function draw(t){
@@ -76,15 +76,15 @@ function draw(t){
   const centre=Math.exp(-.32*((x-cx)/Math.max(1,r.width*.5))**2-.38*((y-cy)/Math.max(1,r.height*.5))**2);
   const depth=1/(1+3.1*q.z*q.z),light=screenLight*spill*centre*depth;
   const shimmer=.75+.25*Math.sin(phase*1.6+q.tilt);
-  const alpha=(.009+.31*light)*q.grain*shimmer*(q.glint?1.55:1);
-  const core=scale*(.29+q.grain*.33+q.z*.34);
-  const rad=core*(q.glint?2.45:1.55)+scale*.65*q.z*q.z;
-  const red=Math.round(130+60*light),green=Math.round(169+52*light),blue=Math.round(193+52*light);
+  const alpha=Math.min(.78,(.023+.86*light)*(.58+.42*q.grain)*shimmer*(q.glint?1.42:1));
+  const core=scale*(.47+q.grain*.42+q.z*.39);
+  const rad=core*(q.glint?2.25:1.55)+scale*.53*q.z*q.z;
+  const red=Math.round(155+65*light),green=Math.round(190+49*light),blue=Math.round(215+35*light);
   const rgb=red+','+green+','+blue;
   const grad=g.createRadialGradient(x,y,0,x,y,rad);
   grad.addColorStop(0,'rgba('+rgb+','+alpha+')');
-  grad.addColorStop(.24,'rgba('+rgb+','+(alpha*.54)+')');
-  grad.addColorStop(.63,'rgba('+rgb+','+(alpha*.09)+')');
+  grad.addColorStop(.30,'rgba('+rgb+','+(alpha*.82)+')');
+  grad.addColorStop(.65,'rgba('+rgb+','+(alpha*.22)+')');
   grad.addColorStop(1,'rgba('+rgb+',0)');
   g.fillStyle=grad;g.fillRect(x-rad,y-rad,rad*2,rad*2)
  }
