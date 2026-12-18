@@ -45,16 +45,16 @@ button:hover,button:focus-visible{background:#176182;transform:scale(1.05);color
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),menu=$('section'),hold=$('#hold'),R=Math.random,pi=Math.PI,T=2*pi,D=32,gold='#ffd462',ice='#56efff'
 const colors=['#ff3957','#358aff','#50ff87','#ffe336','#c563ff',ice]
 const maps=[
-['Неоновая дуга','#328aff','M65 225C152 54 310 61 433 186S720 325 821 180C901 69 965 347 798 440S535 374 397 378S184 561 68 509'],
+['Неоновая дуга','#328aff','M62 233Q225 29 420 184T765 182C862 77 968 224 829 327Q707 426 498 370T69 519'],
 ['Змея','#36ff92','M70 115H746C960 115 960 318 746 318H210C-5 318 -5 528 210 528H868'],
-['Спираль','#b95cff','M60 475C-5 -3 888 -33 888 330S210 626 210 340C210 130 694 130 694 325Q694 465 425 370'],
-['Импульс','#ff385a','M56 530V242C56 45 265 45 265 242V392C265 594 477 594 477 392V240C477 49 681 49 681 240V411C681 585 894 585 894 411V130'],
+['Спираль','#b95cff','M83 433Q-2 335 157 218C376 55 643 62 832 204Q995 326 789 471C617 591 319 582 203 416Q135 319 343 249T691 284Q787 361 612 400T367 361'],
+['Импульс','#ff385a','M67 158Q167 61 277 151T489 151T701 151Q806 62 887 173C981 301 785 397 668 310S470 254 378 330S213 385 144 319C38 216 4 491 197 518Q306 535 407 467T616 471T883 463'],
 ['Пески времени',gold,'M62 192Q215 35 397 161T768 158C941 20 951 345 763 326S461 223 249 312S-2 574 217 517S525 404 690 488Q827 565 903 465'],
-['Близнецы',ice,'M306 314C178 107 7 299 94 453C176 597 405 520 405 315C405 45 555 45 555 315C555 520 784 597 866 453C953 299 782 107 654 314'],
-['Лабиринт','#fc50bb','M66 534V190Q66 97 158 97H800Q893 97 893 190V468Q893 552 795 552H273Q190 552 190 459V311Q190 217 283 217H666Q762 217 762 318T666 419H402Q320 419 320 334'],
+['Близнецы',ice,'M75 132Q217 51 310 160T499 161Q615 55 778 130C970 218 857 355 743 303Q649 249 595 383Q480 535 365 383C256 159 -29 321 109 458Q192 541 311 520Q420 501 536 545T873 434'],
+['Лабиринт','#fc50bb','M62 111H795Q996 111 839 242L571 455Q468 543 337 543H142Q-8 543 116 425L281 269Q336 213 415 213H568Q669 213 578 285L444 391Q412 417 341 417H273'],
 ['Электрический шторм','#158cff','M57 155C282 409 323 -54 511 160S796 85 883 171Q977 271 740 353T403 312C145 150 -83 570 203 548S585 385 884 543'],
-['Коллапс','#ff602c','M482 565C-95 565 -70 95 306 95H670C968 95 1003 538 684 538Q581 538 581 444C581 324 814 466 774 297S244 132 211 289S484 472 464 320'],
-['Эволюция','#efffff','M65 545C-5 83 230 9 329 179S545 263 603 159C790 -47 1060 357 794 515C563 652 424 396 289 528S109 250 305 341S754 417 762 305Q766 230 670 286']]
+['Коллапс','#ff602c','M62 109H794C937 109 945 221 781 225L224 239C29 244 11 362 182 373Q335 383 477 347T786 345C963 393 928 540 758 542Q587 544 465 495T88 542'],
+['Эволюция','#efffff','M62 499Q238 360 92 237Q-6 153 197 111Q302 88 404 169T628 168Q768 36 888 213C987 359 696 634 537 510Q400 402 275 506C137 621 132 328 315 314S579 440 744 306Q850 184 632 258']]
 const key='sif-prism-1'
 function read(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
 let old=read('luxor-fan-save'),data={music:18,fx:40,best:{},level:Math.max(0,Math.min(9,(old.level||1)-1)),score:old.score||0,...read(key)}
@@ -491,6 +491,22 @@ function render(){
  equalizer()
  if(live&&(menu.hidden||mode==="pause")){
  g.drawImage(rail,0,0)
+ g.save()
+ g.globalCompositeOperation='lighter'
+ g.globalAlpha=.32+.18*levels[3]
+ g.setLineDash([25,7,5,170]);g.lineDashOffset=-time*122
+ ink(g,track,col,2,6)
+ g.restore()
+ if(delay>.07){
+ let t=(.19-delay)/.12
+ g.save();g.translate(x,634);g.globalCompositeOperation='lighter';g.globalAlpha=1-t
+ for(let side of [-1,1]){
+ let ray=new Path2D()
+ for(let j=1;j<=4;j++){ray.moveTo(side*j*3,-5);ray.lineTo(side*j*(6+t*7),-12-(5-j)*12*t)}
+ ink(g,ray,gold,2,5)
+ }
+ g.restore()
+ }
  if(L===9){g.save();g.setLineDash([12,90]);g.lineDashOffset=-time*70;ink(g,track,rainbow(g),2);g.restore()}
  for(let j of [0,len]){
  let p=pos(j);g.save();g.translate(p.x,p.y)
@@ -503,6 +519,10 @@ function render(){
  g.drawImage(shell[b.k],-27,-27)
  g.fillStyle="#ffffffda";g.fillRect(-2,-13,4,2);g.rotate(-b.s/17);g.drawImage(glyph[b.k],-27,-27);g.restore()}
  for(let q of shots){
+ g.save();g.globalCompositeOperation='lighter'
+ let beam=g.createLinearGradient(0,q.y,0,q.y+72)
+ beam.addColorStop(0,q.power===0?'#ff9022':q.power===4?ice:colors[q.k]);beam.addColorStop(1,'transparent')
+ g.fillStyle=beam;g.beginPath();g.moveTo(q.x-9,q.y);g.lineTo(q.x,q.y+72);g.lineTo(q.x+9,q.y);g.fill();g.restore()
  for(let j=3;j>0;j--){g.globalAlpha=.24/j;orb(q.x,q.y+j*10,q.k,14-j)}
  g.globalAlpha=1;orb(q.x,q.y,q.power===4?6:q.power===0?0:q.k)
  if(q.power===0){g.save();g.translate(q.x,q.y);ink(g,icons[0],gold,2,6,'#ff4400');g.restore()}
@@ -526,6 +546,13 @@ function render(){
  ink(g,circle(p.x,p.y,r),p.col,2.4,10)
  g.save();g.translate(p.x,p.y);g.rotate(r*.025)
  ink(g,polygon(12,r*.76),ice,1.3,3)
+ let shards=new Path2D()
+ for(let j=0;j<8;j++){
+ let a=j*pi/4,d=r*(j%2?1.14:1.45)
+ shards.moveTo(Math.cos(a)*d,Math.sin(a)*d)
+ shards.lineTo(Math.cos(a+.045)*(d+8),Math.sin(a+.045)*(d+8))
+ }
+ ink(g,shards,gold,2)
  g.globalAlpha*=.48;ink(g,polygon(16,r*.86,0,r*.16),p.col,1,0,p.col)
  g.restore()
  }
