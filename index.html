@@ -44,6 +44,12 @@ html.sif-loading #sifLoadingOverlay{display:block;visibility:visible!important}
 #sifUtilityBody .util-item:after,#sifUtilityHeader button:after,#sifStandby button:after{display:none}
 #sifUtilityBody .util-icon{color:#8ce4ef;flex-shrink:0}
 #sifUtilityBody .util-back{width:auto;margin:0 0 .6em}
+#sifUtilityBody .folder-icon{width:1.55em;height:1.55em;flex:none;color:#b9dce6}
+#sifUtilityBody .clearance-list{display:grid;gap:.65em}
+#sifUtilityBody .clearance-card{border:1px solid #3c606e;border-top:4px solid var(--clearance);background:#132a36;padding:.65em .8em}
+#sifUtilityBody .clearance-card h4{margin:0 0 .25em;color:var(--clearance);font-size:1em;line-height:1.3}
+#sifUtilityBody .clearance-card p{margin:0}
+#desktopIcons #sif-app-viewer span{font-size:1.25cqw;line-height:1.1;overflow-wrap:normal}
 #sifUtilityBody .camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
 #sifUtilityBody .camera-feed{display:grid;gap:.4em;min-height:5.7em;place-items:center;align-content:center;text-align:center;padding:.5em;background:repeating-linear-gradient(0deg,#0d151a 0 2px,#111c21 2px 3px);border:1px solid #3d525c;color:#8ea7b0;font-size:.95em;clip-path:none}
 #sifUtilityBody .camera-feed b{color:#bc8585;font-weight:normal;font-size:.9em}
@@ -80,7 +86,7 @@ function item(label,callback,cls='util-item'){const b=el('button',label,cls);b.t
 function detail(heading,paragraphs,back){body.replaceChildren();item('← Назад',back,'util-item util-back');body.append(el('h3',heading));paragraphs.forEach(t=>body.append(el('p',t)))}
 const documents=[
  {name:'Общие сведения о Фонде.txt',foundation:true},
- {name:'Уровни допуска.txt',paragraphs:['Уровень 1 — солдаты.','Уровень 2 — учёные и офицеры.','Уровень 3 — старшие учёные и офицеры.','Уровень 4 — генералы и высшие учёные.','Уровень 5 — приближённые начальника.']},
+ {name:'Уровни допуска.txt',clearance:true},
  {name:'Руководство по терминалу.txt',paragraphs:['Для доступа к сохранённым данным используйте ярлыки рабочего стола.','Если связь с внешней сетью утрачена, доступ к локальным материалам сохраняется.','Для завершения работы удерживайте кнопку питания в течение трёх секунд.','При бездействии терминал переходит в режим ожидания. Для восстановления сеанса достаточно взаимодействия с терминалом.']}
 ];
 function renderFoundation(){
@@ -101,7 +107,39 @@ function renderFoundation(){
  sections.forEach(s=>{const section=el('section',null,'foundation-section');section.append(el('h4',s.title));s.paragraphs.forEach(t=>section.append(el('p',t)));doc.append(section)});
  doc.append(el('p','СИФ / ВНУТРЕННЯЯ ДОКУМЕНТАЦИЯ','foundation-footer'));body.append(doc);
 }
-function renderDocs(){body.replaceChildren();body.scrollTop=0;note('ЛОКАЛЬНЫЕ ДОКУМЕНТЫ / 3 ФАЙЛА');documents.forEach(d=>item('▤  '+d.name,()=>d.foundation?renderFoundation():detail(d.name,d.paragraphs,renderDocs)))}
+const folders=['Техника','Аномалии','Люди','Инциденты','Комплексы'];
+const clearanceLevels=[
+ ['#43b86b','Солдаты'],
+ ['#e5cf43','Учёные и офицеры'],
+ ['#f08a32','Старшие учёные и офицеры'],
+ ['#e34d4d','Генералы и высшие учёные'],
+ ['#a16ae8','Приближённые начальника']
+];
+function folderItem(label,callback){
+ const b=item(label,callback);b.classList.add('util-folder');
+ b.innerHTML='<svg class="folder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h7l3 3h9v12h-19zM2.5 6V3.5h8l2.5 2.5h8.5V9"/></svg>';
+ b.append(el('span',label));return b;
+}
+function renderClearance(){
+ body.replaceChildren();body.scrollTop=0;item('← Назад',renderDocs,'util-item util-back');body.append(el('h3','Уровни допуска'));
+ const list=el('div',null,'clearance-list');
+ clearanceLevels.forEach(([color,label],i)=>{const card=el('section',null,'clearance-card');card.style.setProperty('--clearance',color);card.append(el('h4','УРОВЕНЬ '+(i+1)),el('p',label));list.append(card)});
+ body.append(list);
+}
+function renderDocFolder(name){
+ body.replaceChildren();body.scrollTop=0;item('← Назад',renderDocs,'util-item util-back');body.append(el('h3',name));note('ПАПКА ПУСТА');
+}
+function renderDocs(){
+ body.replaceChildren();body.scrollTop=0;note('ЛОКАЛЬНЫЕ ДОКУМЕНТЫ / '+folders.length+' ПАПОК / '+documents.length+' ФАЙЛА');
+ folders.forEach(name=>folderItem(name,()=>renderDocFolder(name)));
+ documents.forEach(d=>item('▤  '+d.name,()=>d.foundation?renderFoundation():d.clearance?renderClearance():detail(d.name,d.paragraphs,renderDocs)));
+}
+const viewerShortcuts=Array.from(icons.children).filter(b=>['Персонажи','Канон','Сюжеты'].includes(b.querySelector('span')?.textContent));
+viewerShortcuts.forEach(b=>b.remove());
+function renderViewer(){
+ body.replaceChildren();body.scrollTop=0;
+ viewerShortcuts.forEach(b=>folderItem(b.querySelector('span').textContent,()=>{closeApp();b.click()}));
+}
 const cameras=['Входная зона','Коридор','Архив','Лифт'];
 function renderCameras(){body.replaceChildren();note('СИФ / ВИДЕОНАБЛЮДЕНИЕ · СВЯЗЬ С УЗЛОМ ОТСУТСТВУЕТ');const grid=el('div',null,'camera-grid');cameras.forEach((c,i)=>{const b=el('button',null,'camera-feed');b.type='button';b.append(el('span','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('b','НЕТ СИГНАЛА'));b.addEventListener('click',()=>{body.replaceChildren();item('← Все камеры',renderCameras,'util-item util-back');body.append(el('h3','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('div','НЕТ СИГНАЛА','camera-full'),el('p','Последняя запись недоступна. Канал отключён.'))});grid.append(b)});body.append(grid)}
 const messages=[
@@ -112,6 +150,7 @@ const messages=[
 const readMail=new Set();
 function renderMail(){body.replaceChildren();note('ВХОДЯЩИЕ / ЛОКАЛЬНЫЙ КЭШ · ОТПРАВКА НЕДОСТУПНА');messages.forEach((m,i)=>{const b=item((readMail.has(i)?'○':'●')+'  '+m.subject+' — '+m.from,()=>{readMail.add(i);detail(m.subject,['От: '+m.from,...m.paragraphs],renderMail);refreshMail()});b.setAttribute('aria-label',m.subject+', '+m.from+', '+(readMail.has(i)?'прочитано':'не прочитано'))})}
 const appData=[
+ {id:'viewer',label:'Базовая информация',shape:'<path d="M5 14h16l5 5h17v24H5zM5 14V8h16l5 6h17v5"/>',render:renderViewer},
  {id:'docs',label:'Документация',shape:'<path d="M5 11h15l5 5h18v24H5z"/><path d="M12 24h24M12 30h18M12 35h13"/>',render:renderDocs},
  {id:'cameras',label:'Видеонаблюдение',shape:'<rect x="5" y="12" width="27" height="24" rx="2"/><path d="M32 20l11-6v20l-11-6M13 21h8M17 17v8"/>',render:renderCameras},
  {id:'mail',label:'Почта',shape:'<rect x="5" y="11" width="38" height="27" rx="2"/><path d="M6 13l18 13 18-13M6 36l13-13M42 36L29 23"/>',render:renderMail}
@@ -119,6 +158,7 @@ const appData=[
 let mailButton;
 function refreshMail(){if(mailButton){let unread=messages.length-readMail.size;mailButton.querySelector('span').textContent=unread?'Почта ('+unread+')':'Почта'}}
 function openApp(app){activeApp=app.id;title.textContent='СИФ / '+app.label.toUpperCase();panel.hidden=false;tray.hidden=true;app.render();updateTab()}
+document.getElementById('archiveClose')?.addEventListener('click',()=>openApp(appData[0]));
 appData.forEach(app=>{const b=document.createElement('button');b.type='button';b.id='sif-app-'+app.id;b.innerHTML='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+app.shape+'</svg><span>'+app.label+'</span>';b.addEventListener('click',()=>openApp(app));icons.append(b);if(app.id==='mail')mailButton=b});refreshMail();
 desktop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if((b.parentElement===icons&&!b.id.startsWith('sif-app-'))||b.id==='luxorShortcut')closeApp()},true);
 
