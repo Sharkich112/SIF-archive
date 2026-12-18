@@ -572,7 +572,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   'images/turn/33.webp','images/turn/34.webp','images/turn/35.webp','images/turn/36.webp',
   'images/turn/37.webp'
  ];
- const N=sources.length+1, fps=60, lens=1.52;
+ const N=sources.length+1, turnDuration=380, fps=60, lens=1.52;
  const film=document.createElement('canvas'),mat=document.createElement('div');
  mat.id='sifTurnMat';mat.hidden=true;mat.setAttribute('aria-hidden','true');
  film.id='sifTurnFilm';mat.append(film);document.body.append(mat);
@@ -691,7 +691,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   const dt=camLast?clamp(now-camLast,0,100):1000/fps;camLast=now;
   if(turning){
    // Time-based playhead. Reversing never seeks to an endpoint first.
-   const advance=dt*fps/1000;
+   const advance=dt*N/turnDuration;
    step=animated&&cameraMotion()?(turnTo?Math.min(N,step+advance):Math.max(0,step-advance)):turnTo;
    const i=Math.round(step);
    if(i>0&&i<N){pose(i);return true}
