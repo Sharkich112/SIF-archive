@@ -96,17 +96,17 @@ async function music(kind,force=false){
  unlock();mode=kind;let id=++sequence
  if(source){source.onended=null;source.stop();source.disconnect();source=null}
  if(kind==='pause'||kind==='off')return
- let n=kind==='menu'?24:kind==='loss'?26:pick()
+ let n=kind==='menu'?24:kind==='loss'?26:kind==='win'?27:pick()
  try{
  prepare(n)
  let buffer=await cache.get(n)
  if(sequence!==id)return
  if(!playlist.length){let previous=lastSong,first=pick();playlist.push(first);lastSong=previous}
  let upcoming=playlist.at(-1)
- for(let k of cache.keys())if(k!==24&&k!==n&&k!==26&&k!==upcoming)cache.delete(k)
+ for(let k of cache.keys())if(k!==24&&k!==n&&k!==26&&k!==27&&k!==upcoming)cache.delete(k)
  source=audio.createBufferSource();source.buffer=buffer;source.loop=kind==='menu'
  source.connect(analyser);source.onended=()=>{if(id===sequence&&kind==='level')music('level',true)}
- source.start();prepare(26);prepare(upcoming)
+ source.start();prepare(26);prepare(27);prepare(upcoming)
  }catch(err){cache.delete(n);console.warn('Soundtrack',err)}
 }
 function equalizer(){
@@ -286,7 +286,7 @@ function choose(){let balls=allBalls();return balls.length?balls[Math.floor(R()*
 function pos(s){return points[Math.min(len,Math.max(0,Math.round(s)))]}
 function spot(b){let p=pos(b.s);return {x:p.x+(b.dx||0),y:p.y+(b.dy||0)}}
 function end(win){
- live=false;music(win?'menu':'loss');if(win)tone(1100,.65)
+ live=false;music(win?'win':'loss')
  if(win){data.best[L]=Math.max(data.best[L]||0,score-base);data.level=(L+1)%10;data.score=L===9?0:score;save()
  for(let k=0;k<6;k++)burst({x:120+144*k,y:200+R()*320},colors[k],30)}
  panel(win?(L===9?'ЭВОЛЮЦИЯ ЗАВЕРШЕНА':'УРОВЕНЬ ПРОЙДЕН'):'ВОРОТА ПРОРВАНЫ',[
