@@ -538,6 +538,15 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  @media(max-aspect-ratio:5/4){#sifWallView .wall-scene{width:min(100vw,177.68dvh);transform:translate(-50%,-50%) scale(1.13)}}
  #sifWallView canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
  #sifWallView .wall-hit{position:absolute;background:transparent;border:0;padding:0;opacity:0}
+ #sifWallView .wall-power,#sifWallView .wall-power[aria-pressed=true]{position:absolute;z-index:2;display:grid;place-items:center;transform:translate(-50%,-50%);width:1.75%;height:3.11%;aspect-ratio:1;border:0!important;border-radius:50%;padding:0!important;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;line-height:1;color:#92cabb;opacity:.66;touch-action:manipulation}
+ #sifWallView .wall-power::before,#sifWallView .wall-power::after{display:none!important}
+ #sifWallView .wall-power svg{width:48%;height:48%;display:block;filter:drop-shadow(0 0 1px #8bd9bd)}
+ #sifWallView .wall-power[aria-pressed=true]{opacity:.94;color:#82d8f4}
+ #sifWallView .wall-power[aria-pressed=true] svg{filter:drop-shadow(0 0 1px #65cfff) drop-shadow(0 0 3px #389cbc)}
+ #sifWallView[data-main=false][data-power="0000"] .wall-power{opacity:0}
+ #sifWallView .wall-power:hover,#sifWallView .wall-power:focus-visible{opacity:1!important;outline:0}
+ #sifWallView .wall-power:hover svg,#sifWallView .wall-power:focus-visible svg{filter:drop-shadow(0 0 3px #a8f3d9) drop-shadow(0 0 6px #70cba6aa)}
+ #sifWallView[data-transitioning=true] .wall-power{pointer-events:none}
  #sifWallView .wall-hit:focus-visible{opacity:1;outline:1px solid #87bcb9;background:transparent}
  #sifWallView .wall-tools{position:absolute;bottom:max(13px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:95vw;width:max-content;opacity:.8}
  #sifWallView button[aria-pressed=true]:not(.wall-hit){color:#a7e8c1;border-color:#629a7f;background:#12271fd9}
@@ -618,7 +627,9 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  }
  // Exact inset of each screen from the approved 1672x941 background.
  const boxes=[[375,150,462,218],[897,148,408,222],[375,428,462,221],[897,429,408,220]].map(([x,y,w,h])=>[x/2,y/2,w/2,h/2]);
- const states=[true,false,false,false],amount=[0,0,0,0],buttons=[],hits=[];
+ // Coordinates of the lower bezels in the original 1254 x 705 plate.
+ const bezels=[[453,287,620],[825,287,975],[453,498,620],[825,498,975]];
+ const states=[true,false,false,false],amount=[0,0,0,0],buttons=[],hits=[],powerKeys=[];
  let night=false,lamp=true,due=0,frameId=0,last=0,prepared=false,opened=false,noiseIndex=0,ac;
  // Camera motion and turn are independent of the 20 fps CCTV rendering.
  let panX=0,panY=0,targetX=0,targetY=0,pxNorm=0,pyNorm=0,camLast=0;
@@ -764,9 +775,15 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  function measure(k){const im=frames[k];if(!im.naturalWidth)return;sample.drawImage(im,0,0,24,14);const v=sample.getImageData(0,0,24,14).data;let energy=0;for(let i=0;i<v.length;i+=4){const l=(v[i]*.21+v[i+1]*.72+v[i+2]*.07)/255;energy+=l*l}framePower[k]=Math.max(.09,Math.min(.85,Math.sqrt(energy/(24*14))*1.6+.055))}
  for(const k of Object.keys(frames)){frames[k].addEventListener('load',()=>measure(k));if(frames[k].complete)measure(k)}
  function sound(enabled){if(document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=ac||new A();ac.resume().then(()=>{const t=ac.currentTime;for(let i=0;i<2;i++){const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.065;o.frequency.setValueAtTime(enabled?750+i*400:710-i*330,s);g.gain.setValueAtTime(.001,s);g.gain.exponentialRampToValueAtTime(.04,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.10);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+.11)}}).catch(()=>{})}catch(_){}}
- function toggle(i){states[i]=!states[i];buttons[i].setAttribute('aria-pressed',String(states[i]));hits[i].setAttribute('aria-pressed',String(states[i]));nv.disabled=!states[0];}
+ function toggle(i){states[i]=!states[i];buttons[i].setAttribute('aria-pressed',String(states[i]));hits[i].setAttribute('aria-pressed',String(states[i]));powerKeys[i].setAttribute('aria-pressed',String(states[i]));nv.disabled=!states[0];last=0;}
  for(let i=0;i<4;i++){
   const [x,y,w,h]=boxes[i],hit=document.createElement('button');hit.className='wall-hit';hit.type='button';hit.style.cssText='left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%';hit.setAttribute('aria-label','Питание монитора '+(i+1));hit.setAttribute('aria-pressed',String(states[i]));hit.onclick=()=>toggle(i);scene.append(hit);hits.push(hit);
+  const [,by,px]=bezels[i],key=document.createElement('button');
+  key.type='button';key.className='wall-power';key.style.left=(px/1254*100)+'%';key.style.top=(by/705*100)+'%';
+  key.setAttribute('aria-label','Кнопка питания CAM 0'+(i+1));key.setAttribute('aria-pressed',String(states[i]));
+  key.title='CAM 0'+(i+1)+' · Питание';
+  key.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.5 5.5a9 9 0 1 0 11 0"/></svg>';
+  key.onclick=()=>toggle(i);scene.append(key);powerKeys.push(key);
   const b=document.createElement('button');b.type='button';b.textContent='CAM 0'+(i+1);b.setAttribute('aria-label','Питание монитора '+(i+1));b.setAttribute('aria-pressed',String(states[i]));b.onclick=()=>toggle(i);tools.append(b);buttons.push(b);
  }
  const nv=document.createElement('button');nv.type='button';nv.textContent='ИК · ВЫКЛ';nv.setAttribute('aria-pressed','false');nv.onclick=()=>{night=!night;nv.textContent='ИК · '+(night?'ВКЛ':'ВЫКЛ');nv.setAttribute('aria-pressed',String(night));sound(night)};tools.append(nv);
@@ -800,6 +817,15 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
     if(prepared&&amount[i]){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,amount[i]*2.2);ctx.drawImage(i===0&&night?green[i]:neutral[i],0,0)}
    }
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+   // Printed lettering follows the same projection as the monitor glass.
+   // In a blackout it is only visible when the screens illuminate the bezel.
+   ctx.font='700 7px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   for(let i=0;i<4;i++){
+    const [bx,by]=bezels[i],illum=mainOn()?.56:Math.min(.52,amount[i]*1.3+(amount.reduce((a,b)=>a+b,0)-amount[i])*.13);
+    if(illum<.01)continue;
+    ctx.globalAlpha=illum;ctx.fillStyle='#b4c3c6';ctx.fillText('СИФ',bx*W/1254,by*H/705);
+   }
+   ctx.textBaseline='alphabetic';ctx.globalAlpha=1;
    if(motion())noiseIndex=(noiseIndex+1)%grain.length;
    for(let i=0;i<4;i++){
     const [x,y,w,h]=boxes[i];if(!states[i])continue;
