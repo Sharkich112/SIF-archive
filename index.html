@@ -50,8 +50,20 @@ html.sif-loading #sifLoadingOverlay{display:block;visibility:visible!important}
 #sifUtilityBody .clearance-card h4{margin:0 0 .25em;color:var(--clearance);font-size:1em;line-height:1.3}
 #sifUtilityBody .clearance-card p{margin:0}
 #sifUtilityBody .template-controls{display:flex;flex-wrap:wrap;gap:.45em .7em;align-items:end;margin:0 0 .85em}
-#sifUtilityBody .template-controls label{display:grid;gap:.25em;flex:1 1 11em;min-width:0;font-size:.8em;color:#a6e2eb}
-#sifUtilityBody .template-controls select{width:100%;min-width:0;padding:.45em .5em;background:#132a36;color:#b9dce6;border:1px solid #52717d;font:inherit;border-radius:3px}
+#sifUtilityBody .template-field{display:grid;gap:.25em;flex:1 1 11em;min-width:0;font-size:.8em;color:#a6e2eb}
+#sifUtilityBody .template-dropdown{position:relative;min-width:0;color-scheme:dark}
+#sifUtilityBody .template-dropdown summary{display:flex;align-items:center;justify-content:space-between;gap:.4em;list-style:none;cursor:pointer;min-width:0;padding:.45em .55em;background:#132a36;color:#b9dce6;border:1px solid #52717d;border-radius:3px}
+#sifUtilityBody .template-dropdown summary::-webkit-details-marker{display:none}
+#sifUtilityBody .template-dropdown summary:after{content:"⌄";color:#a6e2eb;flex:none}
+#sifUtilityBody .template-dropdown[open] summary:after{content:"⌃"}
+#sifUtilityBody .template-dropdown summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#sifUtilityBody .template-dropdown[open]{z-index:6}
+#sifUtilityBody .template-options{position:absolute;top:calc(100% + 2px);left:0;right:0;min-width:0;max-height:17em;overflow:auto;overscroll-behavior:contain;display:grid;gap:0;background:#132a36;border:1px solid #52717d;border-radius:3px;box-shadow:0 .4em 1em #0009;scrollbar-color:#52717d #132a36}
+#sifUtilityBody .template-options button{display:block;width:100%;min-width:0;margin:0;padding:.5em .65em;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:left;background:#132a36;color:#b9dce6;border:0;border-bottom:1px solid #294551;border-radius:0;clip-path:none;letter-spacing:0;font:inherit;box-shadow:none;transform:none}
+#sifUtilityBody .template-options button:after{display:none}
+#sifUtilityBody .template-options button:hover,#sifUtilityBody .template-options button:focus-visible{background:#234454}
+#sifUtilityBody .template-options button[aria-pressed="true"]{background:#294b5b;color:#e0f6fa;font-weight:bold}
+#sifUtilityBody .template-dropdown summary:focus-visible,#sifUtilityBody .template-options button:focus-visible{outline:2px solid #a6e2eb;outline-offset:-2px}
 #sifUtilityBody .template-nav{display:flex;align-items:center;justify-content:space-between;margin:.4em 0 .8em;gap:.5em}
 #sifUtilityBody .template-nav .util-item{width:auto;margin:0;padding:.4em .65em}
 #sifUtilityBody .template-nav button:disabled{opacity:.35;cursor:default}
@@ -163,18 +175,30 @@ const templateCategories=[
  ['События — негативные инциденты','#e34d4d'],
  ['Комплексы','#9daab3']
 ];
+body.addEventListener('click',e=>{body.querySelectorAll('.template-dropdown[open]').forEach(dropdown=>{if(!dropdown.contains(e.target))dropdown.open=false})});
 function renderDocumentTemplate(){
  body.replaceChildren();body.scrollTop=0;item('← Назад',renderDocs,'util-item util-back');
  body.append(el('h3','Шаблон документов'));
  let category=0,level=0;
  const controls=el('div',null,'template-controls');
- function field(label,values){
-  const wrapper=el('label',label),select=el('select');
-  values.forEach((value,i)=>{const option=el('option',value);option.value=String(i);select.append(option)});
-  wrapper.append(select);controls.append(wrapper);return select;
+ function field(label,values,onChange){
+  const wrapper=el('div',null,'template-field'),caption=el('span',label);
+  const dropdown=el('details',null,'template-dropdown'),summary=el('summary'),selected=el('span',values[0]);
+  summary.append(selected);summary.setAttribute('aria-label',label+': '+values[0]);
+  const options=el('div',null,'template-options');
+  const buttons=values.map((value,i)=>{
+   const button=el('button',value);button.type='button';
+   button.addEventListener('click',()=>{dropdown.open=false;summary.focus();onChange(i)});
+   options.append(button);return button;
+  });
+  dropdown.append(summary,options);wrapper.append(caption,dropdown);controls.append(wrapper);
+  summary.addEventListener('click',()=>{controls.querySelectorAll('details[open]').forEach(other=>{if(other!==dropdown)other.open=false})});
+  dropdown.addEventListener('focusout',e=>{if(e.relatedTarget&&!dropdown.contains(e.relatedTarget))dropdown.open=false});
+  dropdown.addEventListener('keydown',e=>{if(e.key==='Escape'&&dropdown.open){e.preventDefault();e.stopPropagation();dropdown.open=false;summary.focus()}});
+  return {set(i){selected.textContent=values[i];summary.setAttribute('aria-label',label+': '+values[i]);buttons.forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)))}};
  }
- const catSelect=field('Классификация',templateCategories.map(c=>c[0]));
- const levelSelect=field('Уровень допуска',clearanceLevels.map((c,i)=>'Уровень '+(i+1)));
+ const catSelect=field('Классификация',templateCategories.map(c=>c[0]),i=>{category=i;draw()});
+ const levelSelect=field('Уровень допуска',clearanceLevels.map((c,i)=>'Уровень '+(i+1)),i=>{level=i;draw()});
  body.append(controls);
  const nav=el('div',null,'template-nav');
  const prev=el('button','←','util-item'),next=el('button','→','util-item'),counter=el('span');
@@ -186,7 +210,7 @@ function renderDocumentTemplate(){
   svg.setAttribute('class',cls);svg.setAttribute('role','img');svg.setAttribute('aria-label','Эмблема СИФ');return svg;
  }
  function draw(){
-  catSelect.value=String(category);levelSelect.value=String(level);
+  catSelect.set(category);levelSelect.set(level);
   const number=category*clearanceLevels.length+level+1,total=templateCategories.length*clearanceLevels.length;
   counter.textContent=number+' / '+total;prev.disabled=number===1;next.disabled=number===total;
   mount.replaceChildren();
@@ -202,8 +226,6 @@ function renderDocumentTemplate(){
   sheet.append(footer);mount.append(sheet);
  }
  function move(delta){const n=category*clearanceLevels.length+level+delta;if(n<0||n>=templateCategories.length*clearanceLevels.length)return;category=Math.floor(n/clearanceLevels.length);level=n%clearanceLevels.length;draw()}
- catSelect.addEventListener('change',()=>{category=Number(catSelect.value);draw()});
- levelSelect.addEventListener('change',()=>{level=Number(levelSelect.value);draw()});
  prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));draw();
 }
 function renderDocFolder(name){
