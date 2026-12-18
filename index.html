@@ -227,6 +227,25 @@ requestAnimationFrame(draw);let ac,bus,noise,vent;function enabled(){return root
 #sifUtilityBody .camera-feed{display:grid;gap:.4em;min-height:5.7em;place-items:center;align-content:center;text-align:center;padding:.5em;background:repeating-linear-gradient(0deg,#0d151a 0 2px,#111c21 2px 3px);border:1px solid #3d525c;color:#8ea7b0;font-size:.95em;clip-path:none}
 #sifUtilityBody .camera-feed b{color:#bc8585;font-weight:normal;font-size:.9em}
 #sifUtilityBody .camera-full{height:9em;border:1px solid #41545d;background:repeating-linear-gradient(0deg,#0a1116 0 2px,#121e25 2px 3px);display:grid;place-content:center;text-align:center;color:#c5a0a0}
+
+#sifUtilityBody .camera-online{color:#c6e8df;border-color:#528577}
+#sifUtilityBody .camera-online b{color:#7edcb4}
+#sifUtilityBody .camera-feed img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;pointer-events:none}
+#sifUtilityBody .cam01-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #476371;overflow:hidden;isolation:isolate}
+#sifUtilityBody .cam01-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
+#sifUtilityBody .cam01-stage img.cam01-visible{opacity:1}
+#sifUtilityBody .cam01-noise{position:absolute;inset:0;pointer-events:none;opacity:.20;background:repeating-linear-gradient(0deg,#0004 0 1px,transparent 1px 4px);z-index:2}
+#sifUtilityBody .cam01-noise:after{content:"";position:absolute;left:0;right:0;height:9%;top:-12%;background:linear-gradient(transparent,#c9e8d317,transparent);animation:cam01-interference 4.7s linear infinite;opacity:.6}
+@keyframes cam01-interference{to{transform:translateY(1300%)}}
+#sifUtilityBody .cam01-live-tag,#sifUtilityBody .cam01-mode{position:absolute;z-index:3;top:.65em;font-size:.73em;color:#d4ede6;text-shadow:0 1px 3px #000;background:#00110b94;padding:.25em .45em;pointer-events:none}
+#sifUtilityBody .cam01-live-tag{left:.65em;color:#8effb4}
+#sifUtilityBody .cam01-mode{right:.65em}
+#sifUtilityBody .cam01-stage[data-night=true]{border-color:#5f9a69}
+#sifUtilityBody .cam01-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.55em;margin-top:.7em}
+#sifUtilityBody .cam01-toggle{width:auto;margin:0;padding:.6em .8em;white-space:normal}
+#sifUtilityBody .cam01-toggle[aria-pressed=true]{border-color:#77d78c;color:#b1ffb7;background:#153b22}
+#sifUtilityBody .cam01-link{font-size:.67em;color:#7ac8a7}
+@media(prefers-reduced-motion:reduce){#sifUtilityBody .cam01-noise:after{animation:none}}
 #sifUtilityBody .mail-dot{color:#97e4f0;font-size:.75em}
 #sifStandby{position:absolute;inset:0;z-index:45;background:radial-gradient(ellipse at center,#101b20,#030709 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#a8c6ce;font:clamp(10px,1.3cqw,17px) monospace;gap:1em;padding:8%;cursor:default}
 #sifStandby strong{color:#b4e4e9;font-size:1.2em;letter-spacing:.11em}
@@ -251,7 +270,7 @@ panel.innerHTML='<header id="sifUtilityHeader"><span id="sifUtilityTitle"></span
 desktop.append(panel);
 const title=panel.querySelector('#sifUtilityTitle'),body=panel.querySelector('#sifUtilityBody');
 let activeApp='';
-function closeApp(){panel.hidden=true;activeApp='';body.replaceChildren();updateTab()}
+function closeApp(){stopCamera();panel.hidden=true;activeApp='';body.replaceChildren();updateTab()}
 panel.querySelector('button').addEventListener('click',closeApp);
 function el(tag,txt,cls){const node=document.createElement(tag);if(txt!=null)node.textContent=txt;if(cls)node.className=cls;return node}
 function note(txt){body.append(el('div',txt,'util-note'))}
@@ -376,8 +395,41 @@ function renderViewer(){
  body.replaceChildren();body.scrollTop=0;
  viewerShortcuts.forEach(b=>folderItem(b.querySelector('span').textContent,()=>{closeApp();b.click()}));
 }
-const cameras=['Входная зона','Коридор','Архив','Лифт'];
-function renderCameras(){body.replaceChildren();note('СИФ / ВИДЕОНАБЛЮДЕНИЕ · СВЯЗЬ С УЗЛОМ ОТСУТСТВУЕТ');const grid=el('div',null,'camera-grid');cameras.forEach((c,i)=>{const b=el('button',null,'camera-feed');b.type='button';b.append(el('span','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('b','НЕТ СИГНАЛА'));b.addEventListener('click',()=>{body.replaceChildren();item('← Все камеры',renderCameras,'util-item util-back');body.append(el('h3','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('div','НЕТ СИГНАЛА','camera-full'),el('p','Последняя запись недоступна. Канал отключён.'))});grid.append(b)});body.append(grid)}
+const cameras=['Лифтовый холл','Коридор','Архив','Входная зона'];
+let cameraTimer=0,cameraAudio=null;
+const cam01Assets={on:'./cameras/cam01-on.webp',irOn:'./cameras/cam01-ir-on.webp',irOff:'./cameras/cam01-ir-off.webp'};
+function stopCamera(){clearTimeout(cameraTimer);cameraTimer=0}
+function nightSound(enabled){
+ if(document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  cameraAudio=cameraAudio||new Audio();const ac=cameraAudio;
+  const play=()=>{const t=ac.currentTime;
+   [0,.072].forEach((delay,i)=>{const o=ac.createOscillator(),gain=ac.createGain();o.type='sine';o.frequency.setValueAtTime(enabled?(i?1200:740):(i?380:720),t+delay);o.frequency.exponentialRampToValueAtTime(enabled?(i?1480:920):(i?270:510),t+delay+.09);gain.gain.setValueAtTime(.001,t+delay);gain.gain.exponentialRampToValueAtTime(.055,t+delay+.012);gain.gain.exponentialRampToValueAtTime(.001,t+delay+.12);o.connect(gain);gain.connect(ac.destination);o.start(t+delay);o.stop(t+delay+.13)});
+  };if(ac.state==='suspended')ac.resume().then(play).catch(()=>{});else play();
+ }catch(_){}
+}
+function renderLiveCamera(){
+ stopCamera();body.replaceChildren();body.scrollTop=0;item('← Все камеры',renderCameras,'util-item util-back');
+ const heading=el('h3','CAM 01 / ЛИФТОВЫЙ ХОЛЛ');body.append(heading);
+ const stage=el('div',null,'cam01-stage'),frames={};
+ for(const [key,src] of Object.entries(cam01Assets)){const img=el('img');img.src=src;img.alt='';img.draggable=false;img.setAttribute('aria-hidden','true');img.addEventListener('error',()=>{stage.dataset.error='true';status.textContent='ОШИБКА КАНАЛА'});frames[key]=img;stage.append(img)}
+ const noise=el('div',null,'cam01-noise');noise.setAttribute('aria-hidden','true');stage.append(noise);
+ const tag=el('span','● LIVE · CAM 01','cam01-live-tag'),status=el('span','ОБЫЧНЫЙ РЕЖИМ','cam01-mode');stage.append(tag,status);body.append(stage);
+ const controls=el('div',null,'cam01-controls'),toggle=el('button','◉ Ночное видение: ВЫКЛ','util-item cam01-toggle');toggle.type='button';toggle.setAttribute('aria-pressed','false');
+ const link=el('span','ЛОКАЛЬНЫЙ КАНАЛ · СИГНАЛ ЕСТЬ','cam01-link');controls.append(toggle,link);body.append(controls);
+ let lamp=true,infrared=false;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function draw(){const key=infrared?(lamp?'irOn':'irOff'):(lamp?'on':'');for(const [id,img] of Object.entries(frames))img.classList.toggle('cam01-visible',id===key);stage.dataset.night=String(infrared);stage.dataset.lamp=String(lamp);if(stage.dataset.error!=='true')status.textContent=infrared?'ИК / НОЧНОЕ ВИДЕНИЕ':'ОБЫЧНЫЙ РЕЖИМ'}
+ function later(){cameraTimer=setTimeout(()=>{if(!stage.isConnected||panel.hidden||activeApp!=='cameras'){stopCamera();return}if(document.hidden||root.classList.contains('sif-standby')||reduced.matches||document.getElementById('motionToggle')?.getAttribute('aria-pressed')==='false'){later();return}lamp=!lamp;draw();later()},lamp?2600+Math.random()*4900:650+Math.random()*1700)}
+ toggle.addEventListener('click',()=>{infrared=!infrared;toggle.setAttribute('aria-pressed',String(infrared));toggle.textContent='◉ Ночное видение: '+(infrared?'ВКЛ':'ВЫКЛ');nightSound(infrared);draw()});
+ draw();later();
+}
+function renderCameras(){
+ stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 1 КАНАЛ В СЕТИ');
+ const grid=el('div',null,'camera-grid');
+ cameras.forEach((c,i)=>{const b=el('button',null,'camera-feed'+(i===0?' camera-online':''));b.type='button';b.append(el('span','CAM '+String(i+1).padStart(2,'0')+' / '+c));if(i===0){const img=el('img');img.src=cam01Assets.on;img.alt='Лифтовый холл';b.append(img)}b.append(el('b',i===0?'● В СЕТИ':'НЕТ СИГНАЛА'));b.addEventListener('click',()=>{if(i===0){renderLiveCamera();return}stopCamera();body.replaceChildren();item('← Все камеры',renderCameras,'util-item util-back');body.append(el('h3','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('div','НЕТ СИГНАЛА','camera-full'),el('p','Последняя запись недоступна. Канал отключён.'))});grid.append(b)});body.append(grid)
+}
 const messages=[
  {from:'Системная служба',subject:'Локальный режим',paragraphs:['Соединение с внешним узлом недоступно. Локальный архив остаётся доступным.','Это автоматическое служебное сообщение. Ответ не требуется.']},
  {from:'Режимно-секретное подразделение',subject:'Порядок завершения сеанса',paragraphs:['Перед уходом с рабочего места завершите работу терминала.','Для отключения питания необходимо удерживать кнопку выключения в течение трёх секунд.']},
@@ -393,7 +445,7 @@ const appData=[
 ];
 let mailButton;
 function refreshMail(){if(mailButton){let unread=messages.length-readMail.size;mailButton.querySelector('span').textContent=unread?'Почта ('+unread+')':'Почта'}}
-function openApp(app){activeApp=app.id;title.textContent='СИФ / '+app.label.toUpperCase();panel.hidden=false;tray.hidden=true;app.render();updateTab()}
+function openApp(app){stopCamera();activeApp=app.id;title.textContent='СИФ / '+app.label.toUpperCase();panel.hidden=false;tray.hidden=true;app.render();updateTab()}
 document.getElementById('archiveClose')?.addEventListener('click',()=>openApp(appData[0]));
 appData.forEach(app=>{const b=document.createElement('button');b.type='button';b.id='sif-app-'+app.id;b.innerHTML='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+app.shape+'</svg><span>'+app.label+'</span>';b.addEventListener('click',()=>openApp(app));icons.append(b);if(app.id==='mail')mailButton=b});refreshMail();
 desktop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if((b.parentElement===icons&&!b.id.startsWith('sif-app-'))||b.id==='luxorShortcut')closeApp()},true);
