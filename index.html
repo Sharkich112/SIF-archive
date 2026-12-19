@@ -551,6 +551,16 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  #sifWallView .wall-tools{position:absolute;bottom:max(13px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:95vw;width:max-content;opacity:.8}
  #sifWallView button[aria-pressed=true]:not(.wall-hit){color:#a7e8c1;border-color:#629a7f;background:#12271fd9}
  #sifWallView .wall-return{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.8}
+ #sifWallView .rear-scene{position:absolute;left:50%;top:50%;background:#000;transform:translate(-50%,-50%);transform-origin:center;will-change:transform;backface-visibility:hidden}
+ #sifWallView .rear-scene[hidden],#sifWallView .rear-next[hidden],#sifWallView .rear-back[hidden]{display:none!important}
+ #sifWallView .rear-objects{position:absolute;inset:0;pointer-events:none}
+ #sifWallView .rear-next,#sifWallView .rear-back{position:absolute;top:50%;transform:translateY(-50%);z-index:3;opacity:.8}
+ #sifWallView .rear-next{right:12px}
+ #sifWallView .rear-back{left:12px}
+ #sifWallView[data-rear=back] .wall-return,#sifWallView[data-rear=back] .wall-tools,#sifWallView[data-rear=turn] .wall-return,#sifWallView[data-rear=turn] .wall-tools{display:none!important}
+ #sifWallView[data-transitioning=true] .rear-next,#sifWallView[data-transitioning=true] .rear-back{opacity:0;pointer-events:none}
+ #sifWallView[data-rear=back] .wall-scene{visibility:hidden!important;pointer-events:none}
+
  #sifWallView button:focus-visible{outline:2px solid #b5dce1;outline-offset:3px}
  #sifWallView button:disabled{opacity:.38;cursor:default}
  @media(max-width:600px){#sifWallView button,#sifTurnRight{font-size:11px;padding:8px}#sifWallView .wall-tools{bottom:8px;gap:4px}}
@@ -661,7 +671,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   targetX=cameraMotion()?-pxNorm*maxX:0;targetY=cameraMotion()?-pyNorm*maxY:0;
  }
  function point(e){
-  if(e.pointerType==='touch'||turning)return;
+  if(e.pointerType==='touch'||turning||rearMode==='turn')return;
   pxNorm=clamp(2*e.clientX/Math.max(1,innerWidth)-1,-1,1);
   pyNorm=clamp(2*e.clientY/Math.max(1,innerHeight)-1,-1,1);
   aim();
@@ -670,7 +680,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  view.addEventListener('pointermove',point,{passive:true});
  view.addEventListener('pointerleave',resetAim,{passive:true});
  window.addEventListener('blur',resetAim);
- window.addEventListener('resize',()=>{if(opened){roomGeometry();aim()}},{passive:true});
+ window.addEventListener('resize',()=>{if(opened){roomGeometry();rearGeometry();aim()}},{passive:true});
  const shift=(x,y,z=0)=>'translate3d('+x+'px,'+y+'px,'+z+'px) ';
  function pose(i){
   if(previous===i)return;
@@ -721,7 +731,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   return true;
  }
  function finishExit(){
-  opened=false;view.hidden=true;turn.hidden=false;mat.hidden=true;film.hidden=true;
+  opened=false;view.hidden=true;turn.hidden=false;mat.hidden=true;film.hidden=true;rearMode='side';view.dataset.rear='side';rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=false;
   view.dataset.facing='front';root.classList.remove('sif-room-projection');
   frontRig.style.transform='';frontRig.style.visibility='';
   scene.style.width='';scene.style.height='';scene.style.transform='';scene.style.visibility='';
@@ -785,6 +795,153 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   key.onclick=()=>toggle(i);scene.append(key);powerKeys.push(key);
  }
  const nv=document.createElement('button');nv.type='button';nv.disabled=!states[0];nv.textContent='ИК · ВЫКЛ';nv.setAttribute('aria-pressed','false');nv.onclick=()=>{night=!night;nv.textContent='ИК · '+(night?'ВКЛ':'ВЫКЛ');nv.setAttribute('aria-pressed',String(night));sound(night)};tools.append(nv);
+ // Third viewpoint: same room, rear workbench. Render only when visible.
+ // Two texture atlases contain the 23 offline intermediate exposures, so
+ // the 380ms turn requires one canvas blit per frame and no runtime warping.
+ const rearN=24,rearDuration=380,rearAspect=1672/941;
+ const rearSheetPaths=['images/rear-turn-1.webp','images/rear-turn-2.webp'];
+ const rearSheets=rearSheetPaths.map(src=>{const im=new Image();im.src=src;return im});
+ const rearPlate=new Image();rearPlate.src='images/office-desk-back.webp';
+ const rearScene=document.createElement('div');rearScene.className='rear-scene';rearScene.hidden=true;
+ const rearCanvas=document.createElement('canvas');rearCanvas.width=1254;rearCanvas.height=705;
+ rearCanvas.setAttribute('aria-label','Пустой стол у задней стены');
+ rearScene.append(rearCanvas);
+ const rearObjects=document.createElement('div');rearObjects.className='rear-objects';rearScene.append(rearObjects);
+ view.insertBefore(rearScene,view.firstChild);
+ const rearContext=rearCanvas.getContext('2d',{alpha:false});
+ const rearBtn=document.createElement('button');rearBtn.type='button';rearBtn.className='rear-next';rearBtn.textContent='Стол →';rearBtn.setAttribute('aria-label','Повернуться к столу');
+ const rearBack=document.createElement('button');rearBack.type='button';rearBack.className='rear-back';rearBack.textContent='← Камеры';rearBack.hidden=true;
+ view.append(rearBtn,rearBack);
+ let rearMode='side',rearStep=0,rearDest=0,rearTime=0,rearFromX=0,rearFromY=0,rearPrev=-1,rearWaiting=false;
+ let rearPrepared=false,rearPreparing=false,rearDirty=true,deskLevels=[0,0,0,0,0],rearDrawTime=0;
+ const rearLayers=[],rearGreen=[];
+ const rearMasks=[
+  {x:.15,y:.24,sx:.38,sy:.48,gain:.81},{x:.29,y:.29,sx:.48,sy:.47,gain:1.04},
+  {x:.13,y:.79,sx:.37,sy:.37,gain:.91},{x:.31,y:.76,sx:.49,sy:.39,gain:1.09}
+ ];
+ function prepareRear(){
+  if(rearPrepared||rearPreparing||!rearPlate.naturalWidth)return;
+  rearPreparing=true;
+  const w=rearCanvas.width,h=rearCanvas.height;
+  const source=makeCanvas(w,h),sc=source.getContext('2d',{willReadFrequently:true});
+  sc.drawImage(rearPlate,0,0,w,h);const base=sc.getImageData(0,0,w,h).data;
+  rearLayers.push(source);
+  const tones=new Float32Array(w*h);
+  for(let i=0;i<tones.length;i++){const j=i*4;tones[i]=Math.pow((base[j]*.23+base[j+1]*.55+base[j+2]*.22)/255,.83)*255}
+  for(let index=0;index<rearMasks.length;index++){
+   const m=rearMasks[index],layer=makeCanvas(w,h),lc=layer.getContext('2d'),out=lc.createImageData(w,h);
+   const greenLayer=index===0?makeCanvas(w,h):null,gc=greenLayer?.getContext('2d'),greenOut=gc?.createImageData(w,h);
+   const xf=Array.from({length:w},(_,x)=>Math.exp(-.5*((x/w-m.x)/m.sx)**2)*(.9+.38*Math.abs(x/w-.5)*2));
+   for(let y=0;y<h;y++){const yf=m.gain*Math.exp(-.5*((y/h-m.y)/m.sy)**2);
+    for(let x=0;x<w;x++){
+     const n=y*w+x,i=n*4,t=tones[n]*xf[x]*yf;
+     out.data[i]=t*.62;out.data[i+1]=t*.75;out.data[i+2]=t*.86;out.data[i+3]=255;
+     if(greenOut){greenOut.data[i]=t*.41;greenOut.data[i+1]=t*.89;greenOut.data[i+2]=t*.50;greenOut.data[i+3]=255}
+    }
+   }
+   lc.putImageData(out,0,0);rearLayers.push(layer);
+   if(gc){gc.putImageData(greenOut,0,0);rearGreen[0]=greenLayer}
+  }
+  rearPrepared=true;rearPreparing=false;rearDirty=true;
+ }
+ function rearSchedule(){
+  // Build once, between frames; never during a head turn.
+  if(typeof requestIdleCallback==='function')requestIdleCallback(prepareRear,{timeout:1500});
+  else setTimeout(prepareRear,0);
+ }
+ function rearReady(){return rearPrepared&&rearSheets.every(im=>im.complete&&im.naturalWidth===3840)}
+ function rearLightTargets(){
+  const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
+  const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
+  return [mainOn()?1:0,first,states[1]?1:0,states[2]?1:0,states[3]?1:0];
+ }
+ function paintRear(now,instant=false){
+  if(!rearPrepared)return;
+  const t=rearLightTargets();
+  if(!instant&&now-rearDrawTime<45&&!rearDirty)return;
+  const dt=rearDrawTime?Math.min(90,now-rearDrawTime):50;rearDrawTime=now;
+  let changed=rearDirty||instant||rearScene.dataset.night!==String(night);
+  rearScene.dataset.night=String(night);
+  for(let i=0;i<5;i++){
+   const old=deskLevels[i],diff=t[i]-old;
+   deskLevels[i]=instant||!t.some(Boolean)||Math.abs(diff)<.004?t[i]:old+diff*Math.min(1,dt/180);
+   changed=changed||old!==deskLevels[i];
+  }
+  if(!changed)return;
+  rearDirty=false;rearContext.globalAlpha=1;rearContext.globalCompositeOperation='source-over';rearContext.fillStyle='#000';rearContext.fillRect(0,0,rearCanvas.width,rearCanvas.height);
+  rearContext.globalCompositeOperation='lighter';
+  // Exactly the approved darkened preview gains.
+  for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));rearContext.drawImage(i===1&&night?rearGreen[0]:rearLayers[i],0,0)}
+  rearContext.globalCompositeOperation='source-over';rearContext.globalAlpha=1;
+  rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');
+ }
+ function rearGeometry(){
+  const g=geometry||roomGeometry();rearScene.style.width=g.rightW+'px';rearScene.style.height=(g.rightW/rearAspect)+'px';
+ }
+ function rearFinish(dest){
+  rearMode=dest?'back':'side';rearStep=dest?rearN:0;rearPrev=-1;
+  view.dataset.rear=rearMode;view.dataset.transitioning='false';view.dataset.facing=dest?'back':'right';view.dataset.yaw=dest?'180.00':'90.00';
+  film.hidden=true;film.style.opacity='1';rearScene.hidden=!dest;rearBack.hidden=!dest;
+  rearBtn.hidden=!!dest;scene.style.visibility=dest?'hidden':'visible';
+  panX=panY=targetX=targetY=pxNorm=pyNorm=0;camLast=0;last=0;lastPosition='';
+  scene.style.transform='translate(-50%,-50%)';rearScene.style.transform='translate(-50%,-50%)';
+  if(dest){rearGeometry();paintRear(performance.now(),true);rearBack.focus({preventScroll:true})}
+  else {rearBtn.focus({preventScroll:true})}
+ }
+ function rearStart(dest){
+  if(turning||rearMode==='turn'||!opened)return;
+  if((dest&&rearMode==='back')||(!dest&&rearMode==='side'))return;
+  if(dest&&!rearReady()&&cameraMotion()){
+   if(rearWaiting)return;rearWaiting=true;rearBtn.textContent='Стол …';rearBtn.setAttribute('aria-busy','true');
+   // The still is always usable in reduced-motion mode; on a failed atlas
+   // load leave the user at the cameras rather than showing a broken turn.
+   let start=performance.now();
+   const poll=()=>{if(!opened||rearMode!=='side'){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');return}
+    if(rearReady()){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');rearStart(1)}
+    else if(performance.now()-start>4500){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');rearBtn.title='Не удалось загрузить кадры. Обновите страницу для повторной попытки.'}
+    else setTimeout(poll,90)
+   };poll();return;
+  }
+  if(!rearPrepared){prepareRear();if(!rearPrepared)return}
+  rearDest=dest?rearN:0;rearFromX=panX;rearFromY=panY;
+  if(!cameraMotion()||!rearReady()){rearFinish(dest);return}
+  rearMode='turn';view.dataset.rear='turn';view.dataset.transitioning='true';rearTime=performance.now();rearPrev=-1;
+  rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=true;
+  film.hidden=false;mat.hidden=false;scene.style.visibility='visible';
+ }
+ function rearTick(now){
+  if(rearMode==='back'){
+   const dt=camLast?clamp(now-camLast,0,100):16.67;camLast=now;
+   const a=1-Math.pow(.925,dt/16.67);
+   if(!cameraMotion()){panX=panY=0}else{panX+=(targetX-panX)*a;panY+=(targetY-panY)*a}
+   const pos='translate(-50%,-50%) '+shift(panX.toFixed(2),panY.toFixed(2));
+   if(pos!==lastPosition){rearScene.style.transform=pos;lastPosition=pos}
+   return;
+  }
+  if(rearMode!=='turn')return;
+  let elapsed=clamp((now-rearTime)/rearDuration,0,1);
+  if(!cameraMotion())elapsed=1;
+  const i=Math.round(rearDest?elapsed*rearN:(1-elapsed)*rearN);
+  if(elapsed>=1){rearFinish(!!rearDest);return}
+  const index=clamp(i,1,rearN-1);
+  if(index===rearPrev)return;rearPrev=index;rearStep=i;
+  const p=.5-.5*Math.cos(Math.PI*index/rearN),yaw=p*90;
+  const {vw,vh,rightW}=geometry||roomGeometry(),height=rightW/rearAspect,f=rightW/lens;
+  const dx=rearFromX*(1-elapsed)**2,dy=rearFromY*(1-elapsed)**2-vh*.024*Math.sin(Math.PI*elapsed)**2;
+  const k=index-1,sheet=rearSheets[Math.floor(k/12)],j=k%12;
+  cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
+  cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,((vw-rightW)/2+dx)*film.width/vw,((vh-height)/2+dy)*film.height/vh,rightW*film.width/vw,height*film.height/vh);
+  const levels=rearLightTargets(),cams=levels.slice(1).reduce((a,b)=>a+b,0);
+  film.style.opacity=String(Math.min(1,levels[0]?1:.20*cams));
+  scene.style.visibility=yaw<58?'visible':'hidden';
+  if(yaw<58)scene.style.transform='translate(-50%,-50%) '+shift(dx,dy)+'perspective('+f+'px) translateZ('+f+'px) rotateY('+yaw+'deg) translateZ(-'+f+'px)';
+  view.dataset.yaw=(90+yaw).toFixed(2);view.dataset.facing='turn';
+ }
+ rearBtn.onclick=()=>rearStart(1);rearBack.onclick=()=>rearStart(0);
+ rearPlate.addEventListener('load',rearSchedule);
+ if(rearPlate.complete)rearSchedule();
+ view.dataset.rear='side';
+
  function draw(now){
   if(!opened||document.hidden){frameId=0;return}
   if(turning&&previous===-1){
@@ -795,14 +952,15 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    }
    view.dataset.transitioning='true';film.hidden=false;
   }
-  if(!cameraTick(now))return;
+  if(rearMode==='side'){if(!cameraTick(now))return}else rearTick(now);
   if(!prepared)prepare();
   if(!due)due=now+3400;
   if(now>=due&&motion()){lamp=!lamp;due=now+(lamp?2600+Math.random()*4900:650+Math.random()*1700)}
-  if(now-last>=(turning?100:states.some(Boolean)||amount.some(v=>v>.001)?47:150)||!last){
+  if(rearMode==='back'){paintRear(now);frameId=requestAnimationFrame(draw);return}
+  if(now-last>=((turning||rearMode==='turn')?47:states.some(Boolean)||amount.some(v=>v>.001)?47:150)||!last){
    const dt=last?Math.min(100,now-last):50;last=now;
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-   if(turning)ctx.clearRect(0,0,W,H);
+   if(turning||rearMode==='turn')ctx.clearRect(0,0,W,H);
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(mainOn()&&prepared)ctx.drawImage(plate,0,0,W,H);
@@ -862,6 +1020,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    .then(ok=>{clearTimeout(timer);begin(ok)});
  }
  function exit(){
+  if(rearMode==='back'){rearStart(0);return}
+  if(rearMode==='turn')return;
   if(waiting){request++;clearWait();return}
   if(!opened||turnTo===0)return;
   if(step===0){opened=false;cancelAnimationFrame(frameId);frameId=0;return}
