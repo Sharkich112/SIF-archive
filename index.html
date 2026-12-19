@@ -606,7 +606,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  html.photo-ready #sifWarmFront{display:block}
  html.photo-ready.sif-desk-lamp-on #sifWarmFront{opacity:1}
  html.sif-room-projection #sifFrontRig #sifWarmFront{display:none!important}
- #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:69.7%;top:70.4%;transform:translate(-50%,-50%);width:2.4%;height:3.3%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
+ #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:70.2%;top:70.8%;transform:translate(-50%,-50%);width:2.2%;height:2.9%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
  #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
  #sifWallView button.lamp-switch:hover,#sifWallView button.lamp-switch:focus-visible{outline:1px solid rgba(220,190,130,.65);outline-offset:1px}
  #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
@@ -658,9 +658,9 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   };
   // Broad soft penumbra, darker contact just beneath the base, and a tiny
   // reflected highlight on the desk in front of it. No full-room relight.
-  ellipse(deskLampOn?.778:.768,.755,.123,.052,[[0,'rgba(0,0,0,.62)'],[.46,'rgba(0,0,0,.33)'],[1,'rgba(0,0,0,0)']]);
-  ellipse(.738,.757,.080,.020,[[0,'rgba(0,0,0,.96)'],[.62,'rgba(0,0,0,.78)'],[1,'rgba(0,0,0,0)']]);
-  ellipse(.737,.784,.070,.020,[[0,deskLampOn?'rgba(130,92,42,.075)':'rgba(72,113,139,.065)'],[1,'rgba(0,0,0,0)']]);
+  ellipse(deskLampOn?.773:.764,.757,.108,.046,[[0,'rgba(0,0,0,.62)'],[.46,'rgba(0,0,0,.33)'],[1,'rgba(0,0,0,0)']]);
+  ellipse(.738,.757,.071,.018,[[0,'rgba(0,0,0,.96)'],[.62,'rgba(0,0,0,.78)'],[1,'rgba(0,0,0,0)']]);
+  ellipse(.737,.781,.063,.018,[[0,deskLampOn?'rgba(130,92,42,.075)':'rgba(72,113,139,.065)'],[1,'rgba(0,0,0,0)']]);
  }
  function lampSprite(context,image,levels,rect,source){
   if(!lampLoaded(image))return;
@@ -669,7 +669,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   context.globalCompositeOperation='source-over';context.globalAlpha=1;
   // Eliminate the neutral white product-photo highlights in the dark room.
   // Cold monitor bounce when the lamp is off; warm self-illumination when on.
-  context.filter=deskLampOn?'brightness(.88) saturate(.82)':'brightness('+brightness*.64+') sepia(.42) hue-rotate(155deg) saturate(.8)';
+  context.filter=deskLampOn?'brightness(1.02) saturate(.90)':'brightness('+brightness*.82+') sepia(.34) hue-rotate(155deg) saturate(.82)';
   if(source)context.drawImage(image,...source,...rect);else context.drawImage(image,...rect);
   context.filter='none';
  }
@@ -1005,7 +1005,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   if(deskLampOn&&lampLoaded(lampImages.rearWarm))rearContext.drawImage(lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
   rearContext.globalCompositeOperation='source-over';
   lampContact(rearContext,deskLevels,[0,0,rearCanvas.width,rearCanvas.height]);
-  lampSprite(rearContext,deskLampOn?lampImages.on:lampImages.off,deskLevels,[rearCanvas.width*.63,rearCanvas.height*.27,rearCanvas.height*.50*2/3,rearCanvas.height*.50]);
+  lampSprite(rearContext,deskLampOn?lampImages.on:lampImages.off,deskLevels,[rearCanvas.width*.643,rearCanvas.height*.326,rearCanvas.height*.44*2/3,rearCanvas.height*.44]);
   rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
  function rearGeometry(){
