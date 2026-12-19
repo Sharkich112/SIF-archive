@@ -823,7 +823,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  function measure(k){const im=frames[k];if(!im.naturalWidth)return;sample.drawImage(im,0,0,24,14);const v=sample.getImageData(0,0,24,14).data;let energy=0;for(let i=0;i<v.length;i+=4){const l=(v[i]*.21+v[i+1]*.72+v[i+2]*.07)/255;energy+=l*l}framePower[k]=Math.max(.09,Math.min(.85,Math.sqrt(energy/(24*14))*1.6+.055))}
  for(const k of Object.keys(frames)){frames[k].addEventListener('load',()=>measure(k));if(frames[k].complete)measure(k)}
  function sound(enabled){if(document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=ac||new A();ac.resume().then(()=>{const t=ac.currentTime;for(let i=0;i<2;i++){const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.065;o.frequency.setValueAtTime(enabled?750+i*400:710-i*330,s);g.gain.setValueAtTime(.001,s);g.gain.exponentialRampToValueAtTime(.04,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.10);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+.11)}}).catch(()=>{})}catch(_){}}
- function toggle(i){states[i]=!states[i];powerKeys[i].setAttribute('aria-pressed',String(states[i]));nv.disabled=!states[0];last=0;}
+ function toggle(i){states[i]=!states[i];if(states[i])prepareRearLight(i);powerKeys[i].setAttribute('aria-pressed',String(states[i]));nv.disabled=!states[0];last=0;}
  for(let i=0;i<4;i++){
   const [,by,px]=bezels[i],key=document.createElement('button');
   key.type='button';key.className='wall-power';key.style.left=(px/1254*100)+'%';key.style.top=(by/705*100)+'%';
@@ -832,13 +832,29 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   key.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.5 5.5a9 9 0 1 0 11 0"/></svg>';
   key.onclick=()=>toggle(i);scene.append(key);powerKeys.push(key);
  }
- const nv=document.createElement('button');nv.type='button';nv.disabled=!states[0];nv.textContent='ИК · ВЫКЛ';nv.setAttribute('aria-pressed','false');nv.onclick=()=>{night=!night;nv.textContent='ИК · '+(night?'ВКЛ':'ВЫКЛ');nv.setAttribute('aria-pressed',String(night));sound(night)};tools.append(nv);
+ const nv=document.createElement('button');nv.type='button';nv.disabled=!states[0];nv.textContent='ИК · ВЫКЛ';nv.setAttribute('aria-pressed','false');nv.onclick=()=>{night=!night;if(states[0])prepareRearLight(0);nv.textContent='ИК · '+(night?'ВКЛ':'ВЫКЛ');nv.setAttribute('aria-pressed',String(night));sound(night)};tools.append(nv);
  // Third viewpoint: same room, rear workbench. Render only when visible.
  // Two texture atlases contain the 23 offline intermediate exposures, so
  // the 380ms turn requires one canvas blit per frame and no runtime warping.
  const rearN=24,rearDuration=380,rearAspect=1672/941;
  const rearSheetPaths=['images/rear-turn-1.webp','images/rear-turn-2.webp'];
  const rearSheets=rearSheetPaths.map(src=>{const im=new Image();im.src=src;return im});
+ // Five small, pre-rendered additive-light atlases: CAM01 neutral, CAM02–04,
+ // and CAM01 infrared. Same geometry and gains as the resting rear canvas.
+ const rearLightPaths=['images/rear-light-1.webp','images/rear-light-2.webp','images/rear-light-3.webp','images/rear-light-4.webp','images/rear-light-5.webp'];
+ const rearLightSheets=rearLightPaths.map(src=>{const im=new Image();im.src=src;return im});
+ const rearLightSheetIndex=i=>i===0&&night?4:i;
+ const rearLightTile=(index)=>rearLightSheets[rearLightSheetIndex(index)];
+ const decodedRearLights=new Set(),pendingRearLights=new Set();
+ function prepareRearLight(i){
+  const im=rearLightTile(i);
+  if(decodedRearLights.has(im)||pendingRearLights.has(im))return;
+  if(typeof im.decode!=='function'){decodedRearLights.add(im);return}
+  pendingRearLights.add(im);
+  im.decode().catch(()=>{}).then(()=>{pendingRearLights.delete(im);decodedRearLights.add(im)});
+ }
+ const rearLightReady=im=>im.complete&&im.naturalWidth===3840&&im.naturalHeight===1440&&decodedRearLights.has(im);
+ const rearLightMix=makeCanvas(640,360),rearLightContext=rearLightMix.getContext('2d',{alpha:false});
  const rearPlate=new Image();rearPlate.src='images/office-desk-back.webp';
  const rearScene=document.createElement('div');rearScene.className='rear-scene';rearScene.hidden=true;
  const rearCanvas=document.createElement('canvas');rearCanvas.width=1254;rearCanvas.height=705;
@@ -887,7 +903,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   if(typeof requestIdleCallback==='function')requestIdleCallback(prepareRear,{timeout:1500});
   else setTimeout(prepareRear,0);
  }
- function rearReady(){return rearPrepared&&rearSheets.every(im=>im.complete&&im.naturalWidth===3840)}
+ function rearReady(){return rearPrepared&&rearSheets.every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))}
  function rearLightTargets(){
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
   const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
@@ -931,6 +947,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   if(turning||rearMode==='turn'||!opened)return;
   if((dest&&rearMode==='back')||(!dest&&rearMode==='side'))return;
   hideEdgeHint();
+  states.forEach((on,i)=>{if(on)prepareRearLight(i)});
   if(dest&&!rearReady()&&cameraMotion()){
    if(rearWaiting)return;rearWaiting=true;rearBtn.textContent='Стол …';rearBtn.setAttribute('aria-busy','true');
    // The still is always usable in reduced-motion mode; on a failed atlas
@@ -962,17 +979,38 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   let elapsed=clamp((now-rearTime)/rearDuration,0,1);
   if(!cameraMotion())elapsed=1;
   const i=Math.round(rearDest?elapsed*rearN:(1-elapsed)*rearN);
-  if(elapsed>=1){rearFinish(!!rearDest);return}
+  if(elapsed>=1&&(!rearDest||rearPrev===rearN-1||!cameraMotion())){rearFinish(!!rearDest);return}
   const index=clamp(i,1,rearN-1);
   if(index===rearPrev)return;rearPrev=index;rearStep=i;
   const p=.5-.5*Math.cos(Math.PI*index/rearN),yaw=p*90;
   const {vw,vh,rightW}=geometry||roomGeometry(),height=rightW/rearAspect,f=rightW/lens;
   const dx=rearFromX*(1-elapsed)**2,dy=rearFromY*(1-elapsed)**2-vh*.024*Math.sin(Math.PI*elapsed)**2;
   const k=index-1,sheet=rearSheets[Math.floor(k/12)],j=k%12;
-  cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
-  cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,((vw-rightW)/2+dx)*film.width/vw,((vh-height)/2+dy)*film.height/vh,rightW*film.width/vw,height*film.height/vh);
-  const levels=rearLightTargets(),cams=levels.slice(1).reduce((a,b)=>a+b,0);
-  film.style.opacity=String(Math.min(1,levels[0]?1:.20*cams));
+  const rect=[((vw-rightW)/2+dx)*film.width/vw,((vh-height)/2+dy)*film.height/vh,rightW*film.width/vw,height*film.height/vh];
+  const levels=rearLightTargets();
+  cell.globalAlpha=1;cell.globalCompositeOperation='source-over';cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
+  if(index===rearN-1){
+   // Last exposure is already within half a degree of the endpoint. Use
+   // the exact interactive light composite here, not a second exposure.
+   paintRear(now,true);cell.drawImage(rearCanvas,...rect);
+  }else{
+   // Main-light atlas is already exposed at the resting desk's .45 gain.
+   if(levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
+   // Compose active camera lights at atlas resolution, then upscale once.
+   // This avoids four full-window additive blits on slower devices.
+   if(levels.slice(1).some(Boolean)){
+    const mix=rearLightContext;mix.globalAlpha=1;mix.globalCompositeOperation='source-over';mix.fillStyle='#000';mix.fillRect(0,0,640,360);
+    mix.globalCompositeOperation='lighter';
+    for(let n=0;n<4;n++){
+     const gain=Math.min(1,levels[n+1]*.18),light=rearLightTile(n);
+     if(!gain||!rearLightReady(light))continue;
+     mix.globalAlpha=gain;mix.drawImage(light,(k%6)*640,Math.floor(k/6)*360,640,360,0,0,640,360);
+    }
+    mix.globalAlpha=1;mix.globalCompositeOperation='source-over';
+    cell.globalCompositeOperation='lighter';cell.drawImage(rearLightMix,...rect);
+   }
+  }
+  cell.globalAlpha=1;cell.globalCompositeOperation='source-over';film.style.opacity='1';
   scene.style.visibility=yaw<58?'visible':'hidden';
   if(yaw<58)scene.style.transform='translate(-50%,-50%) '+shift(dx,dy)+'perspective('+f+'px) translateZ('+f+'px) rotateY('+yaw+'deg) translateZ(-'+f+'px)';
   view.dataset.yaw=(90+yaw).toFixed(2);view.dataset.facing='turn';
