@@ -128,15 +128,7 @@
   refresh.hidden=!updateAvailable;
   if(options.auto&&!updateAvailable)dismissTimer=setTimeout(()=>{notice.hidden=true},options.auto);
  }
- function modeFullscreen(){return document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches}
- function full(){if(!modeFullscreen()&&root.requestFullscreen){root.requestFullscreen().catch(()=>{})}}
- // A web page cannot initiate browser fullscreen before trusted user input.
- // Do not consume the install prompt's own gesture or override Escape.
- function firstInteraction(event){
-  if(!event.isTrusted||event.target.closest?.('[data-pwa-ui]'))return;
-  document.removeEventListener('click',firstInteraction,true);full();
- }
- if(!modeFullscreen())document.addEventListener('click',firstInteraction,true);
+ // Fullscreen is opt-in via the terminal's explicit fullscreen command.
  const titlebar=document.createElement('div');titlebar.id='sifPwaTitlebar';titlebar.hidden=true;titlebar.dataset.pwaUi='true';
  titlebar.innerHTML='<img src="pwa-icons/icon-192.png" alt=""><span></span>';document.body.append(titlebar);
  function setOverlay(){const visible=!!navigator.windowControlsOverlay?.visible;titlebar.hidden=!visible;root.classList.toggle('sif-pwa-overlay',visible);titlebar.querySelector('span').textContent=document.title}
