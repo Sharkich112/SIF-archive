@@ -956,6 +956,23 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  rearScene.append(rearCanvas);
  const rearObjects=document.createElement('div');rearObjects.className='rear-objects';rearScene.append(rearObjects);
  const lampSwitch=document.createElement('button');lampSwitch.type='button';lampSwitch.className='lamp-switch';lampSwitch.setAttribute('aria-label','Переключатель настольной лампы');lampSwitch.setAttribute('aria-pressed','false');rearObjects.append(lampSwitch);
+
+const reader=new Image();reader.src='images/reader.webp';
+function paintReader(){
+ if(!reader.naturalWidth)return;
+ const x=W*.79,y=H*.26,w=W*.076,h=H*.192;
+ ctx.save();ctx.translate(x,y);
+ ctx.shadowColor='#000d';ctx.shadowBlur=5;ctx.shadowOffsetX=2;ctx.shadowOffsetY=3;
+ ctx.fillStyle='#010203';ctx.fillRect(0,0,w,h);
+ ctx.shadowColor='transparent';
+ const light=(mainOn()?.38:.135)+(deskLampOn?.045:0);
+ ctx.globalAlpha=light;ctx.drawImage(reader,0,0,w,h);
+ ctx.globalAlpha=1;
+ const shade=ctx.createLinearGradient(0,0,w,h);
+ shade.addColorStop(0,'rgba(0,0,0,.42)');shade.addColorStop(.45,'rgba(0,0,0,.06)');shade.addColorStop(1,'rgba(0,0,0,.36)');
+ ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ ctx.restore();
+}
 const pad=document.createElement('div');pad.className='pinbox';scene.append(pad);
 const lcd=document.createElement('output');pad.append(lcd);lcd.textContent='---';
 let digits='',resetPin;
@@ -964,11 +981,11 @@ function enlarge(on){pad.classList.toggle('large',on);zoom.textContent=on?'За�
 zoom.onclick=()=>enlarge(!pad.classList.contains('large'));
 document.addEventListener('pointerdown',e=>{if(!pad.contains(e.target)&&e.target!==zoom&&pad.classList.contains('large'))enlarge(false)},true);
 function enterPin(k){
- clearTimeout(resetPin);
+ clearTimeout(resetPin);lcd.classList.add('entered');
  if(k==='✓'){
  const ok=digits==='624';digits='';lcd.textContent=ok?'OK':'ERR';sound(ok);
  if(ok){root.dataset.channelFour='19122026';if(!states[3])toggle(3);last=0;rearDirty=true;enlarge(false)}
- resetPin=setTimeout(()=>lcd.textContent='---',1100);return}
+ resetPin=setTimeout(()=>{lcd.textContent='---';lcd.classList.remove('entered')},1100);return}
  digits=k==='⌫'?digits.slice(0,-1):(digits.length===3?'':digits)+k;lcd.textContent=digits.padEnd(3,'-')
 }
 for(const k of '123456789⌫0✓'){const key=document.createElement('button');key.type='button';key.textContent=k;key.setAttribute('aria-label',k==='✓'?'Подтвердить':k==='⌫'?'Стереть':k);key.onclick=()=>enterPin(k);pad.append(key)}
@@ -1182,8 +1199,10 @@ document.addEventListener('keydown',e=>{
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(mainOn()&&prepared)ctx.drawImage(plate,0,0,W,H);
+    paintReader();
     if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';ctx.drawImage(lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
    }
+   if(turning||rearMode==='turn')paintReader();
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
    for(let i=0;i<4;i++){
     const target=states[i]?(i===0?frame?framePower[frame]:.035:i===1?(stairNight()?.34:.055):.10):0;
@@ -1422,4 +1441,13 @@ html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.
 @keyframes revealTools{from{opacity:0}to{opacity:1}}
 }
 </style>
-</body></html>
+<style>
+#sifWallView .pinbox:not(.large):before{display:none!important}
+#sifWallView .pinbox:not(.large){box-shadow:none!important;filter:none!important}
+#sifWallView .pinbox:not(.large) button:hover{background:none}
+#sifWallView .pinbox:not(.large) button:active{background:#0005}
+#sifWallView .pinbox.pinbox output{color:#929a96;text-shadow:none!important;box-shadow:none!important;background:transparent;filter:none}
+#sifWallView .pinbox:not(.large) output{opacity:.42}
+#sifWallView .pinbox:not(.large) output.entered{opacity:.68}
+#sifWallView .pinZoom{display:block}
+</style></body></html>
