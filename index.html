@@ -1296,17 +1296,29 @@ document.addEventListener('keydown',e=>{
  if(cameraMotion())preload();
 })();
 </script><style>
-#sharkMail{position:fixed;inset:0;margin:auto;padding:0;border:none;width:100vw;height:100vh;max-height:none;max-width:none;background:radial-gradient(ellipse at 50% 44%,#113035,#050e14 67%,#020507);color:#eafefb;text-align:center;font:16px monospace;overflow:auto;animation:decodeMail .8s ease-out}
-#sharkMail[open]{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:2vh;box-sizing:border-box;padding:5vh 4vw}
-#sharkMail::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#0002 3px 4px)}
-#sharkMail small{color:#8edaca;letter-spacing:.18em;font:13px monospace;border-bottom:1px solid #78fcd641;padding:12px}
-#sharkMail article{max-width:92vw;animation:mailIn .4s ease-out}
-#sharkMail p{font:500 clamp(20px,3vw,44px)/1.4 system-ui;max-width:35ch;color:inherit;margin:0 auto;text-transform:none}
-#sharkMail button{position:static;width:auto;height:auto;cursor:pointer;background:#113735;border:1px solid #68c7ad;color:#cbffeb;font:18px monospace;padding:13px 36px;border-radius:4px;box-shadow:0 0 22px #3cf3ba15}
-#sharkMail button:hover,#sharkMail button:focus-visible{background:#21544e}
-#sharkMail video{width:min(90vw,108vh,1100px);max-height:60vh;background:black}
-#sharkMail audio{width:min(86vw,520px)}
-#sharkMail svg{display:block;width:min(64vw,50vh);margin:auto;filter:drop-shadow(0 0 16px #ff486690);animation:mailBeat 1.4s 1.5s infinite}
+#loginScreen #sharkMail{position:absolute;inset:0;display:grid;grid-template-rows:4em 1fr 5em;justify-items:center;align-items:center;background:radial-gradient(ellipse at 50% 40%,#113139,#040e14 80%);color:#eafefb;text-align:center;font:10px monospace;animation:decodeMail .8s ease-out;overflow:hidden}
+#sharkMail small{width:91%;display:flex;justify-content:space-between;font-size:1.04em;letter-spacing:.13em;color:#9ad5cc;border-bottom:1px solid #68c7ad4d;padding:.72em 0}
+#sharkMail article{animation:mailIn .4s ease-out}
+#sharkMail p{font:500 2.45em/1.35 system-ui;max-width:24ch;color:inherit;margin:0 auto;text-transform:none}
+#loginScreen #sharkMail button{all:unset;box-sizing:border-box;cursor:pointer;background:#113735;border:1px solid #589b90;color:#cbffeb;font:1.4em monospace;padding:.42em 1.65em;border-radius:3px}
+#loginScreen #sharkMail button:hover,#loginScreen #sharkMail button:focus-visible{background:#21544e;outline:1px solid #9deedf}
+#sharkMail .deck{width:44em;background:#071317;border:1px solid #4d8884;box-shadow:0 .6em 2em #0007,0 0 1.4em #1cecc310;padding:.55em;border-radius:.4em}
+#sharkMail .deck header{all:unset;display:flex;align-items:center;justify-content:space-between;height:2em;padding:0 .5em;color:#91cec5;letter-spacing:.12em}
+#sharkMail .deck header b{color:#61e5c4}
+#sharkMail video{display:block;width:100%;height:22em;background:#010708;cursor:pointer}
+#sharkMail audio{display:none}
+#sharkMail .track{height:13em;display:flex;align-items:center;gap:.12em;background:repeating-linear-gradient(90deg,#78cebc0a 0 1px,transparent 1px 2em),linear-gradient(#081d23,#103237,#081d23);padding:0 1em}
+#sharkMail .track i{flex:1;background:#40787b;border-radius:1px}
+#sharkMail .track i.played{background:#79ffcf;box-shadow:0 0 .45em #4af9bf80}
+#sharkMail .controls{display:flex;align-items:center;height:4em;gap:.8em;padding:.35em .4em 0}
+#loginScreen #sharkMail .controls button{padding:0;width:2.2em;height:2.2em;text-align:center;font-size:1.25em}
+#sharkMail .controls time{font:1.05em monospace;color:#abddd8;white-space:nowrap}
+#loginScreen #sharkMail input{all:revert;min-width:0;width:6em;font-size:inherit;accent-color:#6cdabc;cursor:pointer;margin:0}
+#loginScreen #sharkMail input.seek{flex:1}
+#sharkMail svg{display:block;width:24em;margin:auto;filter:drop-shadow(0 0 1em #ff486690);animation:mailBeat 1.4s 1.5s infinite}
+#loginScreen #sharkMail input[type=range]{appearance:none;-webkit-appearance:none;height:2em;border:none;box-shadow:none;background:linear-gradient(to right,#64e3c1 var(--fill,0%),#345155 var(--fill,0%)) center/100% .28em no-repeat;padding:0;margin:0 .4em}
+#sharkMail input::-webkit-slider-thumb{-webkit-appearance:none;width:.65em;height:1.05em;background:#a5ffe9;border-radius:1px}
+#sharkMail input::-moz-range-thumb{width:.65em;height:1.05em;background:#a5ffe9;border:0;border-radius:1px}
 #sharkMail path{stroke-dasharray:1;animation:mailDraw 1.6s ease both}
 @keyframes decodeMail{0%{clip-path:inset(49.9% 50%);background:#adffed}40%{clip-path:inset(49.7% 0);filter:brightness(6)}100%{clip-path:inset(0);filter:brightness(1)}}
 @keyframes mailIn{from{opacity:0;transform:translateY(8px)}}
@@ -1318,24 +1330,50 @@ document.addEventListener('keydown',e=>{
 (()=>{
 const steps=['Приветствую Алатеевцев. Это я, Шарк.','Присутствовать увы не могу в полной мере так что отвечу вам так.','Для начала вот вам видео того как мы с Дианой отреагировали на эту необычную победу.',null,null,'Мда ребят... это... удивительно... хех...',null];
 document.addEventListener('open-shark',()=>{
-const d=document.createElement('dialog');d.id='sharkMail';d.setAttribute('aria-label','Послание Шарка');
+function player(a,m,video){
+a.className='deck';
+a.innerHTML='<header><b>◈ СИФ / МЕДИА</b><span>'+(video?'ВИДЕО · 01':'АУДИО · 02')+'</span></header><section class="controls"><button aria-label="Воспроизвести">▶</button><input class="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка"><time>00:00 / --:--</time><button aria-label="Выключить звук">◖))</button><input type="range" min="0" max="100" value="100" aria-label="Громкость"></section>';
+const bar=a.querySelector('.controls'),[play,mute]=bar.querySelectorAll('button'),[seek,volume]=bar.querySelectorAll('input'),time=bar.querySelector('time');
+a.insertBefore(m,bar);
+let bars=[];
+if(!video){
+const wave=document.createElement('div');wave.className='track';a.insertBefore(wave,bar);
+bars=[16, 30, 45, 42, 51, 22, 15, 53, 65, 49, 45, 43, 34, 32, 24, 20, 49, 48, 41, 46, 38, 43, 20, 26, 37, 43, 24, 46, 61, 58, 41, 19, 44, 39, 52, 43, 43, 29, 16, 31, 37, 35, 20, 16, 47, 31, 38, 40, 45, 42, 40, 37, 31, 32, 34, 19, 30, 30, 66, 53, 57, 34, 40, 58, 54, 41, 41, 41, 38, 36, 34, 32, 22, 20, 38, 38, 26, 23, 19, 19, 25, 40, 37, 45, 19, 25, 24, 40, 62, 48, 46, 31, 36, 26, 39, 35, 43, 37, 27, 36, 79, 72, 73, 63, 53, 60, 65, 57, 55, 64, 65, 67, 61, 61, 42, 60, 51, 72, 21, 30].map(h=>{let b=document.createElement('i');b.style.height=Math.min(96,h)+'%';wave.appendChild(b);return b})
+}
+const fmt=t=>Number.isFinite(t)?String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0'):'--:--';
+function update(){
+const ratio=m.currentTime/m.duration||0;seek.style.setProperty('--fill',ratio*100+'%');seek.value=ratio*1000;time.textContent=fmt(m.currentTime)+' / '+fmt(m.duration);
+bars.forEach((b,j)=>b.classList.toggle('played',j<ratio*bars.length))}
+m.onloadedmetadata=m.ontimeupdate=m.ondurationchange=update;
+m.onplay=m.onpause=m.onended=()=>{play.textContent=m.paused?'▶':'II';play.setAttribute('aria-label',m.paused?'Воспроизвести':'Пауза')};
+play.onclick=m.onclick=()=>{if(m.paused)m.play().catch(()=>time.textContent='Ошибка запуска');else m.pause()};
+seek.oninput=()=>{if(Number.isFinite(m.duration))m.currentTime=m.duration*seek.value/1000};
+volume.oninput=()=>{m.volume=volume.value/100;m.muted=false};
+mute.onclick=()=>{if(!m.volume){m.volume=1;m.muted=false}else m.muted=!m.muted};
+m.onvolumechange=()=>{const off=m.muted||!m.volume;mute.textContent=off?'×':'◖))';mute.setAttribute('aria-label',off?'Включить звук':'Выключить звук');volume.value=m.muted?0:m.volume*100;volume.style.setProperty('--fill',volume.value+'%')};
+m.onvolumechange();m.onerror=()=>time.textContent='Нет сигнала'
+}
+const d=document.createElement('section');d.id='sharkMail';d.setAttribute('aria-label','Послание Шарка');
 d.innerHTML='<small></small><div aria-live="polite"></div><button type="button">Далее →</button>';
-document.body.appendChild(d);
+const host=document.getElementById('loginScreen');
+document.getElementById('archiveLogin').hidden=true;host.appendChild(d);
+const resize=()=>d.style.fontSize=Math.min(host.clientHeight/40,host.clientWidth/62)+'px';
+const observer=new ResizeObserver(resize);observer.observe(host);resize();
 let i=-1,media;
 const stop=()=>{if(media){media.pause();media.removeAttribute('src');media.load();media=null}};
-function close(){stop();d.close();d.remove();document.removeEventListener('sif-power',close)}
+function close(){stop();observer.disconnect();d.remove();document.removeEventListener('sif-power',close)}
 function finish(){close();document.dispatchEvent(new Event('end-shark'))}
 function next(){
 stop();if(++i===steps.length)return finish();
-d.querySelector('small').textContent='СИФ  /  ЛИЧНОЕ  ·  0'+(i+1)+' / 07';
+d.querySelector('small').innerHTML='<span>СИФ / ЛИЧНОЕ</span><span>0'+(i+1)+' / 07</span>';
 const slot=d.querySelector('div'),a=document.createElement('article');slot.innerHTML='';slot.appendChild(a);
 if(steps[i]){const p=document.createElement('p');p.textContent=steps[i];a.appendChild(p)}
 else if(i===3||i===4){
-media=document.createElement(i===3?'video':'audio');media.controls=true;media.playsInline=true;media.preload='metadata';media.src=i===3?(media.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"')?'clip.mp4':'clip.webm'):'voice.mp3';a.appendChild(media);
+media=document.createElement(i===3?'video':'audio');media.controls=false;media.playsInline=true;media.preload='metadata';media.src=i===3?(media.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"')?'clip.mp4':'clip.webm'):'voice.mp3';player(a,media,i===3);
 }else a.innerHTML='<svg viewBox="0 0 120 110" role="img" aria-label="Сердце"><path pathLength="1" stroke="#ff98a7" stroke-width="2" fill="#fa4264" d="M60 99 C49 89 8 61 8 34 C8 5 44 0 60 24 C76 0 112 5 112 34 C112 61 71 89 60 99Z"/></svg>';
 }
-d.oncancel=e=>{e.preventDefault();finish()};d.querySelector('button').onclick=next;
-document.addEventListener('sif-power',close);next();d.showModal()
+d.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();finish()}};d.querySelector('button').onclick=next;
+document.addEventListener('sif-power',close);next();d.lastElementChild.focus({preventScroll:true})
 })
 })();
 </script>
