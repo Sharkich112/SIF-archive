@@ -635,13 +635,41 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   const im=new Image();im.decoding='async';lampImages[key]=im;im.src=path;
   im.addEventListener('load',()=>{rearDirty=true;last=0});
  }
- const lampBrightness=levels=>Math.min(.85,levels[0]*.45+levels.slice(1).reduce((a,b)=>a+b,0)*.13);
+ const lampBrightness=levels=>Math.min(.80,levels[0]*.45+levels.slice(1).reduce((a,b)=>a+b,0)*.13);
+ // Ground the prop in the photograph. The shadows belong to the desk, and
+ // follow exactly the same rear-plane projection as the animated lamp.
+ function lampContact(context,levels,rect,yaw=90){
+  if(!deskLampOn&&!lampBrightness(levels))return;
+  const [x,y,w,h]=rect,angle=yaw*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const project=(u,v)=>{
+   const z=(.5-u)*1.52,depth=s+c*z;
+   return depth>.09?[x+w*(.5+(c-s*z)/(depth*1.52)),y+h*(.5+(v-.5)/depth)]:null;
+  };
+  const ellipse=(u,v,rx,ry,stops)=>{
+   const pt=project(u,v),px=project(u+rx,v),py=project(u,v+ry);
+   if(!pt||!px||!py||pt[0]<x-w*.25||pt[0]>x+w*1.25)return;
+   const ax=px[0]-pt[0],ay=px[1]-pt[1],bx=py[0]-pt[0],by=py[1]-pt[1];
+   if(Math.abs(ax*by-ay*bx)<.01)return;
+   context.save();context.globalCompositeOperation='source-over';context.globalAlpha=1;
+   context.transform(ax,ay,bx,by,pt[0],pt[1]);
+   const g=context.createRadialGradient(0,0,0,0,0,1);
+   for(const [p,col] of stops)g.addColorStop(p,col);
+   context.fillStyle=g;context.fillRect(-1,-1,2,2);context.restore();
+  };
+  // Broad soft penumbra, darker contact just beneath the base, and a tiny
+  // reflected highlight on the desk in front of it. No full-room relight.
+  ellipse(deskLampOn?.778:.768,.755,.123,.052,[[0,'rgba(0,0,0,.62)'],[.46,'rgba(0,0,0,.33)'],[1,'rgba(0,0,0,0)']]);
+  ellipse(.738,.757,.080,.020,[[0,'rgba(0,0,0,.96)'],[.62,'rgba(0,0,0,.78)'],[1,'rgba(0,0,0,0)']]);
+  ellipse(.737,.784,.070,.020,[[0,deskLampOn?'rgba(130,92,42,.075)':'rgba(72,113,139,.065)'],[1,'rgba(0,0,0,0)']]);
+ }
  function lampSprite(context,image,levels,rect,source){
   if(!lampLoaded(image))return;
   const brightness=lampBrightness(levels);
   if(!deskLampOn&&!brightness)return;
   context.globalCompositeOperation='source-over';context.globalAlpha=1;
-  if(!deskLampOn)context.filter='brightness('+brightness+')';
+  // Eliminate the neutral white product-photo highlights in the dark room.
+  // Cold monitor bounce when the lamp is off; warm self-illumination when on.
+  context.filter=deskLampOn?'brightness(.88) saturate(.82)':'brightness('+brightness*.64+') sepia(.42) hue-rotate(155deg) saturate(.8)';
   if(source)context.drawImage(image,...source,...rect);else context.drawImage(image,...rect);
   context.filter='none';
  }
@@ -976,6 +1004,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   rearContext.globalAlpha=1;
   if(deskLampOn&&lampLoaded(lampImages.rearWarm))rearContext.drawImage(lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
   rearContext.globalCompositeOperation='source-over';
+  lampContact(rearContext,deskLevels,[0,0,rearCanvas.width,rearCanvas.height]);
   lampSprite(rearContext,deskLampOn?lampImages.on:lampImages.off,deskLevels,[rearCanvas.width*.63,rearCanvas.height*.27,rearCanvas.height*.50*2/3,rearCanvas.height*.50]);
   rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
@@ -1064,6 +1093,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
     cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
     cell.drawImage(lampImages.rearTurn,...tile,...rect);
    }
+   lampContact(cell,levels,rect,yaw);
    lampSprite(cell,deskLampOn?lampImages.onTurn:lampImages.offTurn,levels,rect,tile);
   }
   cell.globalAlpha=1;cell.globalCompositeOperation='source-over';film.style.opacity='1';
