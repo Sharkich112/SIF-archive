@@ -973,7 +973,7 @@ function enterPin(k){
 }
 for(const k of '123456789⌫0✓'){const key=document.createElement('button');key.type='button';key.textContent=k;key.setAttribute('aria-label',k==='✓'?'Подтвердить':k==='⌫'?'Стереть':k);key.onclick=()=>enterPin(k);pad.append(key)}
 const hit=document.createElement('button');hit.className='inspectHit';hit.setAttribute('aria-label','Осмотреть фотографию');rearObjects.append(hit);
-const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="card"><div class="print"></div><div class="board"><span>3012</span></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
+const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="card"><div class="print"><i></i></div><div class="board"><span>3012</span></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
 function flipPhoto(){inspect.classList.toggle('flip')}
 function closePhoto(){if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');hit.focus({preventScroll:true})}
 hit.onclick=()=>{inspect.classList.remove('flip');if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');inspect.querySelector('button').focus()};
@@ -1339,4 +1339,34 @@ document.addEventListener('sif-power',close);next();d.showModal()
 })
 })();
 </script>
+<style>
+#inspect{background:radial-gradient(ellipse,#09131c24,#01050abb);backdrop-filter:blur(7px)}
+#inspect::backdrop{background:#01040555}
+#inspect .card>div{border:0;box-shadow:0 12px 30px #000b;border-radius:0.4%;background:url(images/easel.webp) center/100% 100% no-repeat;filter:brightness(.63) saturate(.62)}
+html.sif-desk-lamp-on #inspect .card>div{filter:brightness(.95) sepia(.13)}
+#inspect .board:after{display:none}
+#inspect .board span{opacity:0}
+#inspect .print:before{content:'';position:absolute;top:9%;bottom:9%;left:11%;right:11%;background:linear-gradient(115deg,#c7e9ff14,transparent 45%,#101e2b33),url(images/lamp-warm-rear-photoframe.webp) 59.8% 57.3% / 1530% 695% no-repeat;box-shadow:inset 4px 5px 16px #000d,0 0 0 2px #100c09}
+#inspect .card>div:before{pointer-events:none}
+#inspect .card>div:after{content:'';display:block;position:absolute;inset:0;width:auto;height:auto;background:linear-gradient(110deg,#12446555,transparent 80%);box-shadow:none}
+html.sif-desk-lamp-on #inspect .card>div:after{background:linear-gradient(240deg,#ffb84b22,transparent 60%,#16080044)}
+#inspect nav button{background:#101516bb;border:1px solid #ffffff22;box-shadow:0 2px 6px #0005}
+#inspect nav button:hover{background:#253134}
+#sifWallView .pinbox:not(.large){filter:none;box-shadow:2px 4px 6px #000d,-1px 0 3px #000a}
+#sifWallView .pinbox.pinbox{background:none;gap:0;isolation:isolate}
+#sifWallView .pinbox:before{content:'';position:absolute;inset:0;background:url(images/reader.webp) center/100% 100%;z-index:-1;filter:brightness(.65);transition:filter .25s}
+#sifWallView[data-main=true] .pinbox:before{filter:brightness(.8)}
+#sifWallView:not([data-power="0000"]) .pinbox:before{filter:brightness(.72) drop-shadow(-1px 0 1px #8ac6ef29)}
+html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.23)}
+#sifWallView .pinbox.large:before{filter:brightness(1)}
+#sifWallView .pinbox.pinbox button{background:none;color:transparent;box-shadow:none}
+#sifWallView .pinbox.pinbox button:hover{background:#bee6ff12}
+#sifWallView .pinbox.pinbox button:active{background:#0007;box-shadow:inset 0 2px 4px black}
+#sifWallView .pinbox output{position:absolute;background:none;box-shadow:none;color:#8edbc3;text-shadow:0 0 4px #48ffc499}
+#inspect .print{overflow:hidden}
+#inspect .print i{position:absolute;bottom:0;left:28%;height:9%;width:44%;background:url(images/easel.webp) top center/227.27% 1111%;transform:rotate(180deg)}
+#sifWallView .pinbox.pinbox{padding:0;grid-template-columns:9% repeat(3,27.33%) 9%;grid-template-rows:31.5% repeat(4,14.85%) 9.1%;border-radius:5%}
+#sifWallView .pinbox.pinbox button:nth-child(3n+2){grid-column:2}
+#sifWallView .pinbox.pinbox output{position:static;grid-column:1/6;grid-row:1;padding-top:5%;font-weight:400}
+</style>
 </body></html>
