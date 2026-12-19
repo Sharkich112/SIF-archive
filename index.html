@@ -602,6 +602,15 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  #sifEdgeHint .hint-arrow{width:19px;height:14px}
  #sifEdgeHint[data-edge=left] .hint-arrow{transform:scaleX(-1)}
  @media(prefers-reduced-motion:reduce){#sifEdgeHint{transition:none}}
+ #sifWarmFront{display:none;position:fixed;left:50%;top:50%;width:var(--sceneW);height:var(--sceneH);transform:translate(calc(-50% + var(--camX)),calc(-50% + var(--camY) - var(--offsetY)));background:url('images/lamp-warm-front.webp') center/100% 100% no-repeat;z-index:-1;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .15s}
+ html.photo-ready #sifWarmFront{display:block}
+ html.photo-ready.sif-desk-lamp-on #sifWarmFront{opacity:1}
+ html.sif-room-projection #sifFrontRig #sifWarmFront{display:none!important}
+ #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:69.7%;top:70.4%;transform:translate(-50%,-50%);width:2.4%;height:3.3%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
+ #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
+ #sifWallView button.lamp-switch:hover,#sifWallView button.lamp-switch:focus-visible{outline:1px solid rgba(220,190,130,.65);outline-offset:1px}
+ #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
+ @media(prefers-reduced-motion:reduce){#sifWarmFront{transition:none}}
  `;document.head.append(style);
  const turn=document.createElement('button');turn.className='sif-edge';turn.dataset.edge='right';turn.id='sifTurnRight';turn.type='button';turn.textContent='Камеры →';turn.setAttribute('aria-label','Повернуться направо к мониторам');document.body.append(turn);
  const view=document.createElement('section');view.id='sifWallView';view.hidden=true;view.setAttribute('aria-label','Мониторы видеонаблюдения');view.innerHTML='<div class="wall-scene"><canvas width="1254" height="705" aria-label="Четыре монитора на стене"></canvas></div><button class="wall-return sif-edge" data-edge="left" type="button" aria-label="Повернуться к основному монитору">← Назад</button><div class="wall-tools" role="group" aria-label="Управление питанием мониторов"></div>';document.body.append(view);
@@ -614,6 +623,28 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  const first=frontNodes[0];if(first)document.body.insertBefore(frontRig,first);else document.body.append(frontRig);
  for(const el of frontNodes){try{if(typeof frontRig.moveBefore==='function')frontRig.moveBefore(el,null);else frontRig.append(el)}catch{frontRig.append(el)}}
  const frontPlate=document.getElementById('officeScene');
+ const frontWarm=document.createElement('div');frontWarm.id='sifWarmFront';frontWarm.setAttribute('aria-hidden','true');frontPlate.after(frontWarm);
+ let deskLampOn=false;
+ const lampImages={};
+ const lampLoaded=im=>im.complete&&im.naturalWidth>0;
+ for(const [key,path] of Object.entries({
+  off:'images/desk-lamp.webp',on:'images/desk-lamp-on.webp',
+  rearWarm:'images/lamp-warm-rear.webp',sideWarm:'images/lamp-warm-side.webp',frontTurn:'images/lamp-warm-front-turn.webp',
+  rearTurn:'images/lamp-warm-rear-turn.webp',offTurn:'images/lamp-off-turn.webp',onTurn:'images/lamp-on-turn.webp'
+ })){
+  const im=new Image();im.decoding='async';lampImages[key]=im;im.src=path;
+  im.addEventListener('load',()=>{rearDirty=true;last=0});
+ }
+ const lampBrightness=levels=>Math.min(.85,levels[0]*.45+levels.slice(1).reduce((a,b)=>a+b,0)*.13);
+ function lampSprite(context,image,levels,rect,source){
+  if(!lampLoaded(image))return;
+  const brightness=lampBrightness(levels);
+  if(!deskLampOn&&!brightness)return;
+  context.globalCompositeOperation='source-over';context.globalAlpha=1;
+  if(!deskLampOn)context.filter='brightness('+brightness+')';
+  if(source)context.drawImage(image,...source,...rect);else context.drawImage(image,...rect);
+  context.filter='none';
+ }
  // 39 poses including both original interactive endpoints. The offline render
  // uses the same pinhole, timing and short neck pivot as the live screens below.
  // List paths explicitly so the existing offline synchronizer discovers them.
@@ -736,10 +767,19 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   // One decoded still per exposure. No frame loading, shader compilation
   // or per-pixel reprojection while turning.
   const height=width*928/1648,left=(vw-width)/2+dx,top=(vh-height)/2+dy;
-  if(left>0||top>0||left+width<vw||top+height<vh)cell.fillRect(0,0,film.width,film.height);
-  cell.drawImage(strip[i],left*film.width/vw,top*film.height/vh,width*film.width/vw,height*film.height/vh);
+  const rect=[left*film.width/vw,top*film.height/vh,width*film.width/vw,height*film.height/vh];
   const light=mainOn()?startLight+(1-startLight)*Math.min(1,p*2):startLight*Math.max(0,1-p*1.25)**2;
-  film.style.opacity=String(light);
+  cell.globalAlpha=1;cell.globalCompositeOperation='source-over';
+  if(deskLampOn&&lampLoaded(lampImages.frontTurn)){
+   cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
+   cell.globalAlpha=light;cell.drawImage(strip[i],...rect);
+   cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
+   cell.drawImage(lampImages.frontTurn,((i-1)%6)*480,Math.floor((i-1)/6)*270,480,270,...rect);
+   cell.globalCompositeOperation='source-over';film.style.opacity='1';
+  }else{
+   if(left>0||top>0||left+width<vw||top+height<vh)cell.fillRect(0,0,film.width,film.height);
+   cell.drawImage(strip[i],...rect);film.style.opacity=String(light);
+  }
   frontRig.style.visibility=yaw<58?'visible':'hidden';
   if(yaw<58)frontRig.style.transform=camera+'rotateY('+yaw+'deg) '+shift(-x*f0,0,-(1-z)*f0);
   scene.style.visibility=yaw>26?'visible':'hidden';
@@ -858,9 +898,16 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  const rearPlate=new Image();rearPlate.src='images/office-desk-back.webp';
  const rearScene=document.createElement('div');rearScene.className='rear-scene';rearScene.hidden=true;
  const rearCanvas=document.createElement('canvas');rearCanvas.width=1254;rearCanvas.height=705;
- rearCanvas.setAttribute('aria-label','Пустой стол у задней стены');
+ rearCanvas.setAttribute('aria-label','Стол у задней стены с настольной лампой');
  rearScene.append(rearCanvas);
  const rearObjects=document.createElement('div');rearObjects.className='rear-objects';rearScene.append(rearObjects);
+ const lampSwitch=document.createElement('button');lampSwitch.type='button';lampSwitch.className='lamp-switch';lampSwitch.setAttribute('aria-label','Переключатель настольной лампы');lampSwitch.setAttribute('aria-pressed','false');rearObjects.append(lampSwitch);
+ lampSwitch.addEventListener('click',()=>{
+  if(rearMode!=='back'||turning)return;
+  deskLampOn=!deskLampOn;root.classList.toggle('sif-desk-lamp-on',deskLampOn);
+  lampSwitch.setAttribute('aria-pressed',String(deskLampOn));rearDirty=true;last=0;
+  paintRear(performance.now(),true);
+ });
  view.insertBefore(rearScene,view.firstChild);
  const rearContext=rearCanvas.getContext('2d',{alpha:false});
  const rearBtn=document.createElement('button');rearBtn.type='button';rearBtn.className='rear-next sif-edge';rearBtn.dataset.edge='right';rearBtn.textContent='Стол →';rearBtn.setAttribute('aria-label','Повернуться к столу');
@@ -903,7 +950,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   if(typeof requestIdleCallback==='function')requestIdleCallback(prepareRear,{timeout:1500});
   else setTimeout(prepareRear,0);
  }
- function rearReady(){return rearPrepared&&rearSheets.every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))}
+ function rearReady(){return rearPrepared&&rearSheets.every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&lampLoaded(lampImages.off)&&lampLoaded(lampImages.offTurn)&&(!deskLampOn||[lampImages.on,lampImages.onTurn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
  function rearLightTargets(){
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
   const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
@@ -926,8 +973,11 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   rearContext.globalCompositeOperation='lighter';
   // Exactly the approved darkened preview gains.
   for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));rearContext.drawImage(i===1&&night?rearGreen[0]:rearLayers[i],0,0)}
-  rearContext.globalCompositeOperation='source-over';rearContext.globalAlpha=1;
-  rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');
+  rearContext.globalAlpha=1;
+  if(deskLampOn&&lampLoaded(lampImages.rearWarm))rearContext.drawImage(lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
+  rearContext.globalCompositeOperation='source-over';
+  lampSprite(rearContext,deskLampOn?lampImages.on:lampImages.off,deskLevels,[rearCanvas.width*.63,rearCanvas.height*.27,rearCanvas.height*.50*2/3,rearCanvas.height*.50]);
+  rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
  function rearGeometry(){
   const g=geometry||roomGeometry();rearScene.style.width=g.rightW+'px';rearScene.style.height=(g.rightW/rearAspect)+'px';
@@ -1009,6 +1059,12 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
     mix.globalAlpha=1;mix.globalCompositeOperation='source-over';
     cell.globalCompositeOperation='lighter';cell.drawImage(rearLightMix,...rect);
    }
+   const tile=[(k%6)*640,Math.floor(k/6)*360,640,360];
+   if(deskLampOn&&lampLoaded(lampImages.rearTurn)){
+    cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
+    cell.drawImage(lampImages.rearTurn,...tile,...rect);
+   }
+   lampSprite(cell,deskLampOn?lampImages.onTurn:lampImages.offTurn,levels,rect,tile);
   }
   cell.globalAlpha=1;cell.globalCompositeOperation='source-over';film.style.opacity='1';
   scene.style.visibility=yaw<58?'visible':'hidden';
@@ -1042,6 +1098,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(mainOn()&&prepared)ctx.drawImage(plate,0,0,W,H);
+    if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';ctx.drawImage(lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
    }
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
    for(let i=0;i<4;i++){
@@ -1055,7 +1112,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    // In a blackout it is only visible when the screens illuminate the bezel.
    ctx.font='700 7px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    for(let i=0;i<4;i++){
-    const [bx,by]=bezels[i],illum=mainOn()?.56:Math.min(.52,amount[i]*1.3+(amount.reduce((a,b)=>a+b,0)-amount[i])*.13);
+    const [bx,by]=bezels[i],illum=mainOn()?.56:Math.min(.52,amount[i]*1.3+(amount.reduce((a,b)=>a+b,0)-amount[i])*.13+(deskLampOn?.15:0));
     if(illum<.01)continue;
     ctx.globalAlpha=illum;ctx.fillStyle='#b4c3c6';ctx.fillText('СИФ',bx*W/1254,by*H/705);
    }
