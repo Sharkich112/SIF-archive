@@ -403,7 +403,7 @@ function renderViewer(){
  body.replaceChildren();body.scrollTop=0;
  viewerShortcuts.forEach(b=>folderItem(b.querySelector('span').textContent,()=>{closeApp();b.click()}));
 }
-const cameras=['Лифтовый холл','Лестница','Архив','Входная зона'];
+const cameras=['Лифтовый холл','Лестница','Развилка коридора','Входная зона'];
 const cam02Assets={dark:'./cameras/cam02-dark.webp',ir:'./cameras/cam02-night.webp'};
 const cam02IsNight=()=>root.dataset.cam02Night==='true';
 let cameraTimer=0,cameraAudio=null;
@@ -459,7 +459,7 @@ function renderStairCamera(){
 function renderCameras(){
  stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 2 КАНАЛА В СЕТИ');
  const grid=el('div',null,'camera-grid');
- cameras.forEach((c,i)=>{const b=el('button',null,'camera-feed'+(i<2?' camera-online':''));b.type='button';b.append(el('span','CAM '+String(i+1).padStart(2,'0')+' / '+c));if(i<2){const img=el('img');img.src=i===0?cam01Assets.on:cam02Assets[cam02IsNight()?'ir':'dark'];img.alt=c;b.append(img)}b.append(el('b',i<2?'● В СЕТИ':'НЕТ СИГНАЛА'));b.addEventListener('click',()=>{if(i===0){renderLiveCamera();return}if(i===1){renderStairCamera();return}stopCamera();body.replaceChildren();item('← Все камеры',renderCameras,'util-item util-back');body.append(el('h3','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('div','НЕТ СИГНАЛА','camera-full'),el('p','Последняя запись недоступна. Канал отключён.'))});grid.append(b)});body.append(grid)
+ cameras.forEach((c,i)=>{const b=el('button',null,'camera-feed'+(i<2?' camera-online':''));b.type='button';b.append(el('span','CAM '+String(i+1).padStart(2,'0')+' / '+c));if(i<2){const img=el('img');img.src=i===0?cam01Assets.on:cam02Assets[cam02IsNight()?'ir':'dark'];img.alt=c;b.append(img)}b.append(el('b',i<2?'● В СЕТИ':i===2?'НЕТ СВЯЗИ':'НЕТ СИГНАЛА'));b.addEventListener('click',()=>{if(i===0){renderLiveCamera();return}if(i===1){renderStairCamera();return}stopCamera();body.replaceChildren();item('← Все камеры',renderCameras,'util-item util-back');body.append(el('h3','CAM '+String(i+1).padStart(2,'0')+' / '+c),el('div',i===2?'CAM 03 — НЕТ СВЯЗИ':'НЕТ СИГНАЛА','camera-full'),el('p','Последняя запись недоступна. Канал отключён.'))});grid.append(b)});body.append(grid)
 }
 const messages=[
  {from:'Системная служба',subject:'Локальный режим',paragraphs:['Соединение с внешним узлом недоступно. Локальный архив остаётся доступным.','Это автоматическое служебное сообщение. Ответ не требуется.']},
@@ -1148,7 +1148,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
     if(i===0&&frame&&frames[frame].naturalWidth)ctx.drawImage(frames[frame],x,y,w,h);
     const stairFrame=stairFrames[stairNight()?'ir':'dark'];
     if(i===1&&stairFrame.naturalWidth)ctx.drawImage(stairFrame,x,y,w,h);
-    if(i>1||(i===1&&!stairFrame.naturalWidth)){ctx.globalAlpha=.91;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#b9c9c8';ctx.textAlign='center';ctx.font='10px monospace';ctx.fillText('НЕТ СИГНАЛА',x+w/2,y+h/2)}
+    if(i>1||(i===1&&!stairFrame.naturalWidth)){ctx.globalAlpha=.91;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#b9c9c8';ctx.textAlign='center';ctx.font='10px monospace';ctx.fillText(i===2?'CAM 03 — НЕТ СВЯЗИ':'НЕТ СИГНАЛА',x+w/2,y+h/2)}
     else {ctx.globalAlpha=.44;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(i+1),x+6,y+11);if(i===0&&night||i===1&&stairNight()){ctx.textAlign='right';ctx.fillText('ИК',x+w-6,y+11)}}
     ctx.restore();
    }
