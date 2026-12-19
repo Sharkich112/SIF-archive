@@ -564,9 +564,35 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  #sifWallView button:focus-visible{outline:2px solid #b5dce1;outline-offset:3px}
  #sifWallView button:disabled{opacity:.38;cursor:default}
  @media(max-width:600px){#sifWallView button,#sifTurnRight{font-size:11px;padding:8px}#sifWallView .wall-tools{bottom:8px;gap:4px}}
+ /* Edge navigation: translucent, flush with the screen, with a larger invisible hit zone. */
+ #sifTurnRight.sif-edge,#sifWallView button.sif-edge{
+  top:23%;height:54%;width:26px;min-width:0;min-height:0;
+  transform:none;border:0!important;border-radius:0!important;padding:0!important;
+  background:transparent!important;box-shadow:none!important;letter-spacing:0;
+  color:transparent!important;font-size:0!important;line-height:0;opacity:1;
+  cursor:pointer;touch-action:manipulation;overflow:hidden;
+ }
+ #sifTurnRight.sif-edge,#sifWallView button.sif-edge[data-edge=right]{right:0;left:auto}
+ #sifWallView button.sif-edge[data-edge=left]{left:0;right:auto}
+ #sifTurnRight.sif-edge::before,#sifWallView button.sif-edge::before{
+  content:'';position:absolute;top:0;bottom:0;width:8px;pointer-events:none;transform:none!important;animation:none!important;
+  background:linear-gradient(to bottom,transparent 0%,rgba(139,174,183,.13) 16%,rgba(176,207,213,.30) 50%,rgba(139,174,183,.13) 84%,transparent 100%);
+  transition:width .15s,background .15s;
+ }
+ #sifTurnRight.sif-edge::before,#sifWallView button.sif-edge[data-edge=right]::before{right:0;left:auto;border-radius:6px 0 0 6px}
+ #sifWallView button.sif-edge[data-edge=left]::before{left:0;right:auto;border-radius:0 6px 6px 0}
+ #sifTurnRight.sif-edge::after,#sifWallView button.sif-edge::after{display:none!important}
+ #sifTurnRight.sif-edge:hover::before,#sifWallView button.sif-edge:hover::before,
+ #sifTurnRight.sif-edge:focus-visible::before,#sifWallView button.sif-edge:focus-visible::before{
+  width:12px;background:linear-gradient(to bottom,transparent,rgba(160,206,214,.42) 36%,rgba(190,223,227,.55) 50%,rgba(160,206,214,.42) 64%,transparent);
+ }
+ #sifTurnRight.sif-edge:focus-visible,#sifWallView button.sif-edge:focus-visible{outline:1px solid #75969e;outline-offset:-1px}
+ #sifWallView[data-transitioning=true] button.sif-edge{opacity:0;pointer-events:none}
+ #sifTurnRight.sif-edge[aria-busy=true]::before,#sifWallView button.sif-edge[aria-busy=true]::before{opacity:.55}
+ @media(pointer:coarse){#sifTurnRight.sif-edge,#sifWallView button.sif-edge{width:44px}}
  `;document.head.append(style);
- const turn=document.createElement('button');turn.id='sifTurnRight';turn.type='button';turn.textContent='Камеры →';turn.setAttribute('aria-label','Повернуться направо к мониторам');document.body.append(turn);
- const view=document.createElement('section');view.id='sifWallView';view.hidden=true;view.setAttribute('aria-label','Мониторы видеонаблюдения');view.innerHTML='<div class="wall-scene"><canvas width="1254" height="705" aria-label="Четыре монитора на стене"></canvas></div><button class="wall-return" type="button">← Назад</button><div class="wall-tools" role="group" aria-label="Управление питанием мониторов"></div>';document.body.append(view);
+ const turn=document.createElement('button');turn.className='sif-edge';turn.dataset.edge='right';turn.id='sifTurnRight';turn.type='button';turn.textContent='Камеры →';turn.setAttribute('aria-label','Повернуться направо к мониторам');document.body.append(turn);
+ const view=document.createElement('section');view.id='sifWallView';view.hidden=true;view.setAttribute('aria-label','Мониторы видеонаблюдения');view.innerHTML='<div class="wall-scene"><canvas width="1254" height="705" aria-label="Четыре монитора на стене"></canvas></div><button class="wall-return sif-edge" data-edge="left" type="button" aria-label="Повернуться к основному монитору">← Назад</button><div class="wall-tools" role="group" aria-label="Управление питанием мониторов"></div>';document.body.append(view);
  const scene=view.querySelector('.wall-scene'),canvas=view.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true}),tools=view.querySelector('.wall-tools'),W=836,H=470;ctx.scale(canvas.width/W,canvas.height/H);
  // Keep the original working front monitor DOM. The wrapper is layout-neutral
  // normally, and becomes a photographic plane only while looking around.
@@ -721,7 +747,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    if(!i){finishExit();return false}
    view.dataset.facing='right';view.dataset.arrived='true';
    frontRig.style.visibility='hidden';scene.style.visibility='visible';
-   film.hidden=true;lastPosition='';view.querySelector('.wall-return').focus({preventScroll:true});
+   film.hidden=true;lastPosition='';if(!edgeHeld)view.querySelector('.wall-return').focus({preventScroll:true});
   }else{
    const a=1-Math.pow(.925,dt/16.67);
    if(!cameraMotion()){panX=panY=0}else{panX+=(targetX-panX)*a;panY+=(targetY-panY)*a}
@@ -736,7 +762,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   frontRig.style.transform='';frontRig.style.visibility='';
   scene.style.width='';scene.style.height='';scene.style.transform='';scene.style.visibility='';
   geometry=null;previous=-1;lastPosition='';frameId=0;camLast=0;
-  turn.focus({preventScroll:true});
+  if(!edgeHeld)turn.focus({preventScroll:true});
  }
  function startTurn(to){
   turnTo=to;turning=true;delete view.dataset.arrived;
@@ -809,8 +835,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  const rearObjects=document.createElement('div');rearObjects.className='rear-objects';rearScene.append(rearObjects);
  view.insertBefore(rearScene,view.firstChild);
  const rearContext=rearCanvas.getContext('2d',{alpha:false});
- const rearBtn=document.createElement('button');rearBtn.type='button';rearBtn.className='rear-next';rearBtn.textContent='Стол →';rearBtn.setAttribute('aria-label','Повернуться к столу');
- const rearBack=document.createElement('button');rearBack.type='button';rearBack.className='rear-back';rearBack.textContent='← Камеры';rearBack.hidden=true;
+ const rearBtn=document.createElement('button');rearBtn.type='button';rearBtn.className='rear-next sif-edge';rearBtn.dataset.edge='right';rearBtn.textContent='Стол →';rearBtn.setAttribute('aria-label','Повернуться к столу');
+ const rearBack=document.createElement('button');rearBack.type='button';rearBack.className='rear-back sif-edge';rearBack.dataset.edge='left';rearBack.setAttribute('aria-label','Повернуться к мониторам камер');rearBack.textContent='← Камеры';rearBack.hidden=true;
  view.append(rearBtn,rearBack);
  let rearMode='side',rearStep=0,rearDest=0,rearTime=0,rearFromX=0,rearFromY=0,rearPrev=-1,rearWaiting=false;
  let rearPrepared=false,rearPreparing=false,rearDirty=true,deskLevels=[0,0,0,0,0],rearDrawTime=0;
@@ -885,8 +911,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   rearBtn.hidden=!!dest;scene.style.visibility=dest?'hidden':'visible';
   panX=panY=targetX=targetY=pxNorm=pyNorm=0;camLast=0;last=0;lastPosition='';
   scene.style.transform='translate(-50%,-50%)';rearScene.style.transform='translate(-50%,-50%)';
-  if(dest){rearGeometry();paintRear(performance.now(),true);rearBack.focus({preventScroll:true})}
-  else {rearBtn.focus({preventScroll:true})}
+  if(dest){rearGeometry();paintRear(performance.now(),true);if(!edgeHeld)rearBack.focus({preventScroll:true})}
+  else if(!edgeHeld){rearBtn.focus({preventScroll:true})}
  }
  function rearStart(dest){
   if(turning||rearMode==='turn'||!opened)return;
@@ -937,7 +963,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   if(yaw<58)scene.style.transform='translate(-50%,-50%) '+shift(dx,dy)+'perspective('+f+'px) translateZ('+f+'px) rotateY('+yaw+'deg) translateZ(-'+f+'px)';
   view.dataset.yaw=(90+yaw).toFixed(2);view.dataset.facing='turn';
  }
- rearBtn.onclick=()=>rearStart(1);rearBack.onclick=()=>rearStart(0);
+
  rearPlate.addEventListener('load',rearSchedule);
  if(rearPlate.complete)rearSchedule();
  view.dataset.rear='side';
@@ -1027,7 +1053,31 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   if(step===0){opened=false;cancelAnimationFrame(frameId);frameId=0;return}
   startLight=frontLight();startTurn(0);
  }
- turn.onclick=enter;view.querySelector('.wall-return').onclick=exit;
+ // One physical edge contact means one turn. DOM changes during the turn
+ // cannot cause a second turn while the user is still holding the pointer there.
+ let edgeHeld=false;
+ const wallReturn=view.querySelector('.wall-return');
+ const edgeActions=new Map([[turn,enter],[wallReturn,exit],[rearBtn,()=>rearStart(1)],[rearBack,()=>rearStart(0)]]);
+ function edgeAvailable(el){
+  return !turning&&!waiting&&!rearWaiting&&rearMode!=='turn'&&!root.classList.contains('sif-loading')&&
+   !el.hidden&&el.getClientRects().length>0&&!el.disabled;
+ }
+ for(const [el,action] of edgeActions){
+  el.addEventListener('click',e=>{
+   // Mouse hover has already activated the strip; click is for keyboard/touch.
+   if(e.detail&&edgeHeld&&e.pointerType!=='touch')return;
+   if(edgeAvailable(el))action();
+  });
+ }
+ document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
+  const x=e.clientX,y=e.clientY;
+  if(x>36&&x<innerWidth-36||y<innerHeight*.20||y>innerHeight*.80)edgeHeld=false;
+  if(edgeHeld||e.buttons)return;
+  const el=e.target instanceof Element?e.target.closest('.sif-edge'):null;
+  if(!el||!edgeActions.has(el)||!edgeAvailable(el))return;
+  edgeHeld=true;edgeActions.get(el)();
+ },{passive:true,capture:true});
  document.addEventListener('keydown',e=>{if((opened||waiting)&&e.key==='Escape'){e.preventDefault();exit()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frameId);frameId=0}else if(opened&&!frameId){last=0;camLast=0;frameId=requestAnimationFrame(draw)}});
  if(cameraMotion())preload();
