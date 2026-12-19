@@ -973,7 +973,7 @@ function enterPin(k){
 }
 for(const k of '123456789⌫0✓'){const key=document.createElement('button');key.type='button';key.textContent=k;key.setAttribute('aria-label',k==='✓'?'Подтвердить':k==='⌫'?'Стереть':k);key.onclick=()=>enterPin(k);pad.append(key)}
 const hit=document.createElement('button');hit.className='inspectHit';hit.setAttribute('aria-label','Осмотреть фотографию');rearObjects.append(hit);
-const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="card"><div class="print"><i></i></div><div class="board"><span>3012</span></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
+const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="lift"><div class="card"><div class="print"><i></i></div><div class="board"><span>3012</span></div></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
 function flipPhoto(){inspect.classList.toggle('flip')}
 function closePhoto(){if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');hit.focus({preventScroll:true})}
 hit.onclick=()=>{inspect.classList.remove('flip');if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');inspect.querySelector('button').focus()};
@@ -1368,5 +1368,20 @@ html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.
 #sifWallView .pinbox.pinbox{padding:0;grid-template-columns:9% repeat(3,27.33%) 9%;grid-template-rows:31.5% repeat(4,14.85%) 9.1%;border-radius:5%}
 #sifWallView .pinbox.pinbox button:nth-child(3n+2){grid-column:2}
 #sifWallView .pinbox.pinbox output{position:static;grid-column:1/6;grid-row:1;padding-top:5%;font-weight:400}
+</style>
+<style>
+#sifWallView .pinbox:not(.large):before{filter:brightness(.205) saturate(.55);background-image:linear-gradient(115deg,#0002,#0009),url(images/reader.webp)}
+#sifWallView:is([data-power^="01"],[data-power^="11"]) .pinbox:not(.large):before{filter:brightness(.36);background-image:linear-gradient(108deg,#18516a36,transparent 30%,#0009),url(images/reader.webp)}
+#sifWallView[data-main=true] .pinbox:not(.large):before,html.sif-desk-lamp-on #sifWallView .pinbox:not(.large):before{filter:brightness(.71) sepia(.18)}
+#sifWallView .pinbox:not(.large) output{opacity:.68}
+#sifWallView .pinbox:not(.large):hover:before,#sifWallView .pinbox:not(.large):focus-within:before{filter:brightness(.76)}
+#inspect{overflow:hidden}
+#inspect .lift{perspective:1500px}
+@media(prefers-reduced-motion:no-preference){
+#inspect[open] .lift{animation:raiseFrame .65s cubic-bezier(.19,.82,.22,1) both}
+#inspect[open] nav{animation:revealTools .27s .36s both}
+@keyframes raiseFrame{from{transform:translate3d(0,105vh,0) rotate(-5deg) scale(.87)}to{transform:translate3d(0,0,0)}}
+@keyframes revealTools{from{opacity:0}to{opacity:1}}
+}
 </style>
 </body></html>
