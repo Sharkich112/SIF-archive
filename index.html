@@ -1378,9 +1378,14 @@ const host=document.getElementById('loginScreen');
 document.getElementById('archiveLogin').hidden=true;host.appendChild(d);
 const resize=()=>d.style.fontSize=Math.min(host.clientHeight/40,host.clientWidth/62)+'px';
 const observer=new ResizeObserver(resize);observer.observe(host);resize();
+const theme=new Audio('transmission.mp3');
+theme.volume=0.1;theme.loop=true;
+function syncTheme(){if(document.hidden)theme.pause();else theme.play().catch(()=>{})}
+document.addEventListener('visibilitychange',syncTheme);
+syncTheme();
 let i=-1,media;
 const stop=()=>{if(media){media.pause();media.removeAttribute('src');media.load();media=null}};
-function close(){stop();observer.disconnect();d.remove();document.removeEventListener('sif-power',close)}
+function close(){document.removeEventListener('visibilitychange',syncTheme);theme.pause();theme.removeAttribute('src');theme.load();stop();observer.disconnect();d.remove();document.removeEventListener('sif-power',close)}
 function finish(){close();document.dispatchEvent(new Event('end-shark'))}
 function next(){
 stop();if(++i===steps.length)return finish();
