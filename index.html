@@ -606,7 +606,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  html.photo-ready #sifWarmFront{display:block}
  html.photo-ready.sif-desk-lamp-on #sifWarmFront{opacity:1}
  html.sif-room-projection #sifFrontRig #sifWarmFront{display:none!important}
- #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:70.0%;top:71.0%;transform:translate(-50%,-50%);width:2.0%;height:2.7%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
+ #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:71.0%;top:59.7%;transform:translate(-50%,-50%);width:1.75%;height:2.4%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
  #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
  #sifWallView button.lamp-switch:hover,#sifWallView button.lamp-switch:focus-visible{outline:1px solid rgba(220,190,130,.65);outline-offset:1px}
  #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
@@ -628,8 +628,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  const lampImages={};
  const lampLoaded=im=>im.complete&&im.naturalWidth>0;
  for(const [key,path] of Object.entries({
-  rearWarm:'images/lamp-warm-rear-baked.webp',sideWarm:'images/lamp-warm-side.webp',frontTurn:'images/lamp-warm-front-turn.webp',
-  rearTurn:'images/lamp-warm-rear-baked-turn.webp',rearMainOn:'images/office-desk-back-baked-on.webp'
+  rearWarm:'images/lamp-warm-rear-walllamp.webp',sideWarm:'images/lamp-warm-side.webp',frontTurn:'images/lamp-warm-front-turn.webp',
+  rearTurn:'images/lamp-warm-rear-walllamp-turn.webp',rearMainOn:'images/office-desk-back-walllamp-on.webp'
  })){
   const im=new Image();im.decoding='async';lampImages[key]=im;im.src=path;
   im.addEventListener('load',()=>{rearDirty=true;last=0});
@@ -866,13 +866,13 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  // Two texture atlases contain the 23 offline intermediate exposures, so
  // the 380ms turn requires one canvas blit per frame and no runtime warping.
  const rearN=24,rearDuration=380,rearAspect=1672/941;
- const rearSheetPaths=['images/rear-baked-turn-1.webp','images/rear-baked-turn-2.webp'];
- const rearOnSheetPaths=['images/rear-baked-on-turn-1.webp','images/rear-baked-on-turn-2.webp'];
+ const rearSheetPaths=['images/rear-walllamp-turn-1.webp','images/rear-walllamp-turn-2.webp'];
+ const rearOnSheetPaths=['images/rear-walllamp-on-turn-1.webp','images/rear-walllamp-on-turn-2.webp'];
  const rearSheets=rearSheetPaths.map(src=>{const im=new Image();im.src=src;return im});
  const rearOnSheets=rearOnSheetPaths.map(src=>{const im=new Image();im.src=src;return im});
  // Five small, pre-rendered additive-light atlases: CAM01 neutral, CAM02–04,
  // and CAM01 infrared. Same geometry and gains as the resting rear canvas.
- const rearLightPaths=['images/rear-baked-light-1.webp','images/rear-baked-light-2.webp','images/rear-baked-light-3.webp','images/rear-baked-light-4.webp','images/rear-baked-light-5.webp'];
+ const rearLightPaths=['images/rear-walllamp-light-1.webp','images/rear-walllamp-light-2.webp','images/rear-walllamp-light-3.webp','images/rear-walllamp-light-4.webp','images/rear-walllamp-light-5.webp'];
  const rearLightSheets=rearLightPaths.map(src=>{const im=new Image();im.src=src;return im});
  const rearLightSheetIndex=i=>i===0&&night?4:i;
  const rearLightTile=(index)=>rearLightSheets[rearLightSheetIndex(index)];
@@ -886,7 +886,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  }
  const rearLightReady=im=>im.complete&&im.naturalWidth===3840&&im.naturalHeight===1440&&decodedRearLights.has(im);
  const rearLightMix=makeCanvas(640,360),rearLightContext=rearLightMix.getContext('2d',{alpha:false});
- const rearPlate=new Image();rearPlate.src='images/office-desk-back-baked.webp';
+ const rearPlate=new Image();rearPlate.src='images/office-desk-back-walllamp.webp';
  const rearScene=document.createElement('div');rearScene.className='rear-scene';rearScene.hidden=true;
  const rearCanvas=document.createElement('canvas');rearCanvas.width=1254;rearCanvas.height=705;
  rearCanvas.setAttribute('aria-label','Стол у задней стены с настольной лампой');
