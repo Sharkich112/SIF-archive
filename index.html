@@ -611,6 +611,9 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  #sifTurnRight{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:102;opacity:.65}
  #sifTurnRight:hover,#sifTurnRight:focus-visible{opacity:1}
  #sifWallView[hidden]{display:none!important}
+ #sifAnomaly::backdrop{background:transparent}
+ #sifWallView[data-event] .wall-tools,#sifWallView[data-event] .sif-edge,#sifWallView[data-event] .pinbox,#sifWallView[data-event] .wall-hit{display:none!important}
+ #sifWallView[data-event="666"]{background:#240000}
  #sifWallView{position:fixed;inset:0;z-index:2147482000;background:transparent;display:grid;place-items:center;isolation:isolate;overflow:hidden;touch-action:manipulation}
  #sifFrontRig{display:contents}
  html.sif-room-projection #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;transform-origin:center;backface-visibility:hidden;pointer-events:none;will-change:transform;isolation:isolate}
@@ -1100,17 +1103,24 @@ function beginAnomaly(code){
  if(anomaly)return;
  anomaly=true;cancelAnimationFrame(frameId);enlarge(false);digits='';hideEdgeHint();
  const hell=code==='666',start=performance.now();
- const cover=document.createElement('dialog'),screen=makeCanvas(W*2,H*2),g=screen.getContext('2d');
+ // Keep the existing wall projection. The transparent modal only intercepts input.
+ const g=ctx,cover=document.createElement('dialog');
  cover.id='sifAnomaly';cover.setAttribute('aria-label',hell?'Аварийный отсчёт':'Наблюдение');
- cover.style.cssText='position:fixed;top:0;left:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:'+(hell?'#240000':'#000')+';z-index:2147483647;cursor:none';
- screen.style.cssText='position:absolute;left:50%;top:50%;width:157vw;max-width:290vh;height:auto;transform:translate(-50%,-42.5%);pointer-events:none';
- cover.append(screen);document.body.append(cover);
+ cover.style.cssText='position:fixed;top:0;left:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:transparent;z-index:2147483647;touch-action:none;cursor:'+(hell?'none':'default');
+ document.body.append(cover);
  if(cover.showModal)cover.showModal();else cover.setAttribute('open','');
  cover.oncancel=e=>e.preventDefault();
  window.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key==='Escape')e.preventDefault()},true);
- g.scale(2,2);
- const bg=makeCanvas(W*2,H*2),b=bg.getContext('2d');b.scale(2,2);
- if(plate.naturalWidth)b.drawImage(plate,0,0,W,H);
+ view.dataset.event=code;
+ const pointer={x:innerWidth*(1+pxNorm)/2,y:innerHeight*(1+pyNorm)/2};
+ function look(e){pointer.x=e.clientX;pointer.y=e.clientY}
+ if(!hell){
+  window.addEventListener('pointermove',look,true);
+  window.addEventListener('pointerdown',look,true);
+ }
+ const bg=makeCanvas(canvas.width,canvas.height),b=bg.getContext('2d');
+ b.drawImage(canvas,0,0);
+ b.scale(bg.width/W,bg.height/H);
  b.globalCompositeOperation='lighter';b.globalAlpha=hell?.46:.92;
  for(const layer of neutral)b.drawImage(layer,0,0);
  if(hell){
@@ -1122,12 +1132,13 @@ function beginAnomaly(code){
   }
   b.putImageData(img,0,0);
  }
- function eye(i,sec){
+ function eye(dx,dy,sec){
   g.scale(1.05,1.05);g.beginPath();g.moveTo(-65,1);
   g.bezierCurveTo(-24,-44,23,-43,65,-1);g.bezierCurveTo(22,39,-22,40,-65,1);
   g.closePath();g.strokeStyle='#09090b';g.lineWidth=3.5;g.stroke();g.clip();
-  const drift=reduced.matches?0:Math.max(0,1-sec/6);
-  g.translate((i%2?-1:1)*12*drift,(i<2?1:-1)*6*drift);
+  // Limit travel within the almond-shaped opening, including at the edges.
+  const length=Math.hypot(dx,dy,100);
+  g.translate(21*dx/length,10*dy/length);
   function circle(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
   circle(0,0,30,'#080809');
   for(let a=0;a<170;a++){
@@ -1136,18 +1147,20 @@ function beginAnomaly(code){
   }
   circle(0,0,reduced.matches?17:11+sec*1.52,'#000');circle(-9,-12,4,'white');circle(-3,-16,1.4,'white');
  }
- let done=false;
+ let done=false,painted=false;
  function finish(){
   if(done)return;done=true;
   if(!hell){location.reload();return}
-  screen.style.display='none';cover.style.background='#000';
+  cover.style.background='#000';
   try{window.close()}finally{if(!window.closed)location.replace('about:blank')}
  }
  function render(){
   if(done)return;
   const sec=Math.max(0,(performance.now()-start)/1000);
   if(sec>=10){finish();return}
-  g.drawImage(bg,0,0,W,H);
+  const bounds=canvas.getBoundingClientRect();
+  if(hell||!painted)g.drawImage(bg,0,0,W,H);
+  painted=true;
   boxes.forEach(([x,y,w,h],i)=>{
    g.save();g.fillStyle=hell?'#090000':'white';g.fillRect(x,y,w,h);
    g.translate(x+w/2,y+h/2);
@@ -1155,10 +1168,13 @@ function beginAnomaly(code){
     g.font='bold 54px monospace';g.textAlign='center';g.textBaseline='middle';
     g.fillStyle='#ff3928';g.shadowColor='#f00';g.shadowBlur=22;
     g.fillText('00:'+String(10-Math.floor(sec)).padStart(2,'0'),0,2);
-   }else eye(i,sec);
+   }else{
+    const cx=bounds.left+(x+w/2)*bounds.width/W,cy=bounds.top+(y+h/2)*bounds.height/H;
+    eye(pointer.x-cx,pointer.y-cy,sec);
+   }
    g.restore();
   });
-  setTimeout(render,hell?Math.max(10,1000-sec*1000%1000):40);
+  if(hell)setTimeout(render,Math.max(10,1000-sec*1000%1000));else requestAnimationFrame(render);
  }
  setTimeout(finish,10000);
  try{score(hell)}catch(err){console.warn(err)}
