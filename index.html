@@ -1513,7 +1513,20 @@ function zSonicBoom(rate,closed,stereo){
 }
 function zImpactPCM(rate,yin,closed){
  const stereo=zPassPCM(rate,yin,closed);
- return yin?zSonicBoom(rate,closed,stereo):stereo;
+ if(yin)return zSonicBoom(rate,closed,stereo);
+ if(closed)return stereo;
+ // Yang flash: keep the crack, then drive a centered bass pulse under the reflections.
+ const [L,R]=stereo;
+ const limit=x=>Math.abs(x)<=.69?x:Math.sign(x)*(.69+.20*Math.tanh((Math.abs(x)-.69)/.20));
+ for(let i=0;i<L.length;i++){
+  const t=i/rate;
+  const phase=2*Math.PI*(43*t+2.25*(1-Math.exp(-t*40)));
+  const env=(1-Math.exp(-t*145))*Math.exp(-t*4.8)*Math.min(1,(L.length-1-i)/(.08*rate));
+  const bass=1.48*env*(Math.sin(phase)+.29*Math.sin(2*phase)+.12*Math.sin(3*phase));
+  L[i]=limit(L[i]+bass);
+  R[i]=limit(R[i]+bass);
+ }
+ return stereo;
 }
 function zPassPCM(rate,yin,closed){
  if(closed)return zFlybyPCM(rate,yin);
