@@ -1372,6 +1372,7 @@ zBreaker.title='Включить автомат';
 document.body.append(zBreaker);
 zBreaker.onclick=()=>{
  if(!zRun?.tripped)return;
+ zRun.shake=null;zRun.nodes=[];
  zReset();
  zTone(540,115,.064,.085,'triangle',.002);
 };
@@ -1455,13 +1456,13 @@ function zFlash(full){
 // Bake the stereo transient during the warning, without starting playback.
 function zFlybyPCM(rate,yin){
  // Continuous wind and falling pitch across the doorway, no impact transients.
- const duration=yin?2.45:.99;
+ const duration=yin?2:.99;
  const n=Math.ceil(rate*duration),L=new Float32Array(n),R=new Float32Array(n),step=2*Math.PI/rate;
  let seed=yin?3361:3362,phase=0,air=0,bass=0,low=0;
  for(let i=0;i<n;i++){
-  const t=i/rate,x=yin?(t-.48)/(t<.48?.28:.49):(t-.32)/.14,pass=Math.tanh(x);
+  const t=i/rate,x=yin?(t-1)/.4:(t-.32)/.14,pass=Math.tanh(x);
   const near=1/Math.sqrt(1+x*x);
-  const env=near*Math.sin(Math.PI/2*Math.min(1,t/(yin?.135:.21),(duration-t)/(yin?1.32:.41)))**2;
+  const env=near*Math.sin(Math.PI/2*Math.min(1,t/(yin?.135:.21),(duration-t)/(yin?.72:.41)))**2;
   const pan=(yin?-1:1)*.92*pass;
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
   const noise=seed/2147483648-1;
@@ -1474,22 +1475,15 @@ function zFlybyPCM(rate,yin){
   const flow=yin?.92*hum+.48*Math.sin(phase*.72)+5*bass+1.45*(air-low):
    2.4*(air-low)+1.55*low+.13*hum;
   const sample=yin?1.14*env*Math.tanh(flow*1.35):.78*env*Math.tanh(flow);
-  // Breaker latch and spring snap, centered independently of the moving sound.
-  let snap=0;
-  if(yin&&t<.16){
-   const u=t-.032;
-   snap=(.54*noise+.23*Math.sin(step*i*2050))*Math.exp(-t*190)
-    +(u<0?0:(.39*noise+.32*Math.sin(2*Math.PI*390*u))*Math.exp(-u*65));
-  }
-  L[i]=sample*Math.sqrt((1-pan)*.5)+snap;
-  R[i]=sample*Math.sqrt((1+pan)*.5)+snap;
+  L[i]=sample*Math.sqrt((1-pan)*.5);
+  R[i]=sample*Math.sqrt((1+pan)*.5);
  }
  return [L,R];
 }
 // Yin: two pressure fronts, then a pitch dive with a second harmonic for small speakers.
 function zSonicBoom(rate,closed,stereo){
  const [L,R]=stereo,tau=2*Math.PI;
- const spread=closed?.086:.066,delay=closed?.105:0;
+ const spread=closed?.086:.066,delay=closed?.72:0;
  const limit=x=>{
   const v=Math.abs(x);
   return v<.64?x:Math.sign(x)*(.64+.28*Math.tanh((v-.64)/.28));
@@ -1553,17 +1547,51 @@ function zPassPCM(rate,yin,closed){
  }
  return [L,R];
 }
-function zImpactSound(a){
+// Short electrical noises, with no pitch sweeps. Prepare before the pass.
+function zElectrical(breaker){
+ const rate=ac.sampleRate,n=Math.ceil(rate*(breaker?.16:.068));
+ const buf=ac.createBuffer(1,n,rate),data=new Float32Array(n);
+ let hiss=0;
+ for(let i=0;i<n;i++){
+  const t=i/rate-(breaker?.008:0),u=t-.032,noise=Math.random()*2-1;
+  if(t<0)continue;
+  hiss+=(noise-hiss)*.34;
+  data[i]=breaker?
+   (.54*noise+.23*Math.sin(2*Math.PI*2050*t))*Math.exp(-t*190)
+   +(u<0?0:(.39*noise+.32*Math.sin(2*Math.PI*390*u))*Math.exp(-u*65)):
+   (.043*hiss+.013*Math.sin(2*Math.PI*100*t))*Math.exp(-t*42)
+   +.058*noise*(Math.exp(-t*610)+.55*Math.exp(-Math.abs(t-.012)*750));
+ }
+ buf.copyToChannel(data,0);return buf;
+}
+function zImpactSound(a,buffer=a.sounds?.[Number(a.closed)],volume=1){
+ if(!buffer)return;
  if(!ac||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
- const buffer=a.sounds[Number(a.closed)];
+
  const src=ac.createBufferSource(),level=ac.createGain();
- level.gain.value=motion()?(a.yin?1:a.closed?1.12:1.04):.5;
+ level.gain.value=volume*(motion()?(a.yin?1:a.closed?1.12:1.04):.5);
+ if(a.yin&&a.hit&&a.passGain){
+  const peak=level.gain.value;
+  level.gain.setValueAtTime(0,ac.currentTime);
+  level.gain.linearRampToValueAtTime(peak,ac.currentTime+.008);
+ }
  src.buffer=buffer;src.connect(level);level.connect(ac.destination);
  src.onended=()=>{src.disconnect();level.disconnect()};
- a.nodes.push(src);src.start();
+ a.nodes.push(src);src.start();return level.gain;
 }
 function zShake(a){
  if(!motion())return;
+ if(a.yin){
+  // The strongest kicks precede contact so both outcomes show the approach.
+  const frames=[];
+  for(let i=0;i<=50;i++){
+   const t=i/50,amp=Math.sin(Math.PI*t)**1.4*(.7+.3*Math.exp(-(((t-.45)/.11)**2)));
+   const x=5.1*amp*Math.cos(i*2.85),y=3.1*amp*Math.sin(i*2.13);
+   frames.push({offset:t,transform:'translate3d('+x+'vmin,'+y+'vmin,0) rotate('+(2*amp*Math.sin(i*2.67))+'deg) scale('+(1+.18*amp)+')'});
+  }
+  a.shake=document.body.animate(frames,{duration:2000,easing:'linear'});
+  return;
+ }
  // Initial shove, counter-kick and rail vibration. Leave room for overscan.
  const d=a.yin?-1:1, k=a.closed?.78:1;
  const kicks=[
@@ -1581,9 +1609,21 @@ function zShake(a){
  });
  a.shake=document.body.animate(frames,{duration:1000,easing:'linear'});
 }
+function zApproach(a){
+ if(a!==zRun)return;
+ zShake(a);
+ // One shared approach. Keep the door operable until the actual crossing.
+ a.passGain=zImpactSound(a,a.sounds?.[1]);
+ a.timer=setTimeout(()=>zStrike(a),1000);
+}
 function zStrike(a){
  if(a!==zRun)return;
  a.hit=true;clearTimeout(a.flicker);zDoor.disabled=true;
+ if(a.passGain){
+  a.passGain.setValueAtTime(a.passGain.value,ac.currentTime);
+  a.passGain.linearRampToValueAtTime(a.closed?(motion()?.6:.3):0,ac.currentTime+.008);
+  if(a.closed)a.passGain.linearRampToValueAtTime(motion()?1:.5,ac.currentTime+.12);
+ }
  if(a.yin&&a.closed){
   a.tripped=true;root.dataset.tripped='';root.dataset.z336='strike';
   zLamp(false);zState('');zDoor.hidden=true;
@@ -1592,9 +1632,8 @@ function zStrike(a){
   enlarge(false);
   for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
   zBreaker.hidden=false;zBreaker.focus({preventScroll:true});
-  zShake(a);
-  // Let the rumble finish even when the circuit is restored immediately.
-  try{zImpactSound({...a,nodes:[]})}catch{zTone(105,41,2.4,.28,'triangle',.12)}
+  // A fast breaker reset must not truncate the retreat.
+  zImpactSound(a,a.breaker,.53);
   return;
  }
  if(a.yin){
@@ -1634,19 +1673,19 @@ document.addEventListener('sif-z336',e=>{
  zDoor.hidden=false;zDoor.disabled=false;zDoorLabel();zLamp(true);
  zState(yin?'':root.dataset.z336);
  if(yin){
-  a.nodes.push(zTone(43,70,sec,.12,'triangle',sec-.03),zTone(84,101,sec,.046,'sine',sec-.02));
+  a.nodes.push(zTone(43,70,sec-.7,.12,'triangle',sec-1),zTone(84,101,sec-.7,.046,'sine',sec-1));
   function dip(){
    if(zRun!==a||a.hit)return;
    zLamp(!deskLampOn);
    if(deskLampOn){
-    zTone(1950+Math.random()*850,360,.034,.013,'sawtooth',.002);
-    zTone(100,99,.09,.024,'triangle',.004);
+    zImpactSound(a,a.crackle,.65+Math.random()*.35);
    }
    a.flicker=setTimeout(dip,deskLampOn?72+Math.random()*82:48+Math.random()*65);
   }
   if(cameraMotion())a.flicker=setTimeout(dip,95);
  }
- a.timer=setTimeout(()=>zStrike(a),sec*1000);
+ if(yin&&ac){a.crackle=zElectrical(false);a.breaker=zElectrical(true)}
+ a.timer=yin?setTimeout(()=>zApproach(a),(sec-1)*1000):setTimeout(()=>zStrike(a),sec*1000);
  if(ac)a.sounds=[false,true].map(closed=>{
   const [left,right]=zImpactPCM(ac.sampleRate,yin,closed);
   const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
