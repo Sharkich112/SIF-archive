@@ -337,15 +337,16 @@ const paintOffice=(()=>{
    const k=j*W+i,x=i+X,y=j+Y,u=x-917,v=y-488;
    const tex=area.data[4*k+1],d=Math.max(0,u);
    const floor=soft((v+.81*u)/2)*soft((1262+.24*v-x)/3);
-   const pen=2+d*.065;
-   const beam=soft((v+.814*d)/pen)*soft((.37*d-v)/pen)*soft((v+26+.18*(d-31))/pen);
-   const bounce=Math.exp(-((u/235)**2+(v/99)**2));
-   const spill=floor*(.78*beam*Math.exp(-d/163)+.17*bounce)*Math.min(1.6,tex/40);
+   // Indirect light through the opening, with a widening penumbra on the tiles.
+   const across=v+12-.09*d,spread=23+.43*d;
+   const near=Math.exp(-((across/spread)**2))/(1+(d/80)**2);
+   const bounce=Math.exp(-(((u-24)/149)**2+((v+6)/80)**2));
+   const spill=floor*(.44*near+.19*bounce)*Math.min(1.38,tex/40);
    const open=soft(u)*soft(26-u)*soft(y-261+.1*u)*soft(488-.81*u-y);
    const inner=open*(.12+.32*Math.exp(-((v+45)**2)/11500)+.18*(u/26)**2);
-   const edge=u>=26&&u<=34&&y>=258&&y<=462?tex/103:0;
-   const wall=.12*Math.exp(-(((x-1260)/107)**2+((y-396)/100)**2))*soft((x-1240-.23*(y-400))/9);
-   const halo=.095*Math.exp(-((u/86)**2+((v+94)/148)**2));
+   const edge=u>=26&&u<=34&&y>=258&&y<=462?tex/137:0;
+   const wall=.016*Math.exp(-(((x-1260)/107)**2+((y-396)/100)**2))*soft((x-1240-.23*(y-400))/9);
+   const halo=.078*Math.exp(-((u/86)**2+((v+94)/148)**2));
    mask[k]=Math.max(inner,spill,edge)+(halo+wall)*tex/59;
   }
  }
@@ -1389,12 +1390,12 @@ document.addEventListener('keydown',e=>{
  }
  readOffice=()=>{
   const levels=rearLightTargets();
-  let cold=levels[0]*.39,green=0;
+  let cold=levels[0]*.21,green=0;
   for(let i=0;i<4;i++)if(levels[i+1]){
-   const energy=.041+.097*levels[i+1];
+   const energy=.013+.048*levels[i+1];
    if(usesIR(i)&&!anomaly)green+=energy;else cold+=energy;
   }
-  return [cold,green,deskLampOn?(anomaly==='777'?4.25:.85):0,anomaly==='666'];
+  return [cold,green,deskLampOn?(anomaly==='777'?1.45:.29):0,anomaly==='666'];
  };
  function rearReady(){return rearPrepared&&(deskLampOn?rearOnSheets:rearSheets).every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&(!deskLampOn||[lampImages.rearMainOn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
  function rearLightTargets(){
