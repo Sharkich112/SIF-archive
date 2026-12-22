@@ -1120,13 +1120,13 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  });
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const motion=()=>!reduced.matches&&document.getElementById('motionToggle')?.getAttribute('aria-pressed')!=='false';
- const mainOn=()=>root.classList.contains('sif-powered')&&!root.classList.contains('sif-standby');
+ const mainOn=()=>!root.hasAttribute("data-tripped")&&root.classList.contains('sif-powered')&&!root.classList.contains('sif-standby');
  const framePower={on:.13,irOn:.56,irOff:.31};
  const sample=makeCanvas(24,14).getContext('2d',{willReadFrequently:true});
  function measure(k){const im=frames[k];if(!im.naturalWidth)return;sample.drawImage(im,0,0,24,14);const v=sample.getImageData(0,0,24,14).data;let energy=0;for(let i=0;i<v.length;i+=4){const l=(v[i]*.21+v[i+1]*.72+v[i+2]*.07)/255;energy+=l*l}framePower[k]=Math.max(.09,Math.min(.85,Math.sqrt(energy/(24*14))*1.6+.055))}
  for(const k of Object.keys(frames)){frames[k].addEventListener('load',()=>measure(k));if(frames[k].complete)measure(k)}
  function sound(enabled){if(document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=ac||new A();ac.resume().then(()=>{const t=ac.currentTime;for(let i=0;i<2;i++){const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.065;o.frequency.setValueAtTime(enabled?750+i*400:710-i*330,s);g.gain.setValueAtTime(.001,s);g.gain.exponentialRampToValueAtTime(.04,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.10);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+.11)}}).catch(()=>{})}catch(_){}}
- function toggle(i){states[i]=!states[i];if(states[i])prepareRearLight(i);powerKeys[i].setAttribute('aria-pressed',String(states[i]));nv.disabled=!states[0];irButtons[i].disabled=!states[i];last=0;}
+ function toggle(i){if(root.hasAttribute("data-tripped"))return;states[i]=!states[i];if(states[i])prepareRearLight(i);powerKeys[i].setAttribute('aria-pressed',String(states[i]));nv.disabled=!states[0];irButtons[i].disabled=!states[i];last=0;}
  for(let i=0;i<4;i++){
   const [,by,px]=bezels[i],key=document.createElement('button');
   key.type='button';key.className='wall-power';key.style.left=(px/1254*100)+'%';key.style.top=(by/705*100)+'%';
@@ -1364,6 +1364,17 @@ zField.id='z336Field';zField.hidden=true;zField.setAttribute('aria-hidden','true
 zResult.id='z336Result';zResult.innerHTML='<p></p><button type="button"></button>';
 document.body.append(zField,zResult);
 let zRun=null,zRing=null;
+const zBreaker=document.createElement('button');
+zBreaker.id='z336Breaker';zBreaker.hidden=true;zBreaker.type='button';
+zBreaker.innerHTML='<span aria-hidden="true"></span>ЩИТОК';
+zBreaker.setAttribute('aria-label','Включить автомат щитка');
+zBreaker.title='Включить автомат';
+document.body.append(zBreaker);
+zBreaker.onclick=()=>{
+ if(!zRun?.tripped)return;
+ zReset();
+ zTone(540,115,.064,.085,'triangle',.002);
+};
 const zOffline=[0,0,0,0,0];
 function zLamp(on){
  deskLampOn=on;root.classList.toggle('sif-desk-lamp-on',on);
@@ -1402,6 +1413,7 @@ zDoor.onclick=()=>{
 function zReset(){
  const a=zRun;if(!a)return;
  clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);a.shake?.cancel();a.flare?.cancel();
+ zBreaker.hidden=true;delete root.dataset.tripped;
  zDoor.hidden=true;zLamp(a.oldLamp);if(!zRing)zState('');
  delete root.dataset.z336;zRun=null;
  document.getElementById('loginStatus').textContent='';
@@ -1415,11 +1427,10 @@ function zAfter(a){
  if(a!==zRun)return;
  a.flare?.cancel();a.shake?.cancel();zDoor.hidden=true;
  if(a.yin){
-  if(a.closed)for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
   zState('');zLamp(false);
   if(inspect.open)closePhoto();
-  zResult.querySelector('p').textContent=a.closed?'ЩИТОК  /  ПИТАНИЕ ОТКЛЮЧЕНО':'Z-336-1  /  СИГНАЛ ПОТЕРЯН';
-  zResult.querySelector('button').textContent=a.closed?'Перезапустить щиток':'Повторить испытание';
+  zResult.querySelector('p').textContent='Z-336-1  /  СИГНАЛ ПОТЕРЯН';
+  zResult.querySelector('button').textContent='Повторить испытание';
   zResult.showModal();
   return;
  }
@@ -1444,12 +1455,13 @@ function zFlash(full){
 // Bake the stereo transient during the warning, without starting playback.
 function zFlybyPCM(rate,yin){
  // Continuous wind and falling pitch across the doorway, no impact transients.
- const n=Math.ceil(rate*.99),L=new Float32Array(n),R=new Float32Array(n),step=2*Math.PI/rate;
+ const duration=yin?2.45:.99;
+ const n=Math.ceil(rate*duration),L=new Float32Array(n),R=new Float32Array(n),step=2*Math.PI/rate;
  let seed=yin?3361:3362,phase=0,air=0,bass=0,low=0;
  for(let i=0;i<n;i++){
-  const t=i/rate,x=(t-.32)/.14,pass=Math.tanh(x);
+  const t=i/rate,x=yin?(t-.48)/(t<.48?.28:.49):(t-.32)/.14,pass=Math.tanh(x);
   const near=1/Math.sqrt(1+x*x);
-  const env=near*Math.sin(Math.PI/2*Math.min(1,t/.21,(.99-t)/.41))**2;
+  const env=near*Math.sin(Math.PI/2*Math.min(1,t/(yin?.135:.21),(duration-t)/(yin?1.32:.41)))**2;
   const pan=(yin?-1:1)*.92*pass;
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
   const noise=seed/2147483648-1;
@@ -1461,9 +1473,16 @@ function zFlybyPCM(rate,yin){
   // Follow the pitch sweep with a deeper bass layer, before soft saturation.
   const flow=yin?.92*hum+.48*Math.sin(phase*.72)+5*bass+1.45*(air-low):
    2.4*(air-low)+1.55*low+.13*hum;
-  const sample=(yin?1.02:.78)*env*Math.tanh(flow);
-  L[i]=sample*Math.sqrt((1-pan)*.5);
-  R[i]=sample*Math.sqrt((1+pan)*.5);
+  const sample=yin?1.14*env*Math.tanh(flow*1.35):.78*env*Math.tanh(flow);
+  // Breaker latch and spring snap, centered independently of the moving sound.
+  let snap=0;
+  if(yin&&t<.16){
+   const u=t-.032;
+   snap=(.54*noise+.23*Math.sin(step*i*2050))*Math.exp(-t*190)
+    +(u<0?0:(.39*noise+.32*Math.sin(2*Math.PI*390*u))*Math.exp(-u*65));
+  }
+  L[i]=sample*Math.sqrt((1-pan)*.5)+snap;
+  R[i]=sample*Math.sqrt((1+pan)*.5)+snap;
  }
  return [L,R];
 }
@@ -1530,7 +1549,20 @@ function zShake(a){
 function zStrike(a){
  if(a!==zRun)return;
  a.hit=true;clearTimeout(a.flicker);zDoor.disabled=true;
- if(a.yin&&!a.closed){
+ if(a.yin&&a.closed){
+  a.tripped=true;root.dataset.tripped='';root.dataset.z336='strike';
+  zLamp(false);zState('');zDoor.hidden=true;
+  amount.fill(0);deskLevels.fill(0);
+  if(inspect.open)closePhoto();
+  enlarge(false);
+  for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
+  zBreaker.hidden=false;zBreaker.focus({preventScroll:true});
+  zShake(a);
+  // Let the rumble finish even when the circuit is restored immediately.
+  try{zImpactSound({...a,nodes:[]})}catch{zTone(105,41,2.4,.28,'triangle',.12)}
+  return;
+ }
+ if(a.yin){
   // Cut to the opaque modal immediately. Only the retry controls wait.
   zResult.dataset.blackout='1';
   zAfter(a);
@@ -1548,12 +1580,10 @@ function zStrike(a){
  zLamp(a.yin?false:a.oldLamp);
  if(!a.yin&&!a.closed)zFlash(full);
  else{
-  zState(a.yin?'dark':'light');
-  const power=(full?1:.17)*(a.closed?.39:1);
-  const profile=a.yin?[[0,.99],[.05,.96],[.134,.55],[.24,.42],[.44,.48],[.72,.87],[.9,1],[1,1]]:
-   [[0,1],[.058,1],[.11,.75],[.18,.38],[.32,.29],[.65,.15],[1,0]];
-  a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:a.yin&&offset>=.44?
-   v*(power+(1-power)*(offset-.44)/.56):v*power})),{duration:1000,fill:'both'});
+  zState('light');
+  const power=(full?1:.17)*.39;
+  const profile=[[0,1],[.058,1],[.11,.75],[.18,.38],[.32,.29],[.65,.15],[1,0]];
+  a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:v*power})),{duration:1000,fill:'both'});
  }
  zShake(a);
  try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
@@ -1567,15 +1597,19 @@ document.addEventListener('sif-z336',e=>{
  const a=zRun={yin,oldLamp:deskLampOn,closed:false,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
  zDoor.hidden=false;zDoor.disabled=false;zDoorLabel();zLamp(true);
- zState(root.dataset.z336);
+ zState(yin?'':root.dataset.z336);
  if(yin){
   a.nodes.push(zTone(43,70,sec,.12,'triangle',sec-.03),zTone(84,101,sec,.046,'sine',sec-.02));
   function dip(){
    if(zRun!==a||a.hit)return;
-   zLamp(!deskLampOn);zField.style.opacity=deskLampOn?.18:.92;
-   a.flicker=setTimeout(dip,deskLampOn?390+Math.random()*500:155+Math.random()*190);
+   zLamp(!deskLampOn);
+   if(deskLampOn){
+    zTone(1950+Math.random()*850,360,.034,.013,'sawtooth',.002);
+    zTone(100,99,.09,.024,'triangle',.004);
+   }
+   a.flicker=setTimeout(dip,deskLampOn?72+Math.random()*82:48+Math.random()*65);
   }
-  if(motion())a.flicker=setTimeout(dip,240);
+  if(cameraMotion())a.flicker=setTimeout(dip,95);
  }
  a.timer=setTimeout(()=>zStrike(a),sec*1000);
  if(ac)a.sounds=[false,true].map(closed=>{
@@ -1735,6 +1769,7 @@ document.addEventListener('keydown',e=>{
  };
  function rearReady(){return rearPrepared&&(deskLampOn?rearOnSheets:rearSheets).every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&(!deskLampOn||[lampImages.rearMainOn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
  function rearLightTargets(){
+  if(zRun?.tripped)return [0,0,0,0,0];
   if(anomaly)return anomaly==='777'?[1,1,1,1,1]:[.86,.6,.6,.6,.6];
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
   const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
@@ -1888,13 +1923,17 @@ document.addEventListener('keydown',e=>{
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(mainOn()&&prepared)ctx.drawImage(plate,0,0,W,H);
+    if(zRun?.tripped&&prepared){
+     ctx.globalAlpha=.115;ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1;
+     for(const box of boxes)ctx.fillRect(...box);
+    }
 
     if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';for(let pass=0;pass<(anomaly==='777'?5:root.dataset.z336==='yang'?2:1);pass++)ctx.drawImage(lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
    }
 
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
    for(let i=0;i<4;i++){
-    const target=anomaly?(anomaly==="777"?.45:.22):states[i]?(i===0?frame?framePower[frame]:.035:usesIR(i)?.34:[0,.055,.01,.035][i]):0;
+    const target=zRun?.tripped?0:anomaly?(anomaly==="777"?.45:.22):states[i]?(i===0?frame?framePower[frame]:.035:usesIR(i)?.34:[0,.055,.01,.035][i]):0;
     amount[i]+= (target-amount[i])*Math.min(1,dt/180);
     if(amount[i]<.001)amount[i]=0;
     if(prepared&&amount[i]){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,amount[i]*2.2);ctx.drawImage((!anomaly&&usesIR(i))?green[i]:neutral[i],0,0)}
@@ -1918,7 +1957,7 @@ document.addEventListener('keydown',e=>{
      signal(ctx,x,y,w,h,Math.max(0,(now-started)/1000),{x:a.left+(x+w/2)*a.width/W,y:a.top+(y+h/2)*a.height/H,soft:a.width*w/W*.28});
      continue;
     }
-    if(!states[i])continue;
+    if(zRun?.tripped||!states[i])continue;
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);
     if(zCamera(i,x,y,w,h,now)){ctx.restore();continue}
     if(i===0&&frame&&frames[frame].naturalWidth)ctx.drawImage(frames[frame],x,y,w,h);
@@ -2167,7 +2206,15 @@ html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.
 #z336Field{position:fixed;inset:0;z-index:2147483645;pointer-events:none;overflow:hidden}
 #z336Field[data-state=yang]{background:radial-gradient(ellipse at 86% 85%,#ffdc8a63,transparent 58%)}
 html[data-z336=yang] #sifWarmFront{filter:brightness(2)}
-#z336Field[data-state=yin]{background:radial-gradient(ellipse at 45% 45%,transparent 23%,#000b)}
+html[data-z336=yin] #sifWarmFront,html[data-tripped] #sifWarmFront{transition:none!important}
+html[data-tripped] #officeScene{filter:brightness(.105) saturate(.5)!important;transition:none!important}
+html[data-tripped] :is(#monitor,#loginScreen,#powerControl,#officeDust,#bootMessage,#sifDesktop,#sifWallView .wall-power,#sifWallView .wall-tools,#sifWallView .pinbox,#sifWallView .pinZoom,#sifWallView .inspectHit){visibility:hidden!important;pointer-events:none!important}
+#z336Breaker[hidden]{display:none!important}
+#z336Breaker{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483646;display:grid;justify-items:center;gap:7px;padding:10px 14px 7px;background:linear-gradient(115deg,#343638,#141719);border:1px solid #525453;border-radius:4px;box-shadow:0 6px 12px #000,inset 0 1px #ffffff20;color:#b8afa0;font:700 11px monospace;letter-spacing:2px;clip-path:none}
+#z336Breaker::before,#z336Breaker::after{display:none!important}
+#z336Breaker span{width:32px;height:40px;background:linear-gradient(#130f0c 40%,#865035 41%,#502919 53%,#231912 55%);box-shadow:inset 0 3px 4px #000,0 1px #666;border-radius:3px}
+#z336Breaker span:after{content:'';display:block;margin:23px -3px 0;height:15px;background:linear-gradient(#ac613c,#542a1b 40%,#824329);border-radius:2px;box-shadow:0 3px 4px #000}
+#z336Breaker:is(:hover,:focus-visible){outline:1px solid #dd9865;color:#ffcca3}
 #z336Field[data-state=light]{background:#fffef5}
 #z336Field[data-state=dark]{background:#000}
 #z336Field[data-state=ring]{background:transparent}
