@@ -1338,7 +1338,7 @@ zDoor.onclick=()=>{
 };
 function zReset(){
  const a=zRun;if(!a)return;
- clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);
+ clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);a.shake?.cancel();a.flare?.cancel();
  zDoor.hidden=true;zLamp(a.oldLamp);zState('');
  delete root.dataset.z336;zRun=null;
  document.getElementById('loginStatus').textContent='';
@@ -1349,7 +1349,7 @@ zResult.querySelector('button').onclick=()=>{zReset();document.getElementById('s
 document.addEventListener('sif-power',()=>{zReset();zClearRing();zOffline.fill(0)});
 function zAfter(a){
  if(a!==zRun)return;
- zDoor.hidden=true;
+ a.flare?.cancel();a.shake?.cancel();zDoor.hidden=true;
  if(a.yin){
   if(a.closed)for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
   zState('');zLamp(false);
@@ -1362,18 +1362,85 @@ function zAfter(a){
  zReset();
  if(!a.closed){
   const sec=30+10*Math.random();
-  zState('ring',motion()?1:.33);
-  const fx=zField.animate([{opacity:motion()?1:.33},{opacity:0}],{duration:sec*1000,fill:'forwards'});
-  zRing={fx,nodes:[zTone(2370,2260,sec,.018,'sine',.25)],timer:setTimeout(zClearRing,sec*1000)};
+  zState('ring',motion()?1:.35);
+  const strength=motion()?1:.5;
+  const fx=zField.animate([
+   {offset:0,backgroundColor:'rgba(255,253,233,'+(.68*strength)+')',backdropFilter:'blur(11px) saturate(0)'},
+   {offset:1.55/sec,backgroundColor:'rgba(255,253,233,'+(.42*strength)+')',backdropFilter:'blur(7px) saturate(.18)'},
+   {offset:4/sec,backgroundColor:'rgba(255,253,233,'+(.19*strength)+')',backdropFilter:'blur(3px) saturate(.5)'},
+   {offset:.82,backgroundColor:'rgba(255,253,233,'+(.07*strength)+')',backdropFilter:'blur(1.3px) saturate(.8)'},
+   {offset:1,backgroundColor:'rgba(255,253,233,0)',backdropFilter:'blur(0px) saturate(1)'}
+  ],{duration:sec*1000,fill:'forwards'});
+  zRing={fx,nodes:[zTone(2370,2260,sec,.022,'sine',.04)],timer:setTimeout(zClearRing,sec*1000)};
  }
+}
+// Bake the stereo transient during the warning, without starting playback.
+function zImpactPCM(rate,yin,closed){
+ const n=Math.ceil(rate*.99),L=new Float32Array(n),R=new Float32Array(n);
+ const tau=Math.PI*2;
+ let low=0,air=0,rumble=0,previous=0,body=0,whistle=0,seed=yin?3361:3362;
+ for(let i=0;i<n;i++){
+  const t=i/rate;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=seed/2147483648-1;
+  const sweep=Math.exp(-((t-.18)**2)/.031);
+  low+=(noise-low)*(1-Math.exp(-tau*320/rate));
+  air+=(noise-air)*(1-Math.exp(-tau*(yin?720+1100*sweep:1250+5800*sweep)/rate));
+  rumble+=(low-rumble)*(1-Math.exp(-tau*135/rate));
+  body+=tau*((yin?39:56)+(yin?105:186)*Math.exp(-t*24)+16*sweep)/rate;
+  whistle+=tau*((yin?93:760)+(yin?50:1430)*sweep)/rate;
+  const crack=(noise-.72*previous)*(yin?.91:1.55)*Math.exp(-t*48);
+  previous=noise;
+  const thump=(.65*Math.sin(body)+.21*Math.sin(body*1.98))*Math.exp(-t*(yin?3.9:8.6));
+  const rush=((air-low)*(yin?1.35:1.5)+rumble*3.1+.08*Math.sin(whistle))*(.23+sweep)*Math.exp(-t*1.2);
+  const tail=low*(yin?1.1:.7)*Math.exp(-t*3.8);
+  const metal=closed?.24*Math.sin(tau*312*t)*Math.exp(-t*13):0;
+  const hit=thump+crack*(closed?.52:1)+tail+metal;
+  const pan=(yin?-1:1)*.92*Math.tanh((t-.18)*10);
+  const gain=(closed?.63:.8)*Math.min(1,t/.001,(.99-t)/.16);
+  L[i]=gain*Math.tanh(hit+Math.sqrt(1-pan)*rush);
+  R[i]=gain*Math.tanh(hit+Math.sqrt(1+pan)*rush);
+ }
+ return [L,R];
+}
+function zImpactSound(a){
+ if(!ac||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
+ const [left,right]=a.sounds[Number(a.closed)];
+ const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
+ buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);
+ const src=ac.createBufferSource(),level=ac.createGain();
+ level.gain.value=motion()?.84:.5;
+ src.buffer=buffer;src.connect(level);level.connect(ac.destination);
+ src.onended=()=>{src.disconnect();level.disconnect()};
+ a.nodes.push(src);src.start();
+}
+function zShake(a){
+ if(!motion())return;
+ // A sharp kick followed by progressively smaller rebounds along the pass.
+ const strength=(a.closed?.73:1)*Math.min(innerWidth,innerHeight,1100);
+ const frames=[];
+ for(let i=0;i<=30;i++){
+  const t=i/30,k=(1-t)**2*(i?1:0),dir=a.yin?-1:1;
+  const x=dir*strength*k*(.013*Math.sin(i*2.35)+.004*Math.sin(i*4.65));
+  const y=strength*k*(.009*Math.sin(i*1.64)+.005*Math.sin(i*3.94));
+  const roll=dir*k*.54*Math.cos(i*2.15);
+  frames.push({offset:t,transform:'translate3d('+x+'px,'+y+'px,0) rotate('+roll+'deg) scale('+(1+.056*k)+')'});
+ }
+ a.shake=document.body.animate(frames,{duration:970,easing:'linear'});
 }
 function zStrike(a){
  if(a!==zRun)return;
  a.hit=true;clearTimeout(a.flicker);zDoor.disabled=true;
- zState(a.yin?'dark':'light',!motion()?.15:a.closed?.34:1);
- a.nodes.push(zTone(a.yin?101:310,a.yin?29:2400,1,.13,'triangle',.38),
-              zTone(a.yin?79:1850,a.yin?35:124,1,.07,'sawtooth',.48));
  a.timer=setTimeout(()=>zAfter(a),1000);
+ const full=motion();
+ zState(a.yin?'dark':'light',1);
+ const power=(full?1:.17)*(a.closed?.39:1);
+ const profile=a.yin?[[0,.44],[.12,.98],[.31,1],[.6,.67],[1,a.closed?0:1]]:
+  [[0,1],[.16,1],[.36,.96],[.67,.82],[1,a.closed?0:.68]];
+ a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:v*power})),{duration:1000,fill:'forwards'});
+ zShake(a);
+ try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
+ if(!a.closed&&!a.yin)a.nodes.push(zTone(2580,2370,1,.028,'sine',.085));
 }
 document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
@@ -1394,6 +1461,7 @@ document.addEventListener('sif-z336',e=>{
   if(motion())a.flicker=setTimeout(dip,240);
  }
  a.timer=setTimeout(()=>zStrike(a),sec*1000);
+ if(ac)a.sounds=[false,true].map(closed=>zImpactPCM(ac.sampleRate,yin,closed));
 });
 function zCamera(i,x,y,w,h,now){
  const lost=zOffline[channel(i)]>now;
@@ -1979,10 +2047,9 @@ html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.
 #z336Field[data-state=yang]{background:radial-gradient(ellipse at 86% 85%,#ffdc8a63,transparent 58%)}
 html[data-z336=yang] #sifWarmFront{filter:brightness(2)}
 #z336Field[data-state=yin]{background:radial-gradient(ellipse at 45% 45%,transparent 23%,#000b)}
-#z336Field[data-state=light]{background:linear-gradient(100deg,transparent 15%,#fffad3 48%,transparent 85%) 100% 0 / 350% 100%;animation:zDrift 1s linear both}
-#z336Field[data-state=dark]{background:linear-gradient(100deg,transparent 8%,black 42% 60%,transparent 90%) 100% 0 / 350% 100%;animation:zDrift 1s linear both}
-@keyframes zDrift{from{background-position:100% 0}to{background-position:0 0}}
-#z336Field[data-state=ring]{backdrop-filter:blur(2.4px) saturate(.5);background:#fffadc44}
+#z336Field[data-state=light]{background:#fffef5}
+#z336Field[data-state=dark]{background:#000}
+#z336Field[data-state=ring]{background:transparent}
 #z336Result{background:#040709;color:#aac1be;border:0;text-align:center;padding:2em;font:16px monospace}
 #z336Result::backdrop{background:#000f}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
