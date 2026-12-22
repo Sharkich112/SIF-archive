@@ -54,7 +54,8 @@ html.sif-desk-lamp-on #sifWallView .pinbox{filter:brightness(1.13) sepia(.38);bo
 #desktopIcons{position:absolute;top:5%;left:3%;display:grid;gap:1.5cqw;grid-template-columns:repeat(2,11cqw)}#desktopIcons button{background:transparent;clip-path:none;border:1px solid transparent;padding:.6cqw;display:grid;justify-items:center;gap:.4cqw;font-size:1.5cqw;text-align:center;letter-spacing:0}#desktopIcons button:after{display:none}#desktopIcons button:hover{border-color:#8dd9e7;background:#80cfe51b}#desktopIcons svg{width:5cqw;height:5cqw}#desktopIcons .zicon{font:bold 5cqw Georgia;color:#ffb52e;text-shadow:2px 2px #a53b08,0 0 4px #f4c252;line-height:1}
 #taskbar{position:absolute;bottom:0;left:0;right:0;height:10%;display:flex;align-items:center;gap:1cqw;padding:0 2cqw;background:#07131deb;border-top:1px solid #52717d;z-index:8}#taskbar button,#archiveClose,#zumaClose{clip-path:none;background:transparent;padding:.4cqw .7cqw;border:1px solid transparent;letter-spacing:0}#taskbar button:after,#archiveClose:after,#zumaClose:after{display:none}#taskbar button:hover,#archiveClose:hover,#zumaClose:hover{background:#527b8b55;border-color:#7899a4}#clock{margin-left:auto;text-align:right;font-size:1.4cqw;line-height:1.3}#systemTray{position:absolute;right:2%;bottom:11%;z-index:10;background:#10232e;border:1px solid #648895;padding:1cqw;display:grid;gap:.5cqw}#systemTray button{font-size:1.4cqw;padding:.5cqw}#archiveClose{position:absolute;right:5px;top:4px;z-index:25;font-size:20px;line-height:1}#archiveClose:hover,#zumaClose:hover{background:#8c3030}html.archive-unlocked #monitor main{visibility:visible}html:not(.archive-unlocked) #sifDesktop{display:none}#monitor{container-type:inline-size}#zumaWindow{position:absolute;z-index:12;left:50%;top:46%;transform:translate(-50%,-50%);width:53%;aspect-ratio:4/3;background:#242a19;border:2px solid #65745c;box-shadow:0 8px 30px #000;display:flex;flex-direction:column;overflow:hidden}#zumaTitle{display:flex;justify-content:space-between;align-items:center;background:#15232b;padding:0 5px;font-size:1.4cqw}#zumaFrame{border:0;width:100%;flex:1;min-height:0}#powerControl[aria-pressed=true]{backdrop-filter:none!important;mask-image:none!important}html.photo-ready #powerControl svg{opacity:0}html.photo-ready #powerControl[aria-pressed=true] svg{opacity:1;filter:drop-shadow(0 0 1px #8cd8e4)} 
 </style><script>
-(()=>{const root=document.documentElement,p=document.querySelector('#powerControl'),screen=document.querySelector('#loginScreen'),form=document.querySelector('#archiveLogin'),boot=document.querySelector('#bootMessage'),pass=document.querySelector('#sifKeyInput'),status=document.querySelector('#loginStatus'),monitor=document.querySelector('#monitor');let on=false,timer,interval;boot.innerHTML='<div class="emblem"><svg viewBox="0 0 124 124" width="100%" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor"><g class="sif-ring"><circle cx="63.5" cy="60.5" r="53.2" stroke-width=".8"/><circle cx="63.5" cy="60.5" r="52" stroke-width=".8"/><g transform="rotate(0 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(45 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(90 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(135 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(180 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(225 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(270 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(315 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M63.5 22.7C45 22.7 31.2 40 31.2 61C31.2 83 45 98.4 63.5 98.4L74.2 96.1 73.3 90.4 71 86.1 77.1 90.8 73.4 80.8 78.5 84.1 78 76.1 78.3 74.7 84.4 74.7 82.3 72.1 86.8 74 84.4 70.9 94.3 71C101 44 83 22.7 63.5 22.7Z M38.7 61.9C38.7 44 49 31.2 63.5 31.2S88.1 44 88.1 61.9Z M63.5 67.5A7.2 7.2 0 0 1 67.7 80.5L70.8 89.6Q71 90.9 70 90.9H56.8Q55.5 90.9 56 89.6L58.9 80.4A7.2 7.2 0 0 1 63.5 67.5Z M63.5 68.7A6.1 6.1 0 0 0 60.6 80.1L57.7 89.3H69.2L66.3 80.1A6.1 6.1 0 0 0 63.5 68.7Z M63.5 69.5A5.3 5.3 0 0 1 65.7 79.9L68.4 88.8H58.4L61.2 79.8A5.3 5.3 0 0 1 63.5 69.5Z M100.3 65.3L98.2 68.1 98.7 68.6 101 67.1Z M102.3 71.1L97.9 72.7 100.4 75.7 102.6 72.1Z M86.5 73L90.6 76.1 96.4 75.7 87.2 72.5Z M88.9 76.8L81.2 77.7 81.4 84 84.4 82.2Z M96.5 80.6L88.1 80.4 90.2 85.7 94.9 82.6Z M102.5 81.4L97.6 81.5 99.4 85.7 102.4 82.5Z M84 84.2L86.3 87.6 89 88Z M76.3 85.4L78.3 90.7 81.2 91.3Z M89.9 87L91.6 90.1 93.2 89.3Z M82.2 88.1L84.6 92.2 87.8 92.1Z M74 89.4L76.1 96.1 78.8 94.8Z M80.1 94.1L83 97.3 85.7 96.2Z M86.9 95.3L89.2 97.4 92.7 95.5Z M75.8 98.4L74.6 102.5 74.9 103.5 78.2 101.8Z"/></svg></div><h2>СИФ</h2><div id="bootText"></div><div id="bootBar"><div id="bootFill"></div></div><div id="bootPct"></div>';const desktop=document.createElement('section');desktop.id='sifDesktop';desktop.hidden=true;desktop.innerHTML='<div id="desktopMark"><svg viewBox="0 0 124 124" width="100%" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor"><g class="sif-ring"><circle cx="63.5" cy="60.5" r="53.2" stroke-width=".8"/><circle cx="63.5" cy="60.5" r="52" stroke-width=".8"/><g transform="rotate(0 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(45 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(90 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(135 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(180 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(225 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(270 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(315 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M63.5 22.7C45 22.7 31.2 40 31.2 61C31.2 83 45 98.4 63.5 98.4L74.2 96.1 73.3 90.4 71 86.1 77.1 90.8 73.4 80.8 78.5 84.1 78 76.1 78.3 74.7 84.4 74.7 82.3 72.1 86.8 74 84.4 70.9 94.3 71C101 44 83 22.7 63.5 22.7Z M38.7 61.9C38.7 44 49 31.2 63.5 31.2S88.1 44 88.1 61.9Z M63.5 67.5A7.2 7.2 0 0 1 67.7 80.5L70.8 89.6Q71 90.9 70 90.9H56.8Q55.5 90.9 56 89.6L58.9 80.4A7.2 7.2 0 0 1 63.5 67.5Z M63.5 68.7A6.1 6.1 0 0 0 60.6 80.1L57.7 89.3H69.2L66.3 80.1A6.1 6.1 0 0 0 63.5 68.7Z M63.5 69.5A5.3 5.3 0 0 1 65.7 79.9L68.4 88.8H58.4L61.2 79.8A5.3 5.3 0 0 1 63.5 69.5Z M100.3 65.3L98.2 68.1 98.7 68.6 101 67.1Z M102.3 71.1L97.9 72.7 100.4 75.7 102.6 72.1Z M86.5 73L90.6 76.1 96.4 75.7 87.2 72.5Z M88.9 76.8L81.2 77.7 81.4 84 84.4 82.2Z M96.5 80.6L88.1 80.4 90.2 85.7 94.9 82.6Z M102.5 81.4L97.6 81.5 99.4 85.7 102.4 82.5Z M84 84.2L86.3 87.6 89 88Z M76.3 85.4L78.3 90.7 81.2 91.3Z M89.9 87L91.6 90.1 93.2 89.3Z M82.2 88.1L84.6 92.2 87.8 92.1Z M74 89.4L76.1 96.1 78.8 94.8Z M80.1 94.1L83 97.3 85.7 96.2Z M86.9 95.3L89.2 97.4 92.7 95.5Z M75.8 98.4L74.6 102.5 74.9 103.5 78.2 101.8Z"/></svg><strong>СИФ</strong><small>ВНУТРЕННЯЯ ИНФОРМАЦИОННАЯ СИСТЕМА</small></div><div id="desktopIcons"></div><div id="taskbar"><span>СИФ / 01</span><span style="color:#7ee6b7">●</span><div style="flex:1"></div><button id="trayToggle" title="Настройки">⚙</button><button id="traySound" title="Звук">◖))</button><button id="trayMotion" title="Эффекты">◈</button><div id="clock"></div></div><div id="systemTray" hidden><button id="trayTestSound">Тест звука</button><button id="trayTestFx">Тест эффектов</button></div><div id="zumaWindow" hidden><div id="zumaTitle">Luxor Evolved · V4.2<button id="zumaClose" title="Закрыть">×</button></div><iframe id="zumaFrame" title="Luxor Evolved"></iframe></div>';monitor.append(desktop);let close=document.createElement('button');close.id='archiveClose';close.textContent='×';close.title='Закрыть окно';document.querySelector('main').append(close);function home(){desktop.hidden=false;document.querySelector('main').style.visibility='hidden'}function openArchive(i){desktop.hidden=true;tab=i;selected=null;search.value='';render();document.querySelector('main').style.visibility='visible'}close.onclick=home;const icons=desktop.querySelector('#desktopIcons');const shapes=['<path d="M8 28h32v18H8zM14 28v-8a10 10 0 0 1 20 0v8"/>','<path d="M8 8h32v36H8zM14 18h20M14 25h20M14 32h14"/>','<path d="M5 14h16l5 5h17v24H5zM5 14V8h16l5 6h17v5"/>'];['Персонажи','Канон','Сюжеты','Luxor Evolved'].forEach((name,i)=>{let b=document.createElement('button');b.innerHTML=(i===3?'<svg viewBox="0 0 48 48" fill="none" stroke="#f8d46b" stroke-width="1.7" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #eab94c)"><path d="M24 5 3 36 27 43 45 34Z M24 5 27 43 M3 36 45 34 M11 24 26 29 36 23 M7 30 26 36 40 29 M16 17 25 21 32 17"/></svg>':'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">'+shapes[i]+'</svg>')+'<span>'+name+'</span>';b.onclick=()=>{if(i<3)openArchive(i);else{document.querySelector('#zumaWindow').hidden=false;document.querySelector('#luxorNotice').hidden=false;document.querySelector('#zumaFrame').hidden=true;document.querySelector('#zumaFrame').primeLuxor?.()}};if(i===3){b.id='luxorShortcut';b.title='Luxor Evolved';desktop.append(b)}else icons.append(b)});function closeGame(){document.querySelector('#zumaWindow').hidden=true;document.querySelector('#zumaFrame').releaseLuxor?.();document.querySelector('#zumaFrame').removeAttribute('src')}document.querySelector('#zumaClose').onclick=closeGame;document.querySelector('#trayToggle').onclick=()=>{let t=document.querySelector('#systemTray');t.hidden=!t.hidden};for(const [a,b] of [['traySound','soundToggle'],['trayMotion','motionToggle'],['trayTestSound','testSound'],['trayTestFx','testFx']])document.getElementById(a).onclick=()=>document.getElementById(b).click();function clock(){let d=new Date();document.querySelector('#clock').innerHTML=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('ru-RU')}clock();setInterval(clock,1000);function progress(label,duration,done){clearInterval(interval);boot.hidden=false;form.hidden=true;document.querySelector('#bootText').textContent=label;let start=performance.now();function tick(){let n=Math.min(100,(performance.now()-start)/duration*100);document.querySelector('#bootFill').style.width=n+'%';document.querySelector('#bootPct').textContent=Math.floor(n)+'%';if(n>=100){clearInterval(interval);done()}}tick();interval=setInterval(tick,50)}p.onclick=()=>{on=!on;p.setAttribute('aria-pressed',String(on));root.classList.toggle('sif-powered',on);document.dispatchEvent(new CustomEvent('sif-power',{detail:on}));clearTimeout(timer);clearInterval(interval);root.classList.remove('archive-unlocked');document.querySelector('main').style.visibility='hidden';desktop.hidden=true;closeGame();screen.hidden=!on;pass.value='';status.textContent='';if(on)document.dispatchEvent(new CustomEvent('sif-chime',{detail:'boot'}));if(on)progress('ИНИЦИАЛИЗАЦИЯ СИСТЕМЫ',3000+Math.random()*4000,()=>{boot.hidden=true;form.hidden=false;pass.focus()})};
+(()=>{const root=document.documentElement,p=document.querySelector('#powerControl'),screen=document.querySelector('#loginScreen'),form=document.querySelector('#archiveLogin'),boot=document.querySelector('#bootMessage'),pass=document.querySelector('#sifKeyInput'),status=document.querySelector('#loginStatus'),monitor=document.querySelector('#monitor');let on=false,timer,interval;boot.innerHTML='<div class="emblem"><svg viewBox="0 0 124 124" width="100%" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor"><g class="sif-ring"><circle cx="63.5" cy="60.5" r="53.2" stroke-width=".8"/><circle cx="63.5" cy="60.5" r="52" stroke-width=".8"/><g transform="rotate(0 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(45 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(90 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(135 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(180 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(225 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(270 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(315 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M63.5 22.7C45 22.7 31.2 40 31.2 61C31.2 83 45 98.4 63.5 98.4L74.2 96.1 73.3 90.4 71 86.1 77.1 90.8 73.4 80.8 78.5 84.1 78 76.1 78.3 74.7 84.4 74.7 82.3 72.1 86.8 74 84.4 70.9 94.3 71C101 44 83 22.7 63.5 22.7Z M38.7 61.9C38.7 44 49 31.2 63.5 31.2S88.1 44 88.1 61.9Z M63.5 67.5A7.2 7.2 0 0 1 67.7 80.5L70.8 89.6Q71 90.9 70 90.9H56.8Q55.5 90.9 56 89.6L58.9 80.4A7.2 7.2 0 0 1 63.5 67.5Z M63.5 68.7A6.1 6.1 0 0 0 60.6 80.1L57.7 89.3H69.2L66.3 80.1A6.1 6.1 0 0 0 63.5 68.7Z M63.5 69.5A5.3 5.3 0 0 1 65.7 79.9L68.4 88.8H58.4L61.2 79.8A5.3 5.3 0 0 1 63.5 69.5Z M100.3 65.3L98.2 68.1 98.7 68.6 101 67.1Z M102.3 71.1L97.9 72.7 100.4 75.7 102.6 72.1Z M86.5 73L90.6 76.1 96.4 75.7 87.2 72.5Z M88.9 76.8L81.2 77.7 81.4 84 84.4 82.2Z M96.5 80.6L88.1 80.4 90.2 85.7 94.9 82.6Z M102.5 81.4L97.6 81.5 99.4 85.7 102.4 82.5Z M84 84.2L86.3 87.6 89 88Z M76.3 85.4L78.3 90.7 81.2 91.3Z M89.9 87L91.6 90.1 93.2 89.3Z M82.2 88.1L84.6 92.2 87.8 92.1Z M74 89.4L76.1 96.1 78.8 94.8Z M80.1 94.1L83 97.3 85.7 96.2Z M86.9 95.3L89.2 97.4 92.7 95.5Z M75.8 98.4L74.6 102.5 74.9 103.5 78.2 101.8Z"/></svg></div><h2>СИФ</h2><div id="bootText"></div><div id="bootBar"><div id="bootFill"></div></div><div id="bootPct"></div>';const desktop=document.createElement('section');desktop.id='sifDesktop';desktop.hidden=true;desktop.innerHTML='<div id="desktopMark"><svg viewBox="0 0 124 124" width="100%" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor"><g class="sif-ring"><circle cx="63.5" cy="60.5" r="53.2" stroke-width=".8"/><circle cx="63.5" cy="60.5" r="52" stroke-width=".8"/><g transform="rotate(0 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(45 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(90 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(135 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(180 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(225 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(270 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(315 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M63.5 22.7C45 22.7 31.2 40 31.2 61C31.2 83 45 98.4 63.5 98.4L74.2 96.1 73.3 90.4 71 86.1 77.1 90.8 73.4 80.8 78.5 84.1 78 76.1 78.3 74.7 84.4 74.7 82.3 72.1 86.8 74 84.4 70.9 94.3 71C101 44 83 22.7 63.5 22.7Z M38.7 61.9C38.7 44 49 31.2 63.5 31.2S88.1 44 88.1 61.9Z M63.5 67.5A7.2 7.2 0 0 1 67.7 80.5L70.8 89.6Q71 90.9 70 90.9H56.8Q55.5 90.9 56 89.6L58.9 80.4A7.2 7.2 0 0 1 63.5 67.5Z M63.5 68.7A6.1 6.1 0 0 0 60.6 80.1L57.7 89.3H69.2L66.3 80.1A6.1 6.1 0 0 0 63.5 68.7Z M63.5 69.5A5.3 5.3 0 0 1 65.7 79.9L68.4 88.8H58.4L61.2 79.8A5.3 5.3 0 0 1 63.5 69.5Z M100.3 65.3L98.2 68.1 98.7 68.6 101 67.1Z M102.3 71.1L97.9 72.7 100.4 75.7 102.6 72.1Z M86.5 73L90.6 76.1 96.4 75.7 87.2 72.5Z M88.9 76.8L81.2 77.7 81.4 84 84.4 82.2Z M96.5 80.6L88.1 80.4 90.2 85.7 94.9 82.6Z M102.5 81.4L97.6 81.5 99.4 85.7 102.4 82.5Z M84 84.2L86.3 87.6 89 88Z M76.3 85.4L78.3 90.7 81.2 91.3Z M89.9 87L91.6 90.1 93.2 89.3Z M82.2 88.1L84.6 92.2 87.8 92.1Z M74 89.4L76.1 96.1 78.8 94.8Z M80.1 94.1L83 97.3 85.7 96.2Z M86.9 95.3L89.2 97.4 92.7 95.5Z M75.8 98.4L74.6 102.5 74.9 103.5 78.2 101.8Z"/></svg><strong>СИФ</strong><small>ВНУТРЕННЯЯ ИНФОРМАЦИОННАЯ СИСТЕМА</small></div><div id="desktopIcons"></div><div id="taskbar"><span>СИФ / 01</span><span style="color:#7ee6b7">●</span><div style="flex:1"></div><button id="trayToggle" title="Настройки">⚙</button><button id="traySound" title="Звук">◖))</button><button id="trayMotion" title="Эффекты">◈</button><div id="clock"></div></div><div id="systemTray" hidden><button id="trayTestSound">Тест звука</button><button id="trayTestFx">Тест эффектов</button></div><div id="zumaWindow" hidden><div id="zumaTitle">Luxor Evolved · V4.2<button id="zumaClose" title="Закрыть">×</button></div><iframe id="zumaFrame" title="Luxor Evolved"></iframe></div>';monitor.append(desktop);let close=document.createElement('button');close.id='archiveClose';close.textContent='×';close.title='Закрыть окно';document.querySelector('main').append(close);function home(){desktop.hidden=false;document.querySelector('main').style.visibility='hidden'}function openArchive(i){desktop.hidden=true;tab=i;selected=null;search.value='';render();document.querySelector('main').style.visibility='visible'}close.onclick=home;const icons=desktop.querySelector('#desktopIcons');const shapes=['<path d="M8 28h32v18H8zM14 28v-8a10 10 0 0 1 20 0v8"/>','<path d="M8 8h32v36H8zM14 18h20M14 25h20M14 32h14"/>','<path d="M5 14h16l5 5h17v24H5zM5 14V8h16l5 6h17v5"/>'];['Персонажи','Канон','Сюжеты','Luxor Evolved'].forEach((name,i)=>{let b=document.createElement('button');b.innerHTML=(i===3?'<svg viewBox="0 0 48 48" fill="none" stroke="#f8d46b" stroke-width="1.7" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #eab94c)"><path d="M24 5 3 36 27 43 45 34Z M24 5 27 43 M3 36 45 34 M11 24 26 29 36 23 M7 30 26 36 40 29 M16 17 25 21 32 17"/></svg>':'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">'+shapes[i]+'</svg>')+'<span>'+name+'</span>';b.onclick=()=>{if(i<3)openArchive(i);else{document.querySelector('#zumaWindow').hidden=false;document.querySelector('#luxorNotice').hidden=false;document.querySelector('#zumaFrame').hidden=true;document.querySelector('#zumaFrame').primeLuxor?.()}};if(i===3){b.id='luxorShortcut';b.title='Luxor Evolved';desktop.append(b)}else icons.append(b)});function closeGame(){document.querySelector('#zumaWindow').hidden=true;document.querySelector('#zumaFrame').releaseLuxor?.();document.querySelector('#zumaFrame').removeAttribute('src')}document.querySelector('#zumaClose').onclick=closeGame;document.querySelector('#trayToggle').onclick=()=>{let t=document.querySelector('#systemTray');t.hidden=!t.hidden};for(const [a,b] of [['traySound','soundToggle'],['trayMotion','motionToggle'],['trayTestSound','testSound'],['trayTestFx','testFx']])document.getElementById(a).onclick=()=>document.getElementById(b).click();function clock(){let d=new Date();document.querySelector('#clock').innerHTML=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('ru-RU')}clock();setInterval(clock,1000);function progress(label,duration,done){clearInterval(interval);boot.hidden=false;form.hidden=true;document.querySelector('#bootText').textContent=label;let start=performance.now();function tick(){let n=Math.min(100,(performance.now()-start)/duration*100);document.querySelector('#bootFill').style.width=n+'%';document.querySelector('#bootPct').textContent=Math.floor(n)+'%';if(n>=100){clearInterval(interval);done()}}tick();interval=setInterval(tick,50)}document.addEventListener('sif-breaker-trip',()=>{if(on)toggleTerminalPower()});
+const toggleTerminalPower=p.onclick=()=>{if(!on&&root.hasAttribute('data-tripped'))return;on=!on;p.setAttribute('aria-pressed',String(on));root.classList.toggle('sif-powered',on);document.dispatchEvent(new CustomEvent('sif-power',{detail:on}));clearTimeout(timer);clearInterval(interval);root.classList.remove('archive-unlocked');document.querySelector('main').style.visibility='hidden';desktop.hidden=true;closeGame();screen.hidden=!on;pass.value='';status.textContent='';if(on)document.dispatchEvent(new CustomEvent('sif-chime',{detail:'boot'}));if(on)progress('ИНИЦИАЛИЗАЦИЯ СИСТЕМЫ',3000+Math.random()*4000,()=>{boot.hidden=true;form.hidden=false;pass.focus()})};
 // Game codes use a text field with visual masking, not a browser login.
 const hint=document.getElementById('sifKeyPreview');
 let hideKey;
@@ -1026,7 +1027,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
    cell.globalAlpha=light;cell.drawImage(strip[i],...rect);
    cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
-   for(let pass=0;pass<(anomaly==='777'?5:root.dataset.z336==='yang'?2:1);pass++)cell.drawImage(lampImages.frontTurn,((i-1)%6)*480,Math.floor((i-1)/6)*270,480,270,...rect);
+   zWarm(cell,lampImages.frontTurn,((i-1)%6)*480,Math.floor((i-1)/6)*270,480,270,...rect);
    cell.globalCompositeOperation='source-over';film.style.opacity='1';
   }else{
    if(left>0||top>0||left+width<vw||top+height<vh)cell.fillRect(0,0,film.width,film.height);
@@ -1213,7 +1214,7 @@ function paintReader(){
    c.putImageData(img,0,0);readerLayers.push(layer);
   }
  }
- const light=[mainOn()?.38:0,deskLampOn?.14:0,0,0];
+ const light=[mainOn()?.38:0,deskLampOn?.14*(zRun?.light??1):0,0,0];
  for(const i of [1,3])light[usesIR(i)?3:2]+=Math.sqrt(amount[i])*(i===1?.49:.18);
  ctx.save();ctx.translate(x,y);
  ctx.shadowColor='#000d';ctx.shadowBlur=6;ctx.shadowOffsetX=3;ctx.shadowOffsetY=4;
@@ -1381,6 +1382,31 @@ function zLamp(on){
  deskLampOn=on;root.classList.toggle('sif-desk-lamp-on',on);
  lampSwitch.setAttribute('aria-pressed',String(on));last=0;rearDirty=true;
 }
+function zFadeLamp(a,out){
+ if(a.lightFrame)cancelAnimationFrame(a.lightFrame);
+ const start=performance.now(),from=out?2:Number(a.oldLamp),to=out?Number(a.oldLamp):2;
+ function update(){
+  if(zRun!==a)return;
+  const t=Math.min(1,(performance.now()-start)/(out?1000:3300));
+  const mix=t*t*(3-2*t);
+  a.light=from+(to-from)*mix;
+  a.boost=out?1-mix:mix;
+  frontWarm.style.opacity=String(Math.min(1,a.light));
+  frontWarm.style.filter='brightness('+Math.max(1,a.light)+')';
+  rearDirty=true;
+  if(t<1)a.lightFrame=requestAnimationFrame(update);
+ }
+ update();
+}
+function zWarm(context,image,...args){
+ const strength=anomaly==='777'?5:(zRun?.light??1);
+ const alpha=context.globalAlpha;
+ for(let pass=0;pass<strength;pass++){
+  context.globalAlpha=alpha*Math.min(1,strength-pass);
+  context.drawImage(image,...args);
+ }
+ context.globalAlpha=alpha;
+}
 function zState(name,opacity=1){
  zField.hidden=!name;zField.dataset.state=name;zField.style.opacity=opacity;
 }
@@ -1415,6 +1441,10 @@ function zReset(){
  const a=zRun;if(!a)return;
  clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);a.shake?.cancel();a.flare?.cancel();
  zBreaker.hidden=true;delete root.dataset.tripped;
+ if(!a.yin){
+  cancelAnimationFrame(a.lightFrame);
+  frontWarm.style.removeProperty('opacity');frontWarm.style.removeProperty('filter');
+ }
  zDoor.hidden=true;zLamp(a.oldLamp);if(!zRing)zState('');
  delete root.dataset.z336;zRun=null;
  document.getElementById('loginStatus').textContent='';
@@ -1423,7 +1453,11 @@ function zReset(){
 }
 zResult.oncancel=e=>e.preventDefault();
 zResult.querySelector('button').onclick=()=>{zReset();document.getElementById('sifKeyInput').focus({preventScroll:true})};
-document.addEventListener('sif-power',()=>{zReset();zClearRing();zOffline.fill(0)});
+document.addEventListener('sif-power',()=>{
+ if(zRun?.tripped)return;
+ zReset();zClearRing();
+ // Camera outage deadlines are independent of the terminal's power switch.
+});
 function zAfter(a){
  if(a!==zRun)return;
  a.flare?.cancel();a.shake?.cancel();zDoor.hidden=true;
@@ -1596,6 +1630,25 @@ function zImpactSound(a,buffer=a.sounds?.[Number(a.closed)],volume=1){
  src.onended=()=>{src.disconnect();level.disconnect()};
  a.nodes.push(src);src.start();return level.gain;
 }
+// Extend the real scene beyond its frame without scaling the view or its controls.
+const zPads=new Map();
+function zPad(source){
+ if(!root.hasAttribute('data-shaking'))return;
+ let pad=zPads.get(source);
+ if(!pad){
+  pad=document.createElement('canvas');pad.width=420;pad.height=230;
+  pad.className='z336Pad';pad.setAttribute('aria-hidden','true');
+  source.before(pad);zPads.set(source,pad);
+ }
+ const c=pad.getContext('2d');
+ c.clearRect(0,0,420,230);
+ for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+  if(!x&&!y)continue;
+  c.setTransform(x?-1:1,0,0,y?-1:1,x>0?705:45,y>0?400:20);
+  c.drawImage(source,0,0,330,190);
+ }
+ c.resetTransform();
+}
 function zShake(a){
  if(!motion())return;
  const kick=(offset,x,y,r)=>({
@@ -1608,7 +1661,10 @@ function zShake(a){
   const x=5.1*amp*Math.cos(i*2.85),y=3.1*amp*Math.sin(i*2.13);
   frames.push(kick(t,direction*x,y,direction*2*amp*Math.sin(i*2.67)));
  }
+ root.dataset.shaking='';
+ last=0;rearDirty=true;
  a.shake=document.body.animate(frames,{duration:2000,easing:'linear'});
+ a.shake.onfinish=a.shake.oncancel=()=>{delete root.dataset.shaking};
 }
 function zApproach(a){
  if(a!==zRun)return;
@@ -1630,7 +1686,12 @@ function zStrike(a){
   if(a.closed)a.passGain.linearRampToValueAtTime(motion()?1:.5,ac.currentTime+.12);
  }
  if(a.yin&&a.closed){
-  a.tripped=true;root.dataset.tripped='';root.dataset.z336='strike';
+  a.tripped=true;a.oldLamp=false;
+  states.forEach((on,i)=>{if(on)toggle(i)});
+  night=false;nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');
+  for(let i=1;i<5;i++)if(feedNight(i))switchFeed(i);
+  root.dataset.tripped='';root.dataset.z336='strike';
+  document.dispatchEvent(new Event('sif-breaker-trip'));
   zLamp(false);zState('');zDoor.hidden=true;
   amount.fill(0);deskLevels.fill(0);
   if(inspect.open)closePhoto();
@@ -1656,7 +1717,7 @@ function zStrike(a){
  a.timer=setTimeout(()=>zAfter(a),1000);
  const full=motion();
  root.dataset.z336='strike';
- zLamp(a.yin?false:a.oldLamp);
+ zFadeLamp(a,true);
  if(!a.yin&&!a.closed)zFlash(full);
  else{
   zState('light');
@@ -1677,7 +1738,8 @@ document.addEventListener('sif-z336',e=>{
  const a=zRun={yin,oldLamp:deskLampOn,closed:false,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
  zDoor.hidden=false;zDoor.disabled=false;zDoorLabel();zLamp(true);
- zState(yin?'':root.dataset.z336);
+ zState('');
+ if(!yin)zFadeLamp(a,false);
  if(yin){
   a.nodes.push(zTone(43,70,sec-.7,.12,'triangle',sec-1),zTone(84,101,sec-.7,.046,'sine',sec-1));
   function dip(){
@@ -1709,7 +1771,7 @@ function zCamera(i,x,y,w,h,now){
   ctx.fillText(lost?'НЕТ СИГНАЛА':'ОШИБКА ПНВ',x+w/2,y+h/2);return true;
  }
  if(zRun.hit){ctx.fillStyle=zRun.yin?'#000':'#fff6dc';ctx.fillRect(x,y,w,h);return true}
- if(nightMode&&!zRun.yin)ctx.filter='brightness(2)';
+ if(nightMode&&!zRun.yin)ctx.filter='brightness('+(1+zRun.boost)+')';
  return false;
 }
 
@@ -1845,7 +1907,7 @@ document.addEventListener('keydown',e=>{
    const energy=.013+.048*levels[i+1];
    if(usesIR(i)&&!anomaly)green+=energy;else cold+=energy;
   }
-  return [cold,green,deskLampOn?(anomaly==='777'?1.45:.29):0,anomaly==='666'];
+  return [cold,green,deskLampOn?(anomaly==='777'?1.45:.29*(zRun?.light??1)):0,anomaly==='666'];
  };
  function rearReady(){return rearPrepared&&(deskLampOn?rearOnSheets:rearSheets).every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&(!deskLampOn||[lampImages.rearMainOn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
  function rearLightTargets(){
@@ -1873,7 +1935,7 @@ document.addEventListener('keydown',e=>{
   // Exactly the approved darkened preview gains.
   for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));if(i===0&&deskLampOn&&lampLoaded(lampImages.rearMainOn))rearContext.drawImage(lampImages.rearMainOn,0,0,rearCanvas.width,rearCanvas.height);else rearContext.drawImage(i>0&&usesIR(i-1)?rearGreen[i-1]:rearLayers[i],0,0)}
   rearContext.globalAlpha=1;
-  if(deskLampOn&&lampLoaded(lampImages.rearWarm))for(let pass=0;pass<(anomaly==='777'?5:root.dataset.z336==='yang'?2:1);pass++)rearContext.drawImage(lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
+  if(deskLampOn&&lampLoaded(lampImages.rearWarm))zWarm(rearContext,lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
   rearContext.globalCompositeOperation='source-over';
   if(anomaly==='666'){
    rearContext.save();rearContext.scale(rearCanvas.width/1672,rearCanvas.height/941);
@@ -1882,6 +1944,7 @@ document.addEventListener('keydown',e=>{
    rearContext.restore()
   }
   // The desk, lamp, cable and shadows now share the same photographic illumination plates.
+  zPad(rearCanvas);
   rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
  function rearGeometry(){
@@ -1967,7 +2030,7 @@ document.addEventListener('keydown',e=>{
    const tile=[(k%6)*640,Math.floor(k/6)*360,640,360];
    if(deskLampOn&&lampLoaded(lampImages.rearTurn)){
     cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
-    for(let pass=0;pass<(anomaly==='777'?5:root.dataset.z336==='yang'?2:1);pass++)cell.drawImage(lampImages.rearTurn,...tile,...rect);
+    zWarm(cell,lampImages.rearTurn,...tile,...rect);
    }
    // All objects and shadows are already baked into these projected exposures.
   }
@@ -2008,7 +2071,7 @@ document.addEventListener('keydown',e=>{
      for(const box of boxes)ctx.fillRect(...box);
     }
 
-    if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';for(let pass=0;pass<(anomaly==='777'?5:root.dataset.z336==='yang'?2:1);pass++)ctx.drawImage(lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
+    if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
    }
 
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
@@ -2051,6 +2114,7 @@ document.addEventListener('keydown',e=>{
     else {ctx.globalAlpha=i>=2?(feedNight(i)?.23:i===2?0:.08):.44;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(i+1),x+6,y+11);if(usesIR(i)){ctx.textAlign='right';ctx.fillText('ИК',x+w-6,y+11)}}
     ctx.restore();
    }
+   if(!turning&&rearMode==='side')zPad(canvas);
    view.dataset.main=String(mainOn());view.dataset.lamp=String(lamp);view.dataset.night=String(night);view.dataset.power=states.map(Number).join('');
   }
   frameId=requestAnimationFrame(draw);
@@ -2283,9 +2347,18 @@ html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.
 #z336Door[hidden],#z336Field[hidden]{display:none!important}
 #sifWallView #z336Door{border-color:#b67247;color:#ffd2a6;background:#361c12}
 #sifWallView #z336Door[aria-pressed=true]{border-color:#70ce9e;color:#b1fed9;background:#093228}
+html[data-shaking] body,html[data-shaking] #sifWallView{overflow:visible!important}
+#sifWallView canvas.z336Pad{display:none;pointer-events:none;object-fit:fill;inset:-10.52632% -13.63637%;width:127.27274%;height:121.05264%;z-index:-1}
+html[data-shaking] #sifWallView[data-transitioning=false] canvas.z336Pad{display:block}
+html[data-shaking] #officeScene::before,html[data-shaking] #sifTurnMat:has(#sifTurnFilm:not([hidden]))::before{
+ content:"";position:absolute;inset:-12vmax;pointer-events:none;background:inherit;
+ clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,12vmax 12vmax,12vmax calc(100% - 12vmax),calc(100% - 12vmax) calc(100% - 12vmax),calc(100% - 12vmax) 12vmax,12vmax 12vmax);
+ filter:blur(7px)
+}
+html[data-shaking] #sifTurnMat{overflow:visible}
+html[data-shaking] #sifTurnMat:has(#sifTurnFilm:not([hidden]))::before{background:url('images/office-sif.png') center/cover}
 #z336Field{position:fixed;inset:0;z-index:2147483645;pointer-events:none;overflow:hidden}
-#z336Field[data-state=yang]{background:radial-gradient(ellipse at 86% 85%,#ffdc8a63,transparent 58%)}
-html[data-z336=yang] #sifWarmFront{filter:brightness(2)}
+html[data-z336=yang] #sifWarmFront,html[data-z336=strike] #sifWarmFront{transition:none}
 html[data-z336=yin] #sifWarmFront,html[data-tripped] #sifWarmFront{transition:none!important}
 html[data-tripped] #officeScene{filter:brightness(.105) saturate(.5)!important;transition:none!important}
 html[data-tripped] :is(#monitor,#loginScreen,#powerControl,#officeDust,#bootMessage,#sifDesktop,#sifWallView .wall-power,#sifWallView .wall-tools,#sifWallView .pinbox,#sifWallView .pinZoom,#sifWallView .inspectHit){visibility:hidden!important;pointer-events:none!important}
