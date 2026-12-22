@@ -1458,9 +1458,10 @@ function zFlybyPCM(rate,yin){
   bass+=(low-bass)*(1-Math.exp(-step*110));
   phase+=step*(yin?77-23*pass:235-95*pass);
   const hum=Math.sin(phase)+.47*Math.sin(phase*2.013)+.19*Math.sin(phase*3.06);
-  const flow=yin?.58*hum+3.6*bass+1.15*(air-low):
+  // Follow the pitch sweep with a deeper bass layer, before soft saturation.
+  const flow=yin?.92*hum+.48*Math.sin(phase*.72)+5*bass+1.45*(air-low):
    2.4*(air-low)+1.55*low+.13*hum;
-  const sample=.78*env*Math.tanh(flow);
+  const sample=(yin?1.02:.78)*env*Math.tanh(flow);
   L[i]=sample*Math.sqrt((1-pan)*.5);
   R[i]=sample*Math.sqrt((1+pan)*.5);
  }
