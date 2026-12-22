@@ -284,7 +284,7 @@ requestAnimationFrame(draw);let ac,bus,noise,vent;function enabled(){return !doc
 
 #sifUtilityBody .camera-online{color:#c6e8df;border-color:#528577}
 #sifUtilityBody .camera-online b{color:#7edcb4}
-#sifUtilityBody .camera-feed img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;pointer-events:none}
+#sifUtilityBody .cam01-stage canvas,#sifUtilityBody .camera-feed canvas,#sifUtilityBody .camera-feed img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;pointer-events:none}
 #sifUtilityBody .cam01-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #476371;overflow:hidden;isolation:isolate}
 #sifUtilityBody .cam01-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
 #sifUtilityBody .cam01-stage img.cam01-visible{opacity:1}
@@ -321,6 +321,58 @@ html.sif-standby #monitor main,html.sif-standby #sifDesktop{visibility:hidden!im
 #systemTray button{white-space:normal;text-align:left}
 </style>
 <script id="sif-terminal-extension-script">
+// CAM 05. Shared terminal and wall feed. Compute the doorway transfer map once.
+let readOffice=()=>[0,0,0,false];
+const officeFeed=document.createElement('canvas');
+officeFeed.setAttribute('aria-label','CAM 05 — коридор у офиса');
+officeFeed.width=1672;officeFeed.height=941;
+const paintOffice=(()=>{
+ const ctx=officeFeed.getContext('2d'),base=new Image();
+ let key='',mask,area;
+ const X=710,Y=110,W=800,H=630;
+ function prepare(){
+  area=ctx.getImageData(X,Y,W,H);mask=new Float32Array(W*H);
+  const soft=v=>Math.max(0,Math.min(1,.5+v));
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const k=j*W+i,x=i+X,y=j+Y,u=x-917,v=y-488;
+   const tex=area.data[4*k+1],d=Math.max(0,u);
+   const floor=soft((v+.81*u)/2)*soft((1262+.24*v-x)/3);
+   const pen=2+d*.065;
+   const beam=soft((v+.814*d)/pen)*soft((.37*d-v)/pen)*soft((v+26+.18*(d-31))/pen);
+   const bounce=Math.exp(-((u/235)**2+(v/99)**2));
+   const spill=floor*(.78*beam*Math.exp(-d/163)+.17*bounce)*Math.min(1.6,tex/40);
+   const open=soft(u)*soft(26-u)*soft(y-261+.1*u)*soft(488-.81*u-y);
+   const inner=open*(.12+.32*Math.exp(-((v+45)**2)/11500)+.18*(u/26)**2);
+   const edge=u>=26&&u<=34&&y>=258&&y<=462?tex/103:0;
+   const wall=.12*Math.exp(-(((x-1260)/107)**2+((y-396)/100)**2))*soft((x-1240-.23*(y-400))/9);
+   const halo=.095*Math.exp(-((u/86)**2+((v+94)/148)**2));
+   mask[k]=Math.max(inner,spill,edge)+(halo+wall)*tex/59;
+  }
+ }
+ base.onload=()=>{ctx.drawImage(base,0,0);prepare();render()};
+ base.onerror=()=>officeFeed.setAttribute('aria-label','CAM 05 — нет связи');
+ base.src='./cameras/cam05-night.webp';
+ function render(){
+  if(!mask)return;
+  const [c,g,w,red]=readOffice(),ir=feedNight(4),id=[c,g,w,red,ir].join('/');
+  if(id===key)return;
+  key=id;
+  const sum=c+g+w;
+  const rgb=ir?[58*sum,102*sum,49*sum]:red?[145*sum,6*sum,3*sum]:
+   [92*c+49*g+155*w,145*c+151*g+99*w,174*c+78*g+52*w];
+  if(ir)ctx.drawImage(base,0,0);else {ctx.fillStyle='#000';ctx.fillRect(0,0,1672,941)}
+  if(!sum)return;
+  const out=ctx.createImageData(W,H),pix=out.data;
+  for(let k=0;k<mask.length;k++){
+   const p=k*4,a=mask[k];
+   for(let h=0;h<3;h++)pix[p+h]=(ir?area.data[p+h]:0)+a*rgb[h]/(1+.003*a*rgb[h]);
+   pix[p+3]=255;
+  }
+  ctx.putImageData(out,X,Y);
+ }
+ return render;
+})();
+
 const sifFeeds=[null,
  {dark:'./cameras/cam02-dark.webp',ir:'./cameras/cam02-night.webp'},
  {dark:'./cameras/cam03-dark.png',ir:'./cameras/cam03-night.webp'},
@@ -468,7 +520,7 @@ function renderViewer(){
  body.replaceChildren();body.scrollTop=0;
  viewerShortcuts.forEach(b=>folderItem(b.querySelector('span').textContent,()=>{closeApp();b.click()}));
 }
-const cameras=['Лифтовый холл','Лестница','Развилка коридора','Коридор'];
+const cameras=['Лифтовый холл','Лестница','Развилка коридора','Коридор','У офиса'];
 let cameraTimer=0,cameraAudio=null;
 const cam01Assets={on:'./cameras/cam01-on.webp',irOn:'./cameras/cam01-ir-on.webp',irOff:'./cameras/cam01-ir-off.webp'};
 function stopCamera(){clearTimeout(cameraTimer);cameraTimer=0}
@@ -498,13 +550,22 @@ function renderLiveCamera(){
  toggle.addEventListener('click',()=>{infrared=!infrared;toggle.setAttribute('aria-pressed',String(infrared));toggle.textContent='◉ Ночное видение: '+(infrared?'ВКЛ':'ВЫКЛ');nightSound(infrared);draw()});
  draw();later();
 }
+function watchOffice(host,refresh){
+ let mode;
+ function tick(){
+  if(!host.isConnected||panel.hidden)return;
+  if(!document.hidden){paintOffice();if(refresh&&mode!==feedNight(4)){mode=feedNight(4);refresh()}}
+  cameraTimer=setTimeout(tick,120)
+ }
+ paintOffice();cameraTimer=setTimeout(tick,120)
+}
 function renderFixedCamera(i){
  const label='CAM 0'+(i+1);
  stopCamera();body.replaceChildren();body.scrollTop=0;item('← Все камеры',renderCameras,'util-item util-back');
  body.append(el('h3',label+' / '+cameras[i].toUpperCase()));
  const stage=el('div',null,'cam01-stage'),frames={};
  const status=el('span','ОБЫЧНЫЙ РЕЖИМ','cam01-mode');
- for(const [key,path] of Object.entries(sifFeeds[i])){
+ if(i===4)stage.append(officeFeed);else for(const [key,path] of Object.entries(sifFeeds[i])){
   const im=el('img');im.src=path;im.alt=cameras[i]+' — '+(key==='ir'?'ночное видение':'обычный режим');im.draggable=false;
   im.addEventListener('error',()=>{stage.dataset.error='true';status.textContent='ОШИБКА КАНАЛА'});
   frames[key]=im;stage.append(im);
@@ -513,22 +574,22 @@ function renderFixedCamera(i){
  stage.append(noise,el('span','● LIVE · '+label,'cam01-live-tag'),status);body.append(stage);
  const controls=el('div',null,'cam01-controls'),toggle=el('button','','util-item cam01-toggle');toggle.type='button';
  controls.append(toggle,el('span','ЛОКАЛЬНЫЙ КАНАЛ · СИГНАЛ ЕСТЬ','cam01-link'));body.append(controls);
- function draw(){const infrared=feedNight(i);stage.dataset.night=String(infrared);stage.dataset.lamp=String(i!==2);noise.hidden=i===2&&!infrared;
+ function draw(){const infrared=feedNight(i);stage.dataset.night=String(infrared);stage.dataset.lamp=String(i!==2&&i!==4);noise.hidden=(i===2||i===4)&&!infrared;if(i===4)paintOffice();
  for(const [id,im] of Object.entries(frames))im.classList.toggle('cam01-visible',id===(infrared?'ir':'dark'));
  toggle.setAttribute('aria-pressed',String(infrared));toggle.textContent='◉ Ночное видение: '+(infrared?'ВКЛ':'ВЫКЛ');
  if(stage.dataset.error!=='true')status.textContent=infrared?'ИК / НОЧНОЕ ВИДЕНИЕ':'ОБЫЧНЫЙ РЕЖИМ'}
  toggle.onclick=()=>{nightSound(switchFeed(i));draw()};
- draw();
+ draw();if(i===4)watchOffice(stage,draw);
 }
 function renderCameras(){
- stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 4 КАНАЛА В СЕТИ');
+ stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 5 КАНАЛОВ В СЕТИ');
  const grid=el('div',null,'camera-grid');
  cameras.forEach((c,i)=>{
   const b=el('button',null,'camera-feed camera-online'),img=el('img');
   b.type='button';img.alt=c;
-  img.src=i===0?cam01Assets.on:sifFeeds[i][feedNight(i)?'ir':'dark'];
+  if(i===4){watchOffice(b);b.append(el("span","CAM 05 / "+c),officeFeed,el("b","● В СЕТИ"))}else {img.src=i===0?cam01Assets.on:sifFeeds[i][feedNight(i)?'ir':'dark'];
   b.append(el('span','CAM 0'+(i+1)+' / '+c),img,el('b',i===3&&root.dataset.channelFour||'● В СЕТИ'));
-  b.onclick=()=>i===0?renderLiveCamera():renderFixedCamera(i);
+  }b.onclick=()=>i===0?renderLiveCamera():renderFixedCamera(i);
   grid.append(b);
  });
  body.append(grid)
@@ -928,7 +989,9 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   }
   return pair;
  });
- const usesIR=i=>i===0?night:feedNight(i);
+ let officeSlot=false;
+ const channel=i=>i===3&&officeSlot?4:i;
+ const usesIR=i=>i===0?night:feedNight(channel(i));
  const makeCanvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
  const plateCanvas=makeCanvas(W,H),plateCtx=plateCanvas.getContext('2d',{willReadFrequently:true});
  const maps=[],neutral=[],green=[];
@@ -981,19 +1044,28 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  const nv=document.createElement('button');nv.type='button';nv.disabled=!states[0];nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');nv.onclick=()=>{night=!night;if(states[0])prepareRearLight(0);nv.textContent='CAM 01 · ИК '+(night?'ВКЛ':'ВЫКЛ');nv.setAttribute('aria-pressed',String(night));sound(night)};tools.append(nv);
  const irButtons=[nv];
  for(let i=1;i<4;i++){
-  const button=document.createElement('button'),label='CAM 0'+(i+1);
+  const button=document.createElement('button');
   button.type='button';button.disabled=!states[i];
-  button.setAttribute('aria-label','Ночное видение '+label);
   function sync(){
-   const on=feedNight(i);
+   const on=usesIR(i),label='CAM 0'+(channel(i)+1);
+   button.setAttribute('aria-label','Ночное видение '+label);
    button.textContent=label+' · ИК '+(on?'ВКЛ':'ВЫКЛ');
    button.setAttribute('aria-pressed',String(on));
    view.dataset['night0'+(i+1)]=String(on);
   }
-  button.onclick=()=>sound(switchFeed(i));
+  button.onclick=()=>sound(switchFeed(channel(i)));
+  if(i===3)root.addEventListener('cam05mode',()=>{sync();last=0;rearDirty=true});
   root.addEventListener('cam0'+(i+1)+'mode',()=>{sync();last=0;rearDirty=true});
   sync();tools.append(button);irButtons.push(button);
  }
+ const swap=document.createElement('button');swap.type='button';swap.textContent='→ CAM 05';swap.title='Сменить канал четвёртого монитора';
+ swap.onclick=()=>{
+  officeSlot=!officeSlot;swap.textContent=officeSlot?'→ CAM 04':'→ CAM 05';
+  const label=officeSlot?'CAM 05':'CAM 04';
+  powerKeys[3].title=label+' · Питание';powerKeys[3].setAttribute('aria-label','Кнопка питания '+label);
+  root.dispatchEvent(new Event('cam0'+(channel(3)+1)+'mode'));
+ };
+ tools.append(swap);
  // Third viewpoint: same room, rear workbench. Render only when visible.
  // Two texture atlases contain the 23 offline intermediate exposures, so
  // the 380ms turn requires one canvas blit per frame and no runtime warping.
@@ -1248,7 +1320,7 @@ function enterPin(k){
  if(k==='✓'){
  if(digits==='666'||digits==='777')return beginAnomaly(digits);
  const ok=digits==='624';digits='';lcd.textContent=ok?'OK':'ERR';sound(ok);
- if(ok){root.dataset.channelFour='19122026';if(!states[3])toggle(3);last=0;rearDirty=true;enlarge(false)}
+ if(ok){if(officeSlot)swap.click();root.dataset.channelFour='19122026';if(!states[3])toggle(3);last=0;rearDirty=true;enlarge(false)}
  resetPin=setTimeout(()=>{lcd.textContent='---';lcd.classList.remove('entered')},1100);return}
  digits=k==='⌫'?digits.slice(0,-1):(digits.length===3?'':digits)+k;lcd.textContent=digits.padEnd(3,'-')
 }
@@ -1315,12 +1387,21 @@ document.addEventListener('keydown',e=>{
   if(typeof requestIdleCallback==='function')requestIdleCallback(prepareRear,{timeout:1500});
   else setTimeout(prepareRear,0);
  }
+ readOffice=()=>{
+  const levels=rearLightTargets();
+  let cold=levels[0]*.39,green=0;
+  for(let i=0;i<4;i++)if(levels[i+1]){
+   const energy=.041+.097*levels[i+1];
+   if(usesIR(i)&&!anomaly)green+=energy;else cold+=energy;
+  }
+  return [cold,green,deskLampOn?(anomaly==='777'?4.25:.85):0,anomaly==='666'];
+ };
  function rearReady(){return rearPrepared&&(deskLampOn?rearOnSheets:rearSheets).every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&(!deskLampOn||[lampImages.rearMainOn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
  function rearLightTargets(){
   if(anomaly)return anomaly==='777'?[1,1,1,1,1]:[.86,.6,.6,.6,.6];
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
   const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
-  return [mainOn()?1:0,first,...[1,2,3].map(i=>states[i]?(feedNight(i)?2.2:[0,.36,.06,.24][i]):0)];
+  return [mainOn()?1:0,first,...[1,2,3].map(i=>states[i]?(usesIR(i)?2.2:[0,.36,.06,.24][i]):0)];
  }
  function paintRear(now,instant=false){
   if(!rearPrepared)return;
@@ -1426,7 +1507,7 @@ document.addEventListener('keydown',e=>{
     for(let n=0;n<4;n++){
      const gain=Math.min(1,levels[n+1]*.18),light=rearLightTile(n);
      if(!gain||!rearLightReady(light))continue;
-     mix.globalAlpha=gain;if(n>0&&feedNight(n))mix.filter='hue-rotate(280deg) saturate(1.5)';mix.drawImage(light,(k%6)*640,Math.floor(k/6)*360,640,360,0,0,640,360);mix.filter='none';
+     mix.globalAlpha=gain;if(n>0&&usesIR(n))mix.filter='hue-rotate(280deg) saturate(1.5)';mix.drawImage(light,(k%6)*640,Math.floor(k/6)*360,640,360,0,0,640,360);mix.filter='none';
     }
     mix.globalAlpha=1;mix.globalCompositeOperation='source-over';
     cell.globalCompositeOperation='lighter';cell.drawImage(rearLightMix,...rect);
@@ -1476,7 +1557,7 @@ document.addEventListener('keydown',e=>{
 
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
    for(let i=0;i<4;i++){
-    const target=anomaly?(anomaly==="777"?.45:.22):states[i]?(i===0?frame?framePower[frame]:.035:feedNight(i)?.34:[0,.055,.01,.035][i]):0;
+    const target=anomaly?(anomaly==="777"?.45:.22):states[i]?(i===0?frame?framePower[frame]:.035:usesIR(i)?.34:[0,.055,.01,.035][i]):0;
     amount[i]+= (target-amount[i])*Math.min(1,dt/180);
     if(amount[i]<.001)amount[i]=0;
     if(prepared&&amount[i]){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,amount[i]*2.2);ctx.drawImage((!anomaly&&usesIR(i))?green[i]:neutral[i],0,0)}
@@ -1503,6 +1584,10 @@ document.addEventListener('keydown',e=>{
     if(!states[i])continue;
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);
     if(i===0&&frame&&frames[frame].naturalWidth)ctx.drawImage(frames[frame],x,y,w,h);
+    if(channel(i)===4){
+     paintOffice();ctx.drawImage(officeFeed,x,y,w,h);
+     ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 05'+(usesIR(i)?'   ИК':''),x+6,y+11);ctx.restore();continue
+    }
     const fixed=i>0&&fixedFrames[i][feedNight(i)?'ir':'dark'];
     if(fixed&&fixed.naturalWidth)ctx.drawImage(fixed,x,y,w,h);
     if(i===3&&root.dataset.channelFour){ctx.fillStyle='#b5f6db';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 23px monospace';ctx.shadowColor='#65d9ad';ctx.shadowBlur=6;ctx.fillText(root.dataset.channelFour,x+w/2,y+h/2)}else if(i>0&&!fixed.naturalWidth){ctx.globalAlpha=.91;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#b9c9c8';ctx.textAlign='center';ctx.font='10px monospace';ctx.fillText(i===2?'CAM 03 — НЕТ СВЯЗИ':i===3?'CAM 04 — НЕТ СВЯЗИ':'НЕТ СИГНАЛА',x+w/2,y+h/2)}
