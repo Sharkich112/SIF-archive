@@ -1522,7 +1522,11 @@ function zImpactPCM(rate,yin,closed){
   const t=i/rate;
   const phase=2*Math.PI*(43*t+2.25*(1-Math.exp(-t*40)));
   const env=(1-Math.exp(-t*145))*Math.exp(-t*4.8)*Math.min(1,(L.length-1-i)/(.08*rate));
-  const bass=1.48*env*(Math.sin(phase)+.29*Math.sin(2*phase)+.12*Math.sin(3*phase));
+  // Overdrive the first cycles, then blend back into the original bass tail.
+  const punch=Math.max(0,1-t/.185)**2;
+  const kick=2*Math.PI*(49*t+1.05*(1-Math.exp(-t*68)));
+  const slam=4.8*punch*(1-Math.exp(-t*1800))*Math.sin(kick);
+  const bass=slam+(1-punch)*1.48*env*(Math.sin(phase)+.29*Math.sin(2*phase)+.12*Math.sin(3*phase));
   L[i]=limit(L[i]+bass);
   R[i]=limit(R[i]+bass);
  }
