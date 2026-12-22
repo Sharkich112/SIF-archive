@@ -310,6 +310,15 @@ requestAnimationFrame(draw);let ac,bus,noise,vent;function enabled(){return !doc
 #sifUtilityBody .template-sheet .template-footer svg{display:block;width:12%;height:auto;flex:none;color:#b9dce6}
 #sifUtilityBody .template-sheet .template-footer p{margin:0;font-size:.62em;line-height:1.3;color:#b9dce6;overflow-wrap:anywhere}
 
+#sifUtilityBody .anomaly-sheet{aspect-ratio:auto;overflow:hidden;border-top:3px solid var(--doc-accent);font-size:.94em}
+#sifUtilityBody .anomaly-sheet .template-image{width:19%}
+#sifUtilityBody .anomaly-sheet .template-top{margin-bottom:1em}
+#sifUtilityBody .anomaly-sheet .template-kicker,#sifUtilityBody .anomaly-sheet h4,#sifUtilityBody .anomaly-sheet h3{color:#caa5ff}
+#sifUtilityBody .anomaly-sheet .template-footer{margin-top:1.35em}
+#sifUtilityBody .anomaly-sheet .template-footer p{font-size:.78em}
+#sifUtilityBody .anomaly-file{border-left:3px solid #a16ae8}
+#sifUtilityBody .anomaly-file svg{width:1.9em;height:1.9em;flex:none}
+#sifUtilityBody .anomaly-file small{margin-left:auto;color:#e5cf43;white-space:nowrap}
 #desktopIcons #sif-app-viewer span{font-size:1.25cqw;line-height:1.1;overflow-wrap:normal}
 #sifUtilityBody .camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
 #sifUtilityBody .camera-feed{display:grid;gap:.4em;min-height:5.7em;place-items:center;align-content:center;text-align:center;padding:.5em;background:repeating-linear-gradient(0deg,#0d151a 0 2px,#111c21 2px 3px);border:1px solid #3d525c;color:#8ea7b0;font-size:.95em;clip-path:none}
@@ -541,8 +550,58 @@ function renderDocumentTemplate(){
  function move(delta){const n=category*clearanceLevels.length+level+delta;if(n<0||n>=templateCategories.length*clearanceLevels.length)return;category=Math.floor(n/clearanceLevels.length);level=n%clearanceLevels.length;draw()}
  prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));draw();
 }
+// The single playable terminal account has level 2. A locked terminal has no clearance.
+function documentClearance(){
+ if(!root.classList.contains('archive-unlocked')||power.getAttribute('aria-pressed')!=='true')return 0;
+ const level=Number(root.dataset.sifClearance??2);
+ return Number.isInteger(level)&&level>=1&&level<=clearanceLevels.length?level:0;
+}
+const z336File={
+ id:'Z-336',title:'Инь янь',category:2,minimum:2,
+ sections:[
+  ['Общие сведения','Z-336 представляет собой сгусток энергии, способный разделяться на две самостоятельные формы. Формам присвоены обозначения Z-336-1 «Инь» и Z-336-2 «Ян». Природа объекта и механизм разделения не установлены.'],
+  ['Z-336-1 «Инь»','Проявляется в виде области абсолютной тьмы. Туман поглощает видимый свет. При приближении «Инь» наблюдаются перебои в работе электрооборудования вплоть до полного отключения питания.',
+  'Все живые существа, исчезнувшие в тумане «Инь», числятся пропавшими без вести. Ни одного случая возвращения не зарегистрировано.'],
+  ['Z-336-2 «Ян»','Проявляется в виде светящегося тумана. Интенсивность излучения достаточна для временного ослепления сотрудников на расстоянии нескольких десятков метров. В зоне воздействия возникают перегрузки электросети. В отдельных случаях оборудование выходит из строя.',
+  'Сотрудники, оказавшиеся внутри тумана «Ян», сравнивали воздействие со взрывом светошумовой гранаты. По их свидетельствам, нарушения зрения и звон в ушах сохранялись до нескольких часов.']
+ ]
+};
+function z336Mark(){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('role','img');
+ svg.setAttribute('aria-label','Инь и ян');svg.setAttribute('class','template-image');
+ svg.innerHTML='<circle cx="50" cy="50" r="49" fill="#fff"/><path fill="#050508" d="M50 2a48 48 0 0 0 0 96a24 24 0 0 1 0-48a24 24 0 0 0 0-48Z"/><circle cx="50" cy="26" r="6" fill="#fff"/><circle cx="50" cy="74" r="6" fill="#050508"/>';
+ return svg;
+}
+function renderAnomaly(file){
+ body.replaceChildren();body.scrollTop=0;
+ item('← Аномалии',()=>renderDocFolder('Аномалии'),'util-item util-back');
+ if(documentClearance()<file.minimum){note('ДОСТУП ОГРАНИЧЕН / ТРЕБУЕТСЯ УРОВЕНЬ '+file.minimum);return}
+ const [label,color]=templateCategories[file.category];
+ const sheet=el('article',null,'template-sheet anomaly-sheet');
+ sheet.style.setProperty('--doc-accent',color);
+ sheet.style.setProperty('--doc-clearance',clearanceLevels[file.minimum-1][0]);
+ const top=el('div',null,'template-top'),identity=el('div',null,'template-identity');
+ identity.append(el('div',label,'template-kicker'),el('h3',file.id+' «'+file.title+'»'));
+ top.append(z336Mark(),identity);sheet.append(top);
+ const fields=el('div',null,'template-fields');
+ fields.append(el('p','Регистрационный номер: '+file.id),el('p','Уровень допуска: '+file.minimum+' и выше'));
+ sheet.append(fields);
+ for(const [heading,...paragraphs] of file.sections){
+  sheet.append(el('h4',heading));
+  for(const p of paragraphs)sheet.append(el('p',p));
+ }
+ const footer=el('footer',null,'template-footer'),seal=desktop.querySelector('#desktopMark svg').cloneNode(true);
+ seal.setAttribute('class','template-footer-logo');seal.setAttribute('aria-label','Эмблема СИФ');
+ footer.append(seal,el('p','Секретная документация СИФ. Уровень допуска: '+file.minimum+'. Разглашение содержащихся в документе сведений лицам без соответствующего допуска влечёт за собой понижение в должности, увольнение либо лишение свободы.'));
+ sheet.append(footer);body.append(sheet);
+}
 function renderDocFolder(name){
- body.replaceChildren();body.scrollTop=0;item('← Назад',renderDocs,'util-item util-back');body.append(el('h3',name));note('ПАПКА ПУСТА');
+ body.replaceChildren();body.scrollTop=0;item('← Назад',renderDocs,'util-item util-back');body.append(el('h3',name));
+ if(name!=='Аномалии'){note('ПАПКА ПУСТА');return}
+ const file=z336File;
+ const btn=item(null,()=>renderAnomaly(file),'util-item anomaly-file');
+ btn.append(z336Mark(),el('span',file.id+' «'+file.title+'»'),el('small','Допуск '+file.minimum+'+'));
 }
 function renderDocs(){
  body.replaceChildren();body.scrollTop=0;note('ЛОКАЛЬНЫЕ ДОКУМЕНТЫ / '+folders.length+' ПАПОК / '+documents.length+' ФАЙЛА');
