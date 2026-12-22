@@ -1486,7 +1486,42 @@ function zFlybyPCM(rate,yin){
  }
  return [L,R];
 }
+// Yin: two pressure fronts, then a pitch dive with a second harmonic for small speakers.
+function zSonicBoom(rate,closed,stereo){
+ const [L,R]=stereo,tau=2*Math.PI;
+ const spread=closed?.086:.066,delay=closed?.105:0;
+ const limit=x=>{
+  const v=Math.abs(x);
+  return v<.64?x:Math.sign(x)*(.64+.28*Math.tanh((v-.64)/.28));
+ };
+ let seed=336,air=0;
+ const k=1-Math.exp(-tau*(closed?2400:5700)/rate);
+ for(let i=0;i<L.length;i++){
+  const t=i/rate-delay;
+  let boom=0;
+  if(t>=0){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   air+=k*(seed/2147483648-1-air);
+   const u=t-spread;
+   const wave=u<0?(1-2*t/spread)*Math.min(1,t/.0007):-Math.exp(-u*1300);
+   const edges=Math.exp(-t*82)+(u<0?0:1.24*Math.exp(-u*60));
+   const phase=tau*(41*t+2.35*(1-Math.exp(-t*31)));
+   const bass=Math.sin(phase)+.29*Math.sin(2*phase)+.12*Math.sin(3*phase);
+   const front=.49*wave+air*edges*2.35;
+   const tail=(u<0?0:.58*Math.sin(tau*(49*u+1.6*(1-Math.exp(-u*52))))*Math.exp(-u*8));
+   boom=(front+tail+1.22*bass*Math.exp(-t*(closed?3.7:3.1)))*Math.min(1,t/.0006,(L.length-1-i)/(.09*rate));
+  }
+  const gain=closed?1.12:1;
+  L[i]=limit(L[i]*gain+boom);
+  R[i]=limit(R[i]*gain+boom);
+ }
+ return stereo;
+}
 function zImpactPCM(rate,yin,closed){
+ const stereo=zPassPCM(rate,yin,closed);
+ return yin?zSonicBoom(rate,closed,stereo):stereo;
+}
+function zPassPCM(rate,yin,closed){
  if(closed)return zFlybyPCM(rate,yin);
  const n=Math.ceil(rate*.99),L=new Float32Array(n),R=new Float32Array(n);
  const tau=Math.PI*2;
@@ -1522,7 +1557,7 @@ function zImpactSound(a){
  if(!ac||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
  const buffer=a.sounds[Number(a.closed)];
  const src=ac.createBufferSource(),level=ac.createGain();
- level.gain.value=motion()?(a.closed?1.12:a.yin?.84:1.04):.5;
+ level.gain.value=motion()?(a.yin?1:a.closed?1.12:1.04):.5;
  src.buffer=buffer;src.connect(level);level.connect(ac.destination);
  src.onended=()=>{src.disconnect();level.disconnect()};
  a.nodes.push(src);src.start();
