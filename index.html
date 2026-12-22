@@ -1365,9 +1365,9 @@ function zAfter(a){
   zState('ring',motion()?1:.35);
   const strength=motion()?1:.5;
   const fx=zField.animate([
-   {offset:0,backgroundColor:'rgba(255,253,233,'+(.68*strength)+')',backdropFilter:'blur(11px) saturate(0)'},
-   {offset:1.55/sec,backgroundColor:'rgba(255,253,233,'+(.42*strength)+')',backdropFilter:'blur(7px) saturate(.18)'},
-   {offset:4/sec,backgroundColor:'rgba(255,253,233,'+(.19*strength)+')',backdropFilter:'blur(3px) saturate(.5)'},
+   {offset:0,backgroundColor:'rgba(255,253,233,'+(.18*strength)+')',backdropFilter:'blur(5px) saturate(0)'},
+   {offset:1.55/sec,backgroundColor:'rgba(255,253,233,'+(.16*strength)+')',backdropFilter:'blur(4px) saturate(.18)'},
+   {offset:4/sec,backgroundColor:'rgba(255,253,233,'+(.13*strength)+')',backdropFilter:'blur(3px) saturate(.5)'},
    {offset:.82,backgroundColor:'rgba(255,253,233,'+(.07*strength)+')',backdropFilter:'blur(1.3px) saturate(.8)'},
    {offset:1,backgroundColor:'rgba(255,253,233,0)',backdropFilter:'blur(0px) saturate(1)'}
   ],{duration:sec*1000,fill:'forwards'});
@@ -1395,7 +1395,11 @@ function zImpactPCM(rate,yin,closed){
   const rush=((air-low)*(yin?1.35:1.5)+rumble*3.1+.08*Math.sin(whistle))*(.23+sweep)*Math.exp(-t*1.2);
   const tail=low*(yin?1.1:.7)*Math.exp(-t*3.8);
   const metal=closed?.24*Math.sin(tau*312*t)*Math.exp(-t*13):0;
-  const hit=thump+crack*(closed?.52:1)+tail+metal;
+  // Short high-pressure report with two early wall reflections.
+  const bang=yin?0:(1.75*Math.sin(tau*(83*t+2.9*(1-Math.exp(-t*82))))*Math.exp(-t*14)
+   +noise*(1.15*Math.exp(-t*36)+.74*Math.exp(-Math.abs(t-.044)*103)+.46*Math.exp(-Math.abs(t-.088)*76))
+   +low*2.7*Math.exp(-t*9));
+  const hit=thump+crack*(closed?.52:1)+tail+metal+bang*(closed?.46:1);
   const pan=(yin?-1:1)*.92*Math.tanh((t-.18)*10);
   const gain=(closed?.63:.8)*Math.min(1,t/.001,(.99-t)/.16);
   L[i]=gain*Math.tanh(hit+Math.sqrt(1-pan)*rush);
@@ -1405,28 +1409,31 @@ function zImpactPCM(rate,yin,closed){
 }
 function zImpactSound(a){
  if(!ac||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
- const [left,right]=a.sounds[Number(a.closed)];
- const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
- buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);
+ const buffer=a.sounds[Number(a.closed)];
  const src=ac.createBufferSource(),level=ac.createGain();
- level.gain.value=motion()?.84:.5;
+ level.gain.value=motion()?(a.yin?.84:1.04):.5;
  src.buffer=buffer;src.connect(level);level.connect(ac.destination);
  src.onended=()=>{src.disconnect();level.disconnect()};
  a.nodes.push(src);src.start();
 }
 function zShake(a){
  if(!motion())return;
- // A sharp kick followed by progressively smaller rebounds along the pass.
- const strength=(a.closed?.73:1)*Math.min(innerWidth,innerHeight,1100);
- const frames=[];
- for(let i=0;i<=30;i++){
-  const t=i/30,k=(1-t)**2*(i?1:0),dir=a.yin?-1:1;
-  const x=dir*strength*k*(.013*Math.sin(i*2.35)+.004*Math.sin(i*4.65));
-  const y=strength*k*(.009*Math.sin(i*1.64)+.005*Math.sin(i*3.94));
-  const roll=dir*k*.54*Math.cos(i*2.15);
-  frames.push({offset:t,transform:'translate3d('+x+'px,'+y+'px,0) rotate('+roll+'deg) scale('+(1+.056*k)+')'});
- }
- a.shake=document.body.animate(frames,{duration:970,easing:'linear'});
+ // Initial shove, counter-kick and rail vibration. Leave room for overscan.
+ const d=a.yin?-1:1, k=a.closed?.78:1;
+ const kicks=[
+  [0,0,0,0],[24,3.8,-2.1,1.3],[59,-3.3,2.4,-1.7],[95,2.1,-1.1,.8],
+  [137,-4.2,-2.7,-1.65],[189,4.7,2.6,1.85],[232,-3.6,.9,-1.4],
+  [279,3.4,-2.6,1.1],[317,-2.8,1.9,-1.35],[362,1.6,-1.8,.73],
+  [416,-2.1,-.8,-.84],[467,2.4,1.65,1.02],[512,-1.4,.74,-.45],
+  [553,1.12,-1.25,.36],[604,-1.36,.32,-.53],[649,.81,.94,.33],
+  [707,-.75,-.53,-.34],[768,.52,.45,.2],[820,-.42,.19,-.16],
+  [872,.26,-.27,.1],[934,-.14,.11,-.06],[1000,0,0,0]
+ ];
+ const frames=kicks.map(([ms,x,y,r])=>{
+  const zoom=1+k*.153*Math.min(1,ms/24,(1000-ms)/650);
+  return {offset:ms/1000,transform:'translate3d('+x*d*k+'vmin,'+y*k+'vmin,0) rotate('+r*d*k+'deg) scale('+zoom+')'};
+ });
+ a.shake=document.body.animate(frames,{duration:1000,easing:'linear'});
 }
 function zStrike(a){
  if(a!==zRun)return;
@@ -1435,12 +1442,12 @@ function zStrike(a){
  const full=motion();
  zState(a.yin?'dark':'light',1);
  const power=(full?1:.17)*(a.closed?.39:1);
- const profile=a.yin?[[0,.44],[.12,.98],[.31,1],[.6,.67],[1,a.closed?0:1]]:
-  [[0,1],[.16,1],[.36,.96],[.67,.82],[1,a.closed?0:.68]];
+ const profile=a.yin?[[0,.99],[.05,.96],[.134,.45],[.24,.23],[.48,.13],[.79,.05],[1,a.closed?0:1]]:
+  [[0,1],[.058,1],[.11,.75],[.18,.38],[.32,.29],[.65,.23],[1,a.closed?0:.18]];
  a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:v*power})),{duration:1000,fill:'forwards'});
  zShake(a);
  try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
- if(!a.closed&&!a.yin)a.nodes.push(zTone(2580,2370,1,.028,'sine',.085));
+ if(!a.closed&&!a.yin)a.nodes.push(zTone(2580,2370,1,.032,'sine',.008));
 }
 document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
@@ -1461,7 +1468,11 @@ document.addEventListener('sif-z336',e=>{
   if(motion())a.flicker=setTimeout(dip,240);
  }
  a.timer=setTimeout(()=>zStrike(a),sec*1000);
- if(ac)a.sounds=[false,true].map(closed=>zImpactPCM(ac.sampleRate,yin,closed));
+ if(ac)a.sounds=[false,true].map(closed=>{
+  const [left,right]=zImpactPCM(ac.sampleRate,yin,closed);
+  const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
+  buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);return buffer;
+ });
 });
 function zCamera(i,x,y,w,h,now){
  const lost=zOffline[channel(i)]>now;
