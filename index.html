@@ -1406,6 +1406,7 @@ function zReset(){
  delete root.dataset.z336;zRun=null;
  document.getElementById('loginStatus').textContent='';
  if(zResult.open)zResult.close();
+ delete zResult.dataset.blackout;
 }
 zResult.oncancel=e=>e.preventDefault();
 zResult.querySelector('button').onclick=()=>{zReset();document.getElementById('sifKeyInput').focus({preventScroll:true})};
@@ -1441,7 +1442,32 @@ function zFlash(full){
  zRing={fx,sec,nodes:[],timer:setTimeout(zClearRing,sec*1000)};
 }
 // Bake the stereo transient during the warning, without starting playback.
+function zFlybyPCM(rate,yin){
+ // Continuous wind and falling pitch across the doorway, no impact transients.
+ const n=Math.ceil(rate*.99),L=new Float32Array(n),R=new Float32Array(n),step=2*Math.PI/rate;
+ let seed=yin?3361:3362,phase=0,air=0,bass=0,low=0;
+ for(let i=0;i<n;i++){
+  const t=i/rate,x=(t-.32)/.14,pass=Math.tanh(x);
+  const near=1/Math.sqrt(1+x*x);
+  const env=near*Math.sin(Math.PI/2*Math.min(1,t/.21,(.99-t)/.41))**2;
+  const pan=(yin?-1:1)*.92*pass;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=seed/2147483648-1;
+  air+=(noise-air)*(1-Math.exp(-step*(yin?400+650*near:950+3150*near)));
+  low+=(noise-low)*(1-Math.exp(-step*300));
+  bass+=(low-bass)*(1-Math.exp(-step*110));
+  phase+=step*(yin?77-23*pass:235-95*pass);
+  const hum=Math.sin(phase)+.47*Math.sin(phase*2.013)+.19*Math.sin(phase*3.06);
+  const flow=yin?.58*hum+3.6*bass+1.15*(air-low):
+   2.4*(air-low)+1.55*low+.13*hum;
+  const sample=.78*env*Math.tanh(flow);
+  L[i]=sample*Math.sqrt((1-pan)*.5);
+  R[i]=sample*Math.sqrt((1+pan)*.5);
+ }
+ return [L,R];
+}
 function zImpactPCM(rate,yin,closed){
+ if(closed)return zFlybyPCM(rate,yin);
  const n=Math.ceil(rate*.99),L=new Float32Array(n),R=new Float32Array(n);
  const tau=Math.PI*2;
  let low=0,air=0,rumble=0,previous=0,body=0,whistle=0,seed=yin?3361:3362;
@@ -1460,14 +1486,13 @@ function zImpactPCM(rate,yin,closed){
   const thump=(.65*Math.sin(body)+.21*Math.sin(body*1.98))*Math.exp(-t*(yin?3.9:8.6));
   const rush=((air-low)*(yin?1.35:1.5)+rumble*3.1+.08*Math.sin(whistle))*(.23+sweep)*Math.exp(-t*1.2);
   const tail=low*(yin?1.1:.7)*Math.exp(-t*3.8);
-  const metal=closed?.24*Math.sin(tau*312*t)*Math.exp(-t*13):0;
   // Short high-pressure report with two early wall reflections.
   const bang=yin?0:(1.75*Math.sin(tau*(83*t+2.9*(1-Math.exp(-t*82))))*Math.exp(-t*14)
    +noise*(1.15*Math.exp(-t*36)+.74*Math.exp(-Math.abs(t-.044)*103)+.46*Math.exp(-Math.abs(t-.088)*76))
    +low*2.7*Math.exp(-t*9));
-  const hit=thump+crack*(closed?.52:1)+tail+metal+bang*(closed?.46:1);
+  const hit=thump+crack+tail+bang;
   const pan=(yin?-1:1)*.92*Math.tanh((t-.18)*10);
-  const gain=(closed?.63:.8)*Math.min(1,t/.001,(.99-t)/.16);
+  const gain=.8*Math.min(1,t/.001,(.99-t)/.16);
   L[i]=gain*Math.tanh(hit+Math.sqrt(1-pan)*rush);
   R[i]=gain*Math.tanh(hit+Math.sqrt(1+pan)*rush);
  }
@@ -1477,7 +1502,7 @@ function zImpactSound(a){
  if(!ac||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
  const buffer=a.sounds[Number(a.closed)];
  const src=ac.createBufferSource(),level=ac.createGain();
- level.gain.value=motion()?(a.yin?.84:1.04):.5;
+ level.gain.value=motion()?(a.closed?1.12:a.yin?.84:1.04):.5;
  src.buffer=buffer;src.connect(level);level.connect(ac.destination);
  src.onended=()=>{src.disconnect();level.disconnect()};
  a.nodes.push(src);src.start();
@@ -1504,6 +1529,18 @@ function zShake(a){
 function zStrike(a){
  if(a!==zRun)return;
  a.hit=true;clearTimeout(a.flicker);zDoor.disabled=true;
+ if(a.yin&&!a.closed){
+  // Cut to the opaque modal immediately. Only the retry controls wait.
+  zResult.dataset.blackout='1';
+  zAfter(a);
+  a.timer=setTimeout(()=>{
+   if(zRun!==a)return;
+   delete zResult.dataset.blackout;
+   zResult.querySelector('button').focus?.({preventScroll:true});
+  },1000);
+  try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
+  return;
+ }
  a.timer=setTimeout(()=>zAfter(a),1000);
  const full=motion();
  root.dataset.z336='strike';
@@ -2134,7 +2171,9 @@ html[data-z336=yang] #sifWarmFront{filter:brightness(2)}
 #z336Field[data-state=dark]{background:#000}
 #z336Field[data-state=ring]{background:transparent}
 #z336Result{background:#040709;color:#aac1be;border:0;text-align:center;padding:2em;font:16px monospace}
-#z336Result::backdrop{background:#000f}
+#z336Result::backdrop{background:#000}
+#z336Result[data-blackout],#z336Result[data-blackout]::backdrop{background:#000;box-shadow:none;outline:none;cursor:none!important}
+#z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
 </style></body></html>
