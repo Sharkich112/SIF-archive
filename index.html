@@ -1377,7 +1377,11 @@ function zTone(start,end,seconds,volume,type='sine',rise=.1){
  const t=ac.currentTime,o=ac.createOscillator(),gain=ac.createGain();
  o.type=type;o.frequency.setValueAtTime(start,t);o.frequency.exponentialRampToValueAtTime(end,t+seconds);
  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(volume,t+rise);
- gain.gain.exponentialRampToValueAtTime(.0001,t+seconds);
+ if(seconds>=30){
+  gain.gain.linearRampToValueAtTime(volume*.65,t+1);
+  gain.gain.linearRampToValueAtTime(volume*.24,t+seconds*.6);
+  gain.gain.linearRampToValueAtTime(0,t+seconds);
+ }else gain.gain.exponentialRampToValueAtTime(.0001,t+seconds);
  o.connect(gain);gain.connect(ac.destination);o.start();o.stop(t+seconds);
  return o;
 }
@@ -1398,7 +1402,7 @@ zDoor.onclick=()=>{
 function zReset(){
  const a=zRun;if(!a)return;
  clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);a.shake?.cancel();a.flare?.cancel();
- zDoor.hidden=true;zLamp(a.oldLamp);zState('');
+ zDoor.hidden=true;zLamp(a.oldLamp);if(!zRing)zState('');
  delete root.dataset.z336;zRun=null;
  document.getElementById('loginStatus').textContent='';
  if(zResult.open)zResult.close();
@@ -1419,19 +1423,22 @@ function zAfter(a){
   return;
  }
  zReset();
- if(!a.closed){
-  const sec=30+10*Math.random();
-  zState('ring',motion()?1:.35);
-  const strength=motion()?1:.5;
-  const fx=zField.animate([
-   {offset:0,backgroundColor:'rgba(255,253,233,'+(.18*strength)+')',backdropFilter:'blur(5px) saturate(0)'},
-   {offset:1.55/sec,backgroundColor:'rgba(255,253,233,'+(.16*strength)+')',backdropFilter:'blur(4px) saturate(.18)'},
-   {offset:4/sec,backgroundColor:'rgba(255,253,233,'+(.13*strength)+')',backdropFilter:'blur(3px) saturate(.5)'},
-   {offset:.82,backgroundColor:'rgba(255,253,233,'+(.07*strength)+')',backdropFilter:'blur(1.3px) saturate(.8)'},
-   {offset:1,backgroundColor:'rgba(255,253,233,0)',backdropFilter:'blur(0px) saturate(1)'}
-  ],{duration:sec*1000,fill:'forwards'});
-  zRing={fx,nodes:[zTone(2370,2260,sec,.022,'sine',.04)],timer:setTimeout(zClearRing,sec*1000)};
- }
+}
+// One envelope from the first white frame through full recovery.
+// The end of the flyby only releases the door and camera shake.
+function zFlash(full){
+ const sec=30+10*Math.random();
+ zState('ring',full?1:.17);
+ const frames=[
+  [0,1,6,0],[.058,1,6,0],[.11,.75,6,0],[.18,.4,5.8,0],
+  [.32,.29,5.6,0],[.65,.23,5.3,0],[1,.18,5,0],
+  [2.55,.16,4,.18],[5,.13,3,.5],[sec*.82,.07,1.3,.8],[sec,0,0,1]
+ ].map(([t,alpha,blur,sat])=>({
+  offset:t/sec,backgroundColor:'rgba(255,253,233,'+alpha+')',
+  backdropFilter:'blur('+blur+'px) saturate('+sat+')'
+ }));
+ const fx=zField.animate(frames,{duration:sec*1000,fill:'both'});
+ zRing={fx,sec,nodes:[],timer:setTimeout(zClearRing,sec*1000)};
 }
 // Bake the stereo transient during the warning, without starting playback.
 function zImpactPCM(rate,yin,closed){
@@ -1499,14 +1506,20 @@ function zStrike(a){
  a.hit=true;clearTimeout(a.flicker);zDoor.disabled=true;
  a.timer=setTimeout(()=>zAfter(a),1000);
  const full=motion();
- zState(a.yin?'dark':'light',1);
- const power=(full?1:.17)*(a.closed?.39:1);
- const profile=a.yin?[[0,.99],[.05,.96],[.134,.45],[.24,.23],[.48,.13],[.79,.05],[1,a.closed?0:1]]:
-  [[0,1],[.058,1],[.11,.75],[.18,.38],[.32,.29],[.65,.23],[1,a.closed?0:.18]];
- a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:v*power})),{duration:1000,fill:'forwards'});
+ root.dataset.z336='strike';
+ zLamp(a.yin?false:a.oldLamp);
+ if(!a.yin&&!a.closed)zFlash(full);
+ else{
+  zState(a.yin?'dark':'light');
+  const power=(full?1:.17)*(a.closed?.39:1);
+  const profile=a.yin?[[0,.99],[.05,.96],[.134,.55],[.24,.42],[.44,.48],[.72,.87],[.9,1],[1,1]]:
+   [[0,1],[.058,1],[.11,.75],[.18,.38],[.32,.29],[.65,.15],[1,0]];
+  a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:a.yin&&offset>=.44?
+   v*(power+(1-power)*(offset-.44)/.56):v*power})),{duration:1000,fill:'both'});
+ }
  zShake(a);
  try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
- if(!a.closed&&!a.yin)a.nodes.push(zTone(2580,2370,1,.032,'sine',.008));
+ if(!a.closed&&!a.yin)zRing.nodes.push(zTone(2450,2260,zRing.sec,.032,'sine',.008));
 }
 document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
