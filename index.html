@@ -46,7 +46,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox{filter:brightness(1.13) sepia(.38);bo
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
-<link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/left11.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
+<link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/left12.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
 #left07{position:fixed;inset:0;z-index:2147482030;overflow:hidden;background:#030709;isolation:isolate;touch-action:manipulation}
 #left07[hidden],.edge07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;isolation:isolate}
@@ -57,7 +57,9 @@ html[data-shaking] #left07{overflow:visible}
 #left07 .track07{position:absolute;inset:0;transform:scale(var(--overscan07));will-change:transform}
 html.yaw07 #left07 .track07{transform:none!important}
 #left07 .room07{position:absolute;inset:0;transform-origin:42.5% 42%;transition:transform .65s cubic-bezier(.27,.01,.18,1)}
-#left07 .stone07{position:absolute;inset:0;background:#05090c url('images/left11.webp') center/100% 100% no-repeat;filter:brightness(.46);transition:filter .25s}
+#left07 .stone07{position:absolute;inset:0;background:#05090c url('images/left12.webp') center/100% 100% no-repeat;filter:brightness(.46);transition:filter .25s}
+#left07 .stone07:after{content:'';position:absolute;inset:0;background:url('images/bounce12.webp') center/100% 100% no-repeat;mix-blend-mode:plus-lighter;opacity:var(--bounce07,0);pointer-events:none}
+html[data-tripped] #left07 .stone07:after{opacity:0}
 #left07 .stone07:before{content:'';position:absolute;inset:-9vmax;background:inherit;filter:blur(8px);z-index:-1;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,9vmax 9vmax,9vmax calc(100% - 9vmax),calc(100% - 9vmax) calc(100% - 9vmax),calc(100% - 9vmax) 9vmax,9vmax 9vmax)}
 #left07 .cab07{position:absolute;left:42.5%;top:42%;width:calc(min(36vh,39vw) / var(--overscan07));aspect-ratio:1;transform:translate(-50%,-50%);perspective:calc(115vh / var(--overscan07));container-type:inline-size;filter:brightness(.57);transition:filter .22s}
 #left07 .cab07:before{content:'';position:absolute;inset:0;border-radius:2%;box-shadow:0 1.4cqw 0 #070909,0 4cqw 5cqw #000e,1cqw 10cqw 15cqw #000b}
@@ -2321,8 +2323,11 @@ document.addEventListener('keydown',e=>{
  window.addEventListener('pointercancel',release07,true);
  document.addEventListener('pointerleave',rest07);
  window.addEventListener('blur',rest07);
+ let bounce07=-1;
  function heat07(now=performance.now()){
   if(left07.hidden)return;
+  const spill=clamp((zRun?.light??Number(deskLampOn))*.5,0,1);
+  if(spill!==bounce07){left07.style.setProperty('--bounce07',String(spill));bounce07=spill}
   const dt=wallTime07?clamp(now-wallTime07,0,100):16.67;wallTime07=now;
   if(facing07&&!busy07){
    const mx=Math.min(innerWidth*.108,150),my=Math.min(innerHeight*.046,42);
@@ -2353,8 +2358,8 @@ document.addEventListener('keydown',e=>{
  // поверхности используют один и тот же индекс кадра.
  const fly07=makeCanvas(1,1);fly07.id='fly07';fly07.hidden=true;fly07.setAttribute('aria-hidden','true');document.body.append(fly07);
  const routes07=[
-  ['images/arc0-00.webp','images/arc0-01.webp','images/turn11-0-10.webp','images/turn11-0-20.webp'],
-  ['images/turn11-1-00.webp','images/turn11-1-01.webp','images/turn11-1-10.webp','images/turn11-1-20.webp']
+  ['images/arc0-00.webp','images/arc0-01.webp','images/turn12-0-10.webp','images/turn12-0-20.webp'],
+  ['images/turn12-1-00.webp','images/turn12-1-01.webp','images/turn12-1-10.webp','images/turn12-1-20.webp']
  ].map(files=>files.map(src=>{const im=new Image();im.decoding='async';im.src=src;return im}));
  const prepare07=frames=>Promise.all(frames.map(im=>im.decode())).then(()=>true,()=>false);
  const room07=left07.querySelector('.room07');
