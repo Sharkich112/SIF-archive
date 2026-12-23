@@ -104,7 +104,11 @@ html[data-tripped] #sifWallView .rear-scene .lamp-switch::before{display:none!im
 #left07 .stone07:before,#left07 .stone07:after{content:'';position:absolute;inset:0;pointer-events:none;background:url('images/left14.webp') center/100% 100% no-repeat}
 #left07 .stone07:before{opacity:calc(var(--cool18,0)*.13);mask-image:linear-gradient(90deg,transparent 8%,black 63%)}
 /* Свет от терминала скользит справа вдоль стены и затухает к щитку. */
-#left07 .cast19{pointer-events:none;position:absolute;inset:0;opacity:var(--cool18,0);background:radial-gradient(ellipse 66% 64% at 103% 54%,#174466d6,transparent 89%),url('images/left14.webp') center/100% 100% no-repeat;background-blend-mode:screen;mask-image:radial-gradient(ellipse 78% 69% at 103% 54%,#000 0%,#000e 24%,#0008 46%,#0003 67%,transparent 90%),linear-gradient(90deg,black 94%,transparent 100%);mask-composite:intersect}
+/* Свет выходит за плоскость стены. Фактура гаснет раньше, чем рассеянный свет. */
+#left07 .cast19{pointer-events:none;position:absolute;inset:0;opacity:calc(var(--cool18,0)*var(--feather22,1))}
+#left07 .cast19:before,#left07 .cast19:after{content:'';position:absolute;inset:0}
+#left07 .cast19:before{background:url('images/left14.webp') center/100% 100% no-repeat;mask-image:radial-gradient(ellipse 78% 69% at 103% 54%,#000 0%,#000e 24%,#0008 46%,#0003 67%,transparent 90%),linear-gradient(90deg,black 73%,#000e 79%,#0008 87%,#0002 95%,transparent);mask-composite:intersect}
+#left07 .cast19:after{right:-32%;background:radial-gradient(ellipse 40% 54% at 68% 54%,#19476699,#133c5866 25%,#0b243832 52%,transparent 86%);mask-image:linear-gradient(90deg,transparent 28%,#000 65%,#000b 75%,#0003 86%,transparent 96%)}
 #left07 .outer07:before{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--cool18,0);background:linear-gradient(90deg,#000a,transparent 73%,#377da54a 98%,#9ad6ff91);box-shadow:inset -.36cqw 0 .23cqw #91c6ee8c}
 #left07 .cab07:after{content:'';position:absolute;pointer-events:none;inset:0;opacity:var(--cool18,0);border-radius:2%;box-shadow:-6cqw 1cqw 5cqw -2.5cqw #000d,inset -.38cqw 0 .28cqw #669ec74a}
 #left07 .stone07:after{opacity:var(--warm18,0);background-image:url('images/bounce14.webp'),url('images/left14.webp');background-blend-mode:screen;mix-blend-mode:plus-lighter;mask-image:linear-gradient(90deg,black 10%,#000c 34%,#0004 61%,transparent 86%);filter:sepia(.26)}
@@ -2565,6 +2569,10 @@ document.addEventListener('keydown',e=>{
    const f=rw/lens,cam=shift(dx,dy)+'scaleY('+(rh*16/(9*rw))+') perspective('+f+'px) translateZ('+f+'px) ';
    left07.style.visibility=yaw>=24?'visible':'hidden';
    const settle=clamp((i-19)/5,0,1);
+   if(!back){
+    const blend=clamp((yaw-24)/62,0,1);
+    left07.style.setProperty('--feather22',String(.32+.68*blend*blend*(3-2*blend)));
+   }
    if(settle!==settled07){settled07=settle;left07.style.setProperty('--settle',String(settle))}
    if(yaw>=24)room07.style.transform=cam+'rotateY('+(sign*(yaw-90))+'deg) translateZ('+(-w/lens)+'px) scaleY('+(w*9/(16*h))+')';
    if(!back){
@@ -2616,7 +2624,7 @@ document.addEventListener('keydown',e=>{
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
    fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
-   room07.style.transform='';left07.style.visibility='';left07.style.removeProperty('--settle');
+   room07.style.transform='';left07.style.visibility='';left07.style.removeProperty('--settle');left07.style.removeProperty('--feather22');
    // Не передавать остаточный угол в плавное приближение щитка.
    if(facing07)void room07.offsetWidth;
    root.classList.remove('yaw07');busy07=false;nav07();requestAnimationFrame(refreshEdgeHint)
