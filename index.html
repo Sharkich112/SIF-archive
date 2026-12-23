@@ -46,7 +46,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox{filter:brightness(1.13) sepia(.38);bo
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
-<link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
+<link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
 #left07{position:fixed;inset:0;z-index:2147482030;overflow:hidden;background:#030709;isolation:isolate;touch-action:manipulation}
 #left07[hidden],.edge07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;isolation:isolate}
@@ -61,7 +61,7 @@ html.yaw07 #left07 .track07{transform:none!important}
 #left07 .stone07:after{content:'';position:absolute;inset:0;background:url('images/bounce14.webp') center/100% 100% no-repeat;mix-blend-mode:plus-lighter;opacity:var(--bounce07,0);pointer-events:none}
 html[data-tripped] #left07 .stone07:after{opacity:0}
 #left07 .stone07:before{content:'';position:absolute;inset:-9vmax;background:inherit;filter:blur(8px);z-index:-1;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,9vmax 9vmax,9vmax calc(100% - 9vmax),calc(100% - 9vmax) calc(100% - 9vmax),calc(100% - 9vmax) 9vmax,9vmax 9vmax)}
-#left07 .cab07{position:absolute;left:42.5%;top:42%;width:calc(min(36vh,39vw) / var(--overscan07));aspect-ratio:1;transform:translate(-50%,-50%);perspective:calc(115vh / var(--overscan07));container-type:inline-size;filter:brightness(.57);transition:filter .22s}
+#left07 .cab07{position:absolute;left:42.5%;top:42%;width:var(--case-size);aspect-ratio:1;transform:translate(-50%,-50%);perspective:calc(115vh / var(--overscan07));container-type:inline-size;filter:brightness(.57);transition:filter .22s}
 #left07 .cab07:before{content:'';position:absolute;inset:0;border-radius:2%;box-shadow:0 1.4cqw 0 #070909,0 4cqw 5cqw #000e,1cqw 10cqw 15cqw #000b}
 /* Изолируем механику от общей анимации блика на кнопках терминала. */
 #left07 button,#left07 button::before,#left07 button::after,body .edge07::before{animation:none!important}
@@ -72,11 +72,7 @@ html[data-tripped] #left07 .stone07:after{opacity:0}
 #left07 .bank07 button:after{content:'';display:block;position:absolute;inset:26% 18% 26% 22%;border-radius:.7cqw;box-shadow:inset 0 .7cqw 1cqw #000,0 .22cqw .13cqw #9a8b76,0 -.25cqw .15cqw #090808;background:linear-gradient(#030404,#171715 44%,#46413a 49%,#131311 56%,#070909);transform:none;opacity:1;filter:none}
 #left07 .bank07 i{position:absolute;z-index:1;top:15%;width:26%;height:67%;left:55%;border-radius:11%;background:repeating-linear-gradient(90deg,#1816107a 0 8%,#ad988a55 10%,#120c0888 17%,transparent 23%),linear-gradient(#96836f99,#41382955 30%,#100e0cd9),url('images/bank07.webp') var(--wear) 16%/780% auto;box-shadow:inset 0 .34cqw .18cqw #b6a48b91,inset .45cqw 0 .35cqw #8a807679,inset -.6cqw -.55cqw .5cqw #0d0b09bd,.33cqw .58cqw .12cqw #0b0a09,.48cqw .84cqw .7cqw #000;transition:left .105s cubic-bezier(.15,.83,.3,1);transform:rotate(var(--tilt));pointer-events:none}
 #left07 .bank07 button[aria-checked=false] i{left:23%}
-#left07 .bank07 button b{position:absolute;top:36%;right:5.2%;width:10%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 27%,#f0ffd7,currentColor 42%,#161713 105%);color:#34ff72;box-shadow:0 0 .6cqw currentColor,0 0 2cqw currentColor,0 0 0 .55cqw #111210,0 .2cqw .1cqw .59cqw #8e8477;pointer-events:none}
-#left07 .bank07 button[aria-checked=false] b{color:#ff3018}
 #left07 .bank07 button:focus-visible{outline:1px solid #ffdfa2}
-html[data-tripped] #left07 .cab07:has(.bank07:not([inert])){filter:brightness(.79)}
-html[data-tripped] #left07 .bank07 button b{filter:brightness(1.22)}
 #fly07{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:2147482035}
 #fly07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{z-index:2147482040;overflow:visible}
@@ -104,6 +100,28 @@ html[data-z336=yin] #left07 :is(.stone07,.cab07){transition:none}
 html[data-tripped] #left07 .stone07{filter:brightness(.24);transition:none}
 html[data-tripped] #left07 .cab07{filter:brightness(.47) saturate(.72);transition:none}
 html[data-tripped] #sifWallView .rear-scene:after{content:'';position:absolute;inset:0;background:url('images/office-desk-back-photoframe.webp') center/cover;opacity:.27;pointer-events:none}
+/* Светильник и щиток закреплены на одной плоскости, в том числе во время поворота. */
+#left07 .room07{--case-size:calc(min(36vh,39vw) / var(--overscan07))}
+#left07 .fixture17{position:absolute;width:var(--case-size);aspect-ratio:1;left:42.5%;top:42%;transform:translate(-50%,-50%);pointer-events:none;container-type:inline-size}
+#left07 .fixture17 img{position:absolute;display:block;left:29%;bottom:104%;width:42%;height:auto;max-width:none;filter:brightness(.29) saturate(.62) drop-shadow(0 1.3cqw 1cqw #000e);transition:filter .22s}
+html.sif-powered #left07 .fixture17 img{filter:brightness(.41) saturate(.68) drop-shadow(0 1.2cqw .85cqw #000c)}
+html.sif-desk-lamp-on #left07 .fixture17 img{filter:brightness(.49) sepia(.19) drop-shadow(.75cqw 1.2cqw 1cqw #000d)}
+#left07 .fixture17:before{content:'';position:absolute;left:28.8%;bottom:103%;width:42.4%;height:15.5%;border-radius:8cqw;background:#080a0b;box-shadow:0 .9cqw 1.5cqw #000c}
+#left07 .pool17{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(#ffca610c,#ffc95906),url('images/left14.webp') center/100% 100% no-repeat;filter:sepia(.88) saturate(1.7) brightness(.93);mask-image:radial-gradient(ellipse calc(var(--case-size)*1.12) calc(var(--case-size)*1.24) at 42.5% calc(42% - var(--case-size)*.58),#000 0%,#000b 24%,#0005 55%,transparent 100%);transition:opacity .23s}
+#left07 .fixture17:after{content:'';position:absolute;left:-9%;width:118%;bottom:57%;height:98%;opacity:0;background:radial-gradient(ellipse at 50% 45%,#ffdc764d, #ffca4921 32%,transparent 68%);transition:opacity .23s}
+#left07 .fixture17 img{z-index:1}
+#left07.emergency17 .pool17,#left07.emergency17 .fixture17:after{opacity:1;transition-duration:.08s}
+html #left07.emergency17 .fixture17 img{filter:contrast(1.19) brightness(1.19) sepia(.83) saturate(2.1) drop-shadow(0 .55cqw 1.7cqw #ffce6066);transition-duration:.08s}
+html #left07.emergency17 .cab07{filter:brightness(.86) sepia(.23);transition:none}
+#left07 .bank07:before,#left07 .outer07:after,#left07 .inner07:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:radial-gradient(ellipse 75% 98% at 50% -10%,#ffda805c,#f7bd4d21 45%,transparent 94%),linear-gradient(transparent 25%,#0604014d);box-shadow:inset 0 .45cqw .22cqw #ffdf97a1;transition:opacity .22s}
+#left07.emergency17 .bank07:before,#left07.emergency17 .outer07:after,#left07.emergency17 .inner07:after{opacity:1;transition-duration:.08s}
+#left07.emergency17 .inner07:after{opacity:.52}
+#left07 .bank07 button b{position:absolute;top:36%;right:5.2%;width:10%;aspect-ratio:1;z-index:2;border-radius:50%;pointer-events:none;--socket:0 0 0 .48cqw #0b0b09,0 .21cqw .13cqw .53cqw #887e6b;background:radial-gradient(circle at 37% 33%,#fffef1,#fff5b2 48%,#eac863 77%,#756039);box-shadow:var(--socket),0 0 1.05cqw .46cqw #ffeb8cd9,0 0 3.2cqw .64cqw #ffcd5359;filter:brightness(1.13)}
+#left07 .bank07 button[aria-checked=false] b{background:radial-gradient(circle at 37% 32%,#4a473b 0%,#242218 26%,#11100d 78%);box-shadow:var(--socket);filter:none}
+#left07 .bank07 button[aria-checked=true] b.spark17:after{content:'';position:absolute;left:-295%;top:-295%;width:690%;height:690%;background:radial-gradient(closest-side,#fff 5%,#fff9ce 34%,#ffda76aa 70%,transparent);clip-path:polygon(50% 0,53% 40%,76% 24%,60% 47%,100% 50%,60% 53%,76% 76%,53% 60%,50% 100%,47% 60%,24% 76%,40% 53%,0 50%,40% 47%,24% 24%,47% 40%);animation:spark17 1s ease-out both}
+@keyframes spark17{0%{opacity:0;transform:scale(.22) rotate(-17deg)}9%{opacity:1;transform:scale(1.12) rotate(-7deg)}27%{opacity:.96;transform:scale(.83) rotate(0)}100%{opacity:0;transform:scale(.18) rotate(19deg)}}
+@media(prefers-reduced-motion:reduce){#left07 .bank07 button b.spark17:after{animation-name:fade17!important}}
+@keyframes fade17{0%{opacity:.94}100%{opacity:0}}
 body button.edge07{position:fixed;z-index:2147482050}
 html.yaw07 #left07 .stone07:before{display:none}
 html.yaw07 #left07 .room07{will-change:transform}
@@ -2234,7 +2252,7 @@ document.addEventListener('keydown',e=>{
  const left07=document.createElement('section');
  left07.id='left07';left07.hidden=true;left07.setAttribute('aria-label','Левая стена');
  left07.classList.toggle('lab07',false);
- left07.innerHTML='<div class="track07"><div class="room07"><div class="stone07"></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div></div>';
+ left07.innerHTML='<div class="track07"><div class="room07"><div class="stone07"></div><div class="pool17" aria-hidden="true"></div><div class="fixture17" aria-hidden="true"><img src="images/guard17.webp" alt="" draggable="false"></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div></div>';
  document.body.append(left07);
  const bank07=left07.querySelector('.bank07'),lid07=left07.querySelector('.lid07');
  let facing07=false,busy07=false,from07='front';
@@ -2255,7 +2273,15 @@ document.addEventListener('keydown',e=>{
  }
  lid07.onkeydown=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lid07.click()}};
  lid07.onclick=()=>{if(!busy07){noise07(true);lidState07(bank07.inert)}};
- const set07=(b,on)=>b.setAttribute('aria-checked',String(on));
+ function set07(b,on){
+  const wasOff=b.getAttribute('aria-checked')==='false';
+  b.setAttribute('aria-checked',String(on));
+  b.lastElementChild.classList.toggle('spark17',on&&wasOff);
+  left07.classList.toggle('emergency17',!!bank07.querySelector('[aria-checked="false"]'));
+ }
+ bank07.addEventListener('animationend',e=>{
+  if(e.animationName==='spark17'||e.animationName==='fade17')e.target.classList.remove('spark17')
+ });
  const switches07=Array.from({length:10},(_,i)=>{
   const b=document.createElement('button');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label','Автомат '+(i+1));b.dataset.no=String(i+1).padStart(2,'0');b.innerHTML='<i></i><b></b>';set07(b,true);bank07.append(b);
   b.style.setProperty('--wear',(i*37%100)+'%');
