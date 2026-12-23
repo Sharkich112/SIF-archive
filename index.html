@@ -1865,14 +1865,13 @@ function zStrike(a){
   // На закрытой двери пик сразу при пересечении, без предварительной засветки.
   zState('pass',0);
   const peak=full?1:.065;
-  if(full&&zShafts)a.shafts=zShafts.animate([
-   {offset:0,opacity:1},{offset:.4,opacity:1},
-   {offset:.67,opacity:.61},{offset:1,opacity:0}
-  ],{duration:480});
-  a.flare=zField.animate([
+  const pulse=[
    {offset:0,opacity:peak},{offset:.18,opacity:peak},
    {offset:.38,opacity:peak*.42},{offset:.68,opacity:peak*.09},{offset:1,opacity:0}
-  ],{duration:480,fill:'both'});
+  ];
+  const timing={duration:480};
+  a.flare=zField.animate(pulse,timing);
+  if(full&&zShafts)a.shafts=zShafts.animate(pulse,timing);
  }
  if(!a.closed){
   try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
