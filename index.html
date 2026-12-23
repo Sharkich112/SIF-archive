@@ -16,7 +16,7 @@ html,html *,html *::before,html *::after,dialog::backdrop{cursor:url("data:image
 #sifWallView .pinbox{position:absolute;left:80.3%;top:27.5%;width:6%;height:15.3%;box-sizing:border-box;pointer-events:auto;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1.15fr repeat(4,1fr);padding:.55%;gap:3%;background:linear-gradient(115deg,#353637,#171b1d 60%,#272729);border-radius:5%;box-shadow:inset 1px 1px 2px #96969666,inset -2px -2px 3px black,3px 6px 9px #000b;transition:filter .25s;filter:brightness(.58);touch-action:manipulation}
 #sifWallView[data-main=true] .pinbox{filter:brightness(.93) sepia(.12)}
 #sifWallView:not([data-power="0000"]) .pinbox{filter:brightness(.87) hue-rotate(15deg)}
-html.sif-desk-lamp-on #sifWallView .pinbox{filter:brightness(1.13) sepia(.38);box-shadow:inset -2px 0 4px #ffd19055,-5px 5px 9px #0009}
+html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42){filter:brightness(1.13) sepia(.38);box-shadow:inset -2px 0 4px #ffd19055,-5px 5px 9px #0009}
 #sifWallView[data-transitioning=true] .pinbox{visibility:hidden}
 #sifWallView .pinbox button,#inspect button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;touch-action:manipulation}
 #sifWallView .pinbox button{font:600 clamp(9px,1vw,22px) monospace;background:linear-gradient(#383d40,#222629);color:#e0e0d7;border-radius:14%;box-shadow:0 1px 2px #000,inset 0 1px #ffffff26;min-width:0}
@@ -89,6 +89,15 @@ html.yaw07 #left07 .stone07{opacity:0;transition:none;will-change:opacity}
 html.yaw07 #sifFrontRig{--camX:0px;--camY:0px;pointer-events:none}
 #left07.lab07.unlatched .room07{transform:translate(11.13%,8%) scale(1.94)}
 html[data-z336=yin] #left07 :is(.stone07,.cab07){transition:none}
+/* Текстуры и маски остаются на своих слоях. Индикаторы выше затенения. */
+html[data-z336=yin] #left07 .stone07:after,html[data-z336=yin] #sifWarmFront{will-change:opacity}
+#left07 .stone07.dim42:after{opacity:0}
+#left07 .fixture17.dim42 img{filter:brightness(calc(var(--cool18,0)*.16)) saturate(.68) drop-shadow(0 1.15cqw 1cqw #000d)}
+#left07 .cab07.dim42:before{opacity:calc(var(--cool18,0)*.345)}
+#left07 .cab07.dim42 .lid07 span{filter:brightness(calc(var(--cool18,0)*.345))}
+html[data-z336=yin] #left07 .bank07 button{isolation:auto;filter:none;transition:none}
+html[data-z336=yin] #left07 .bank07:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:#000;z-index:1;opacity:0;will-change:opacity}
+html[data-z336=yin] #left07 .dim42 .bank07:after{opacity:var(--shade42,0)}
 html[data-tripped] #sifWallView .rear-scene .z336Pad{visibility:hidden}
 #sifWallView button.padHit32{all:unset;position:absolute;left:32%;top:67%;width:19%;height:13%;cursor:zoom-in;pointer-events:auto;transform:rotate(-3.5deg)}
 #sifWallView button.padHit32::before,#sifWallView button.padHit32::after{display:none!important}
@@ -1509,6 +1518,7 @@ function restore07(){
 };
 const zOffline=[0,0,0,0,0];
 function zLamp(on){
+ if(zRun?.yin){frontWarm.style.removeProperty('opacity');pad.classList.remove('dip42')}
  deskLampOn=on;root.classList.toggle('sif-desk-lamp-on',on);
  lampSwitch.setAttribute('aria-pressed',String(on));last=0;rearDirty=true;
 }
@@ -1576,7 +1586,7 @@ function zReset(){
   frontWarm.style.removeProperty('opacity');frontWarm.style.removeProperty('filter');
  }
  zDoor.hidden=true;zLamp(a.oldLamp);if(!zRing)zState('');
- delete root.dataset.z336;zRun=null;
+ delete root.dataset.z336;zRun=null;padCache42=null;
  document.getElementById('loginStatus').textContent='';
  if(zResult.open)zResult.close();
  delete zResult.dataset.blackout;
@@ -1834,7 +1844,7 @@ function zApproach(a){
 }
 function zStrike(a){
  if(a!==zRun)return;
- a.hit=true;clearTimeout(a.flicker);zDoor.disabled=true;
+ a.hit=true;padCache42=null;clearTimeout(a.flicker);zDoor.disabled=true;
  if(!a.yin&&a.passGain&&!a.closed){
   a.passGain.setValueAtTime(a.passGain.value,ac.currentTime);
   a.passGain.linearRampToValueAtTime(0,ac.currentTime+.002);
@@ -1911,7 +1921,12 @@ document.addEventListener('sif-z336',e=>{
   a.nodes.push(zTone(43,70,sec-.7,.12,'triangle',sec-1),zTone(84,101,sec-.7,.046,'sine',sec-1));
   function dip(){
    if(zRun!==a||a.hit)return;
-   zLamp(!deskLampOn);
+   // Во время треска меняем только свет, без смены класса всего документа.
+   deskLampOn=!deskLampOn;
+   frontWarm.style.opacity=deskLampOn?'1':'0';
+   pad.classList.toggle('dip42',!deskLampOn);
+   lampSwitch.setAttribute('aria-pressed',String(deskLampOn));
+   rearDirty=true;
    if(deskLampOn){
     zImpactSound(a,a.crackle,.65+Math.random()*.35);
    }
@@ -2136,15 +2151,23 @@ function padDraw32(){
  padSurfaceUpdate33();
  if(padOn32){c.fillStyle='#00000015';for(let y=53;y<429;y+=4)c.fillRect(92,y,656,1)}
 }
+let padCache42=null;
 function padSprite32(levels){
  const dark=root.hasAttribute('data-tripped');
  const warm=dark?0:(zRun?.light??Number(deskLampOn));
  let blue=dark?0:levels[0]*.39,ir=0;
  if(!dark)for(let i=0;i<4;i++){const a=levels[i+1]*.157;if(usesIR(i))ir+=a;else blue+=a}
- const key=[padOn32,padClock32,...[warm,blue,ir].map(v=>Math.round(v*32))].join('/');
+ const key=[padOn32,padClock32,padReading41,...[warm,blue,ir].map(v=>Math.round(v*32))].join('/');
  if(key===padKey32)return padTile32;
  padKey32=key;
- const c=padTile32.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,1600,710);
+ const c=padTile32.getContext('2d',{willReadFrequently:true});
+ const cache=zRun?.yin&&!zRun.hit;
+ if(!cache)padCache42=null;
+ const slot=warm?1:0;
+ c.clearRect(0,0,1600,710);
+ if(cache&&padCache42?.[slot]?.key===key){
+  c.drawImage(padCache42[slot].tile,0,0);return padTile32
+ }
  c.save();c.scale(5,5);
  c.translate(157,72);c.rotate(-.061);
  const shape=()=>{c.beginPath();c.moveTo(-66,-20);c.lineTo(65,-20);c.lineTo(75,16);c.quadraticCurveTo(77,22,70,22);c.lineTo(-72,22);c.quadraticCurveTo(-78,22,-76,16);c.closePath()};
@@ -2178,6 +2201,12 @@ function padSprite32(levels){
   }
   glow.restore();
   c.save();c.globalCompositeOperation='destination-over';c.drawImage(padHalo32,0,0,1600,710);c.restore();
+ }
+ if(cache){
+  padCache42??=[];
+  const tile=padCache42[slot]?.tile??makeCanvas(1600,710),out=tile.getContext('2d');
+  out.clearRect(0,0,1600,710);out.drawImage(padTile32,0,0);
+  padCache42[slot]={tile,key};
  }
  return padTile32;
 }
@@ -2740,19 +2769,29 @@ document.addEventListener('keydown',e=>{
  document.addEventListener('pointerleave',rest07);
  window.addEventListener('blur',rest07);
  let bounce07=-1,cold18=-1;
+ const case42=left07.querySelector('.cab07'),fixture42=left07.querySelector('.fixture17');
  function heat07(now=performance.now()){
   if(left07.hidden)return;
   const dark=root.hasAttribute('data-tripped');
   const spill=dark?0:clamp(zRun?.light??Number(deskLampOn),0,2);
   const levels=rearLightTargets();
   const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
-  if(spill!==bounce07||cool!==cold18){
-   bounce07=spill;cold18=cool;
+  const blink=!!(zRun?.yin&&!zRun.hit&&!dark);
+  const base=blink?1:spill;
+  const dim=blink&&!spill;
+  if(dim!==case42.classList.contains('dim42')){
+   case42.classList.toggle('dim42',dim);
+   fixture42.classList.toggle('dim42',dim);
+   stone07.classList.toggle('dim42',dim);
+  }
+  if(base!==bounce07||cool!==cold18){
+   bounce07=base;cold18=cool;
    const style=left07.style;
    style.setProperty('--cool18',String(cool));
-   style.setProperty('--warm18',String(Math.min(1,spill*.54)));
-   style.setProperty('--steel18',String(Math.min(1,cool*.345+spill*.48)));
-   style.setProperty('--glass18',String(Math.min(.64,cool*.16+spill*.28)));
+   style.setProperty('--shade42',String(.48/(cool*.345+.48)));
+   style.setProperty('--warm18',String(Math.min(1,base*.54)));
+   style.setProperty('--steel18',String(Math.min(1,cool*.345+base*.48)));
+   style.setProperty('--glass18',String(Math.min(.64,cool*.16+base*.28)));
   }
   const dt=wallTime07?clamp(now-wallTime07,0,100):16.67;wallTime07=now;
   if(facing07&&!busy07){
@@ -3151,7 +3190,7 @@ html.sif-desk-lamp-on #inspect .card>div:after{background:linear-gradient(240deg
 #sifWallView .pinbox:before{content:'';position:absolute;inset:0;background:url(images/reader.webp) center/100% 100%;z-index:-1;filter:brightness(.65);transition:filter .25s}
 #sifWallView[data-main=true] .pinbox:before{filter:brightness(.8)}
 #sifWallView:not([data-power="0000"]) .pinbox:before{filter:brightness(.72) drop-shadow(-1px 0 1px #8ac6ef29)}
-html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.23)}
+html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42):before{filter:brightness(.85) sepia(.23)}
 #sifWallView .pinbox.large:before{filter:brightness(1)}
 #sifWallView .pinbox.pinbox button{background:none;color:transparent;box-shadow:none}
 #sifWallView .pinbox.pinbox button:hover{background:#bee6ff12}
