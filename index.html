@@ -93,7 +93,10 @@ html[data-tripped] #sifWallView .rear-scene .z336Pad{visibility:hidden}
 #sifWallView button.padHit32{all:unset;position:absolute;left:32%;top:67%;width:19%;height:13%;cursor:zoom-in;pointer-events:auto;transform:rotate(-3.5deg)}
 #sifWallView button.padHit32::before,#sifWallView button.padHit32::after{display:none!important}
 #inspect .padWrap32,#inspect.tablet32 .card{display:none}
-#inspect.tablet32 .padWrap32{display:block;position:relative;width:min(87vw,112vh,940px);filter:drop-shadow(0 16px 21px #000b)}
+#inspect.tablet32 .padWrap32{display:block;position:relative;width:min(87vw,112vh,940px);box-shadow:0 16px 42px #000b;border-radius:4%;transform-origin:50% 50%}
+#sifWallView .rear-objects canvas.padTable33{inset:auto;left:calc(100% * 191 / 836);top:calc(100% * 272 / 470.5);width:calc(100% * 320 / 836);height:calc(100% * 142 / 470.5);object-fit:fill;pointer-events:none;image-rendering:auto;will-change:transform}
+#inspect.tablet32 .lift{animation:none;perspective:none}
+#inspect.tablet32[open] .lift{animation:none}
 #inspect .padWrap32 canvas{display:block;width:100%;height:auto}
 #inspect button.padSwitch32{all:unset;position:absolute;left:91%;top:58%;width:8%;height:19%;cursor:pointer;border-radius:20%}
 #inspect button.padSwitch32:focus-visible,#sifWallView button.padHit32:focus-visible{outline:2px solid #8ccdc6}
@@ -1999,7 +2002,21 @@ for(const k of '123456789⌫0✓'){const key=document.createElement('button');ke
 const hit=document.createElement('button');hit.className='inspectHit';hit.setAttribute('aria-label','Осмотреть фотографию');rearObjects.append(hit);
 const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="lift"><div class="card"><div class="print"><i></i></div><div class="board"><span>3012</span></div></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
 // Карманный терминал. Питание не связано с автоматами офиса.
-const padFace32=makeCanvas(840,496),padTile32=makeCanvas(640,284),padHalo32=makeCanvas(640,284);
+const padFace32=makeCanvas(840,496),padTile32=makeCanvas(1600,710),padHalo32=makeCanvas(640,284);
+const padSurface33=makeCanvas(770,215),padStrip33=makeCanvas(840,215);
+let padLift33=null;
+function padSurfaceUpdate33(){
+ // Сначала фильтруем всю высоту стекла, затем сужаем дальнюю кромку.
+ // Поворот выполняется один раз для цельной поверхности.
+ const row=padStrip33.getContext('2d'),out=padSurface33.getContext('2d');
+ row.imageSmoothingQuality='high';row.clearRect(0,0,840,215);
+ row.drawImage(padFace32,0,0,840,215);
+ out.clearRect(0,0,770,215);
+ for(let y=0;y<215;y++){
+  const w=660+110*(y+.5)/215;
+  out.drawImage(padStrip33,0,y,840,1,(770-w)/2,y,w,1);
+ }
+}
 let padOn32=false,padKey32='',padClock32='';
 function padTime32(){return new Date().toTimeString().slice(0,5)}
 function padDraw32(){
@@ -2048,9 +2065,11 @@ function padDraw32(){
   c.fillStyle='#42676a';for(const y of [120,361])c.fillRect(120,y,600,1);
   c.textAlign='center';c.fillStyle='#cbfff1';c.font='122px monospace';c.shadowColor='#69d5c95e';c.shadowBlur=14;c.fillText(padClock32,420,277);c.shadowBlur=0;
   c.font='18px monospace';c.fillStyle='#85ccc0';c.fillText('АВТОНОМНОЕ ПИТАНИЕ',420,402);
-  c.fillStyle='#00000015';for(let y=53;y<429;y+=4)c.fillRect(92,y,656,1);
+
  }
  round(92,51,656,378,7,grad(110,40,393,476,'#d7f4ff11','#cedce005','#ffffff00'));
+ padSurfaceUpdate33();
+ if(padOn32){c.fillStyle='#00000015';for(let y=53;y<429;y+=4)c.fillRect(92,y,656,1)}
 }
 function padSprite32(levels){
  const dark=root.hasAttribute('data-tripped');
@@ -2060,32 +2079,27 @@ function padSprite32(levels){
  const key=[padOn32,padClock32,...[warm,blue,ir].map(v=>Math.round(v*32))].join('/');
  if(key===padKey32)return padTile32;
  padKey32=key;
- const c=padTile32.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,640,284);
- c.save();c.scale(2,2);
+ const c=padTile32.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,1600,710);
+ c.save();c.scale(5,5);
  c.translate(157,72);c.rotate(-.061);
  const shape=()=>{c.beginPath();c.moveTo(-66,-20);c.lineTo(65,-20);c.lineTo(75,16);c.quadraticCurveTo(77,22,70,22);c.lineTo(-72,22);c.quadraticCurveTo(-78,22,-76,16);c.closePath()};
- c.save();c.translate(-warm*5,6);c.shadowColor='#000';c.shadowBlur=12;c.fillStyle='#000b';shape();c.fill();c.restore();
+ c.save();c.translate(-warm*5,6);c.shadowColor='#000';c.shadowBlur=30;c.fillStyle='#000b';shape();c.fill();c.restore();
  c.save();c.translate(0,4);c.fillStyle='#080b0c';shape();c.fill();c.restore();
- for(let i=0;i<84;i++){
-  const q=i/84,w=132+22*q;
-  c.drawImage(padFace32,0,q*496,840,496/84,-w/2,-21+q*43,w,43/84+.32);
- }
+ c.drawImage(padSurface33,-77,-21,154,43);
  const sheen=c.createLinearGradient(-70,0,73,-25);
  sheen.addColorStop(0,'#a4ced215');sheen.addColorStop(.55,'#7899ad03');sheen.addColorStop(1,'rgba(255,209,149,'+Math.min(.43,.2*warm)+')');
  c.fillStyle=sheen;shape();c.fill();c.restore();
- const im=c.getImageData(0,0,640,284),a=im.data;
- for(let y=0;y<284;y++)for(let x=0;x<640;x++){
-  const j=(640*y+x)*4;if(!a[j+3])continue;
-  if(!a[j+3])continue;
-  const u=(x-314)/2,v=(y-144)/2+.061*u;
-  if(Math.abs(u)>79||v< -23||v>27)continue;
+ const im=c.getImageData(385,200,800,320),a=im.data;
+ for(let y=0;y<320;y++)for(let x=0;x<800;x++){
+  const j=(800*y+x)*4;if(!a[j+3])continue;
+  const u=(x-400)/5,v=(y-160)/5+.061*u;
   const light=warm*(.61+.0027*u),self=padOn32 ? .27 : 0;
   const screen=padOn32&&Math.abs(u)<55+.205*v&&v> -16&&v<16;
   a[j]*=screen?1:Math.min(1.48,self+blue*.68+ir*.46+light);
   a[j+1]*=screen?1:Math.min(1.37,self+blue*.93+ir+light*.79);
   a[j+2]*=screen?1:Math.min(1.21,self+blue*1.25+ir*.59+light*.55);
  }
- c.putImageData(im,0,0);
+ c.putImageData(im,385,200);
  // Локальный отсвет затухает в пределах столешницы.
  if(padOn32){
   const glow=padHalo32.getContext('2d');
@@ -2098,7 +2112,7 @@ function padSprite32(levels){
    glow.drawImage(rearPlate,191/836*rearPlate.naturalWidth,272/470.5*rearPlate.naturalHeight,320/836*rearPlate.naturalWidth,142/470.5*rearPlate.naturalHeight,-157,-73/.423,320,142/.423)
   }
   glow.restore();
-  c.save();c.globalCompositeOperation='destination-over';c.drawImage(padHalo32,0,0);c.restore();
+  c.save();c.globalCompositeOperation='destination-over';c.drawImage(padHalo32,0,0,1600,710);c.restore();
  }
  return padTile32;
 }
@@ -2119,7 +2133,7 @@ function padProject32(ctx,rect,angle,levels){
    const next=project(j),dw=next[0]-prev[0];
    if(dw>0&&prev[0]<ctx.canvas.width&&next[0]>0){
     ctx.save();ctx.translate(prev[0],prev[1]);ctx.transform(1,(next[1]-prev[1])/dw,0,1,0,0);
-    ctx.drawImage(sprite,j-8,0,8,284,0,0,dw+.3,(prev[2]+next[2])/2);ctx.restore()
+    ctx.drawImage(sprite,(j-8)*2.5,0,20,710,0,0,dw+.3,(prev[2]+next[2])/2);ctx.restore()
    }
    prev=next
   }
@@ -2128,21 +2142,22 @@ function padProject32(ctx,rect,angle,levels){
 }
 
 function flipPhoto(){inspect.classList.toggle('flip')}
-function closePhoto(){if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');
+function closePhoto(){padLift33?.cancel();padLift33=null;if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');
  const tablet=inspect.classList.contains('tablet32');
  inspect.classList.remove('tablet32');inspect.setAttribute('aria-label','Фотография в рамке');
  inspectAction32.textContent='Перевернуть';(tablet?padHit32:hit).focus({preventScroll:true})}
 hit.onclick=()=>{inspect.classList.remove('flip');if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');inspectAction32.focus()};
 inspect.querySelector('.card').onclick=flipPhoto;
 inspect.querySelector('button:last-child').onclick=closePhoto;inspect.onclick=e=>{if(e.target===inspect)closePhoto()};
+padTile32.className='padTable33';padTile32.setAttribute('aria-hidden','true');rearObjects.append(padTile32);
 const padHit32=document.createElement('button');padHit32.className='padHit32';padHit32.type='button';
 padHit32.setAttribute('aria-label','Осмотреть автономный терминал');rearObjects.append(padHit32);
 const padWrap32=document.createElement('div');padWrap32.className='padWrap32';
 const padSwitch32=document.createElement('button');padSwitch32.className='padSwitch32';padSwitch32.type='button';
 padWrap32.append(padFace32,padSwitch32);inspect.querySelector('.lift').append(padWrap32);
 const inspectAction32=inspect.querySelector('nav button');
-function padUpdate32(){
- padDraw32();rearDirty=true;
+function padUpdate32(redraw=true){
+ if(redraw){padDraw32();rearDirty=true}
  inspectAction32.textContent=padOn32?'Выключить':'Включить';
  padSwitch32.setAttribute('aria-label',inspectAction32.textContent+' автономный терминал');
  padSwitch32.setAttribute('aria-pressed',String(padOn32));
@@ -2156,7 +2171,18 @@ padHit32.onclick=()=>{
  if(busy07||turning||rearMode!=='back'||inspect.open)return;
  inspect.classList.remove('flip');inspect.classList.add('tablet32');
  inspect.setAttribute('aria-label','Автономный терминал ПТ-27');
- padUpdate32();inspect.showModal();inspectAction32.focus({preventScroll:true})
+ const desk=rearScene.getBoundingClientRect();
+ padUpdate32(padClock32!==padTime32());inspect.showModal();inspectAction32.focus({preventScroll:true});
+ if(cameraMotion()){
+  const box=padWrap32.getBoundingClientRect();
+  const dx=desk.left+desk.width*348/836-box.left-box.width/2;
+  const dy=desk.top+desk.height*344/470.5-box.top-box.height/2;
+  const scale=desk.width*143/836/box.width;
+  padLift33=padWrap32.animate([
+   {transform:'translate3d('+dx+'px,'+dy+'px,0) perspective(1500px) rotateZ(-3.5deg) rotateX(60deg) scale('+scale+')'},
+   {transform:'translate3d(0,0,0) perspective(1500px) rotateZ(0deg) rotateX(0deg) scale(1)'}
+  ],{duration:540,easing:'cubic-bezier(.27,.12,.19,1)'});
+ }
 };
 inspectAction32.onclick=()=>inspect.classList.contains('tablet32')?padToggle32():flipPhoto();
 padDraw32();
@@ -2261,7 +2287,7 @@ document.addEventListener('keydown',e=>{
    rearContext.restore()
   }
   // The desk, lamp, cable and shadows now share the same photographic illumination plates.
-  padProject32(rearContext,[0,0,rearCanvas.width,rearCanvas.height],0,deskLevels);
+  padSprite32(deskLevels);
   zPad(rearCanvas);
   rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
@@ -2328,7 +2354,7 @@ document.addEventListener('keydown',e=>{
   if(index===rearN-1){
    // Last exposure is already within half a degree of the endpoint. Use
    // the exact interactive light composite here, not a second exposure.
-   paintRear(now,true);cell.drawImage(rearCanvas,...rect);
+   paintRear(now,true);cell.drawImage(rearCanvas,...rect);padProject32(cell,rect,0,deskLevels);
   }else{
    // Main-light atlas is already exposed at the resting desk's .45 gain.
    if(levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
