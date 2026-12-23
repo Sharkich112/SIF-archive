@@ -1033,6 +1033,90 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  for(const el of frontNodes){try{if(typeof frontRig.moveBefore==='function')frontRig.moveBefore(el,null);else frontRig.append(el)}catch{frontRig.append(el)}}
  const frontPlate=document.getElementById('officeScene');
  const frontWarm=document.createElement('div');frontWarm.id='sifWarmFront';frontWarm.setAttribute('aria-hidden','true');frontPlate.after(frontWarm);
+ // Кружка находится на плоскости стола. Локальные координаты отсчитаны от края фотографии.
+ {
+  const cup=document.createElement('div');cup.id='coffee27';cup.setAttribute('aria-hidden','true');
+  frontWarm.after(cup);
+  const css=document.createElement('style');css.textContent=`
+  #coffee27{position:fixed;pointer-events:none;z-index:-1;left:calc(50% + var(--camX) - var(--sceneW)*.39820359);top:calc(50% + var(--camY) - var(--offsetY) + var(--sceneH)*.15887354);width:calc(var(--sceneW)*.13772455);height:calc(var(--sceneH)*.21785335);display:none;isolation:isolate}
+  #coffee27 canvas:first-child,#coffee27 .vapour{filter:brightness(.13) saturate(.72);transition:filter .85s ease-in-out}
+  html.photo-ready #coffee27{display:block}
+  #coffee27 canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  #coffee27 .vapour{top:-78.05%;height:97.56%;width:86.96%;left:-2.61%;mix-blend-mode:screen}
+  html.sif-powered #coffee27 canvas:first-child,html.sif-powered #coffee27 .vapour{filter:none}
+  html.sif-desk-lamp-on:not(.sif-powered) #coffee27 .vapour{filter:brightness(.43) sepia(.6)}
+  html[data-anomaly="666"] #coffee27{filter:brightness(.65) saturate(.55)}
+  html[data-tripped] #coffee27{filter:brightness(.105) saturate(.5);transition:none}
+  html.sif-room-projection:not(.yaw07) #coffee27{margin-top:var(--offsetY)}
+  html.at07:not(.yaw07) #coffee27{display:none}
+  @media(prefers-reduced-motion:reduce){#coffee27{transition:none}}
+  `;document.head.append(css);
+  function layer(w,h){const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;cup.append(canvas);return canvas.getContext('2d')}
+  const enamel=layer(690,615),amber=layer(690,615),mist=layer(200,200);
+  mist.canvas.className='vapour';amber.canvas.style.mixBlendMode='screen';
+  function paint(c,warm){
+   c.clearRect(0,0,690,615);
+   function grad(x,y,u,v,colors){
+    const g=c.createLinearGradient(x,y,u,v);colors.forEach(([p,s])=>g.addColorStop(p,s));return g
+   }
+   function fill(d,color){c.fillStyle=color;c.fill(new Path2D(d))}
+   function line(d,color,width){c.strokeStyle=color;c.lineWidth=width;c.stroke(new Path2D(d))}
+   const body='M78 95 Q108 125 379 117 L383 137 L287 153 L308 359 L488 336 L487 483 C475 554 218 582 81 516Z';
+   const glaze=grad(78,0,490,0,warm?[[0,'#100903'],[.46,'#201005'],[.8,'#41250c'],[1,'#291503']]:[[0,'#070a0f'],[.15,'#0e141d'],[.55,'#1e2d41'],[.81,'#344e6a'],[.94,'#263f59'],[1,'#0d2134']]);
+   c.save();c.clip(new Path2D(body));
+   c.globalAlpha=.995;fill(body,glaze);
+   fill(body,grad(0,340,0,560,[[0,'#0000'],[.62,'#0001'],[1,'#000c']]));
+   fill(body,grad(360,0,468,0,[[0,'#bfdbff00'],[.6,warm?'#ffcd6920':'#bcdfff19'],[1,'#fff0']]));
+   fill(body,grad(390,335,404,397,[[0,'#000a'],[1,'#0000']]));
+   // Сохраняем печать на фарфоре и настоящую записку.
+   c.globalCompositeOperation='destination-out';c.globalAlpha=1;
+   c.filter='blur(4px)';
+   fill('M91 281 Q92 140 258 137 L297 143 L365 380 Q319 438 239 437 Q94 434 91 281Z','#000');
+   fill('M103 430 L348 433 L348 499 L103 503Z','#000');
+   c.restore();
+   c.save();c.filter='blur(3px)';
+   line('M494 401 C563 465 668 361 624 222 Q602 153 542 155',warm?'#42250caa':'#283a50ce',21);
+   line('M513 407 Q545 430 591 393 M636 304 Q634 367 602 386',warm?'#70411c':'#586d84',4);c.restore();
+   // Кофе, мениск и тонкая кайма пенки вдоль задней стенки.
+   c.save();c.beginPath();c.ellipse(281,82,197,28,-.021,0,Math.PI*2);c.clip();
+   c.fillStyle=grad(0,52,0,113,warm?[[0,'#100501'],[1,'#45230b']]:[[0,'#111923'],[1,'#384a61']]);c.fillRect(72,40,420,90);
+   const surface='M92 104 C112 67 368 58 469 91 L494 131 H86Z';
+   fill(surface,grad(0,69,0,114,warm?[[0,'#3b1905'],[1,'#100400']]:[[0,'#43261a'],[.28,'#22120e'],[.7,'#100a09'],[1,'#211311']]));
+   line(surface,warm?'#804117':'#815037',2.4);
+   fill('M124 91 Q185 70 308 74 Q222 74 195 88Z',warm?'#efaa4533':'#a3c6e841');
+   line('M143 90 Q187 79 218 79 M275 75 L320 75',warm?'#cb7e3e':'#c3d6e5aa',1.8);
+   for(let j=0;j<57;j++){
+    const t=j/59,x=108+331*t,y=96-20*Math.sin(t*Math.PI)-6*t+3*Math.sin(j*73);
+    c.beginPath();c.arc(x,y,.6+1.6*Math.sin(j*13)**2,0,7);c.fillStyle=warm?'#bf752a99':'#ca895888';c.fill()
+   }
+   c.restore();
+   c.save();c.globalCompositeOperation='destination-out';fill('M378 97L438 91L448 160L389 177Z','#000');c.restore()
+  }
+  paint(enamel,false);paint(amber,true);
+  for(const [ctx,lit] of [[enamel,false],[amber,true]])ctx.canvas.addEventListener('contextrestored',()=>paint(ctx,lit));
+  const puff=document.createElement('canvas');puff.width=puff.height=64;
+  const pc=puff.getContext('2d'),g=pc.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'#ccdff7');g.addColorStop(.42,'#ccdbec68');g.addColorStop(1,'#cadff000');pc.fillStyle=g;pc.fillRect(0,0,64,64);
+  let prev=-100,lit=-1;
+  function steam(now){
+   if(root.hasAttribute('data-final27'))return;
+   requestAnimationFrame(steam);
+   if(now-prev<32||document.hidden||frontRig.style.visibility==='hidden'||root.classList.contains('at07')&&!root.classList.contains('yaw07'))return;
+   prev=now;
+   const glow=root.hasAttribute('data-tripped')?0:zRun?.light??Number(deskLampOn);
+   if(glow!==lit){lit=glow;amber.canvas.style.filter=glow>1?'brightness('+glow+')':'none';amber.canvas.style.opacity=String(Math.min(1,glow));mist.canvas.style.opacity=String(.72+.13*glow)}
+   const t=cameraMotion()?now*.001:0;
+   mist.clearRect(0,0,200,200);mist.globalCompositeOperation='lighter';
+   for(let j=0;j<3;j++)for(let i=0;i<42;i++){
+    const h=(i/42+t*(.24+j*.027))%1,phase=t*1.65-h*6+j*2.7;
+    const x=77+j*22+h*(14+23*Math.sin(phase)+13*Math.cos(phase*1.59))+4*Math.sin(phase*1.8);
+    const y=188-157*h,w=16+h*51+4*Math.sin(phase);
+    mist.globalAlpha=.042*Math.sin(Math.PI*h)**.55*(1-h)*(.85+.3*Math.sin(phase*2));
+    mist.drawImage(puff,x-w/2,y-w*.62,w,w*1.24)
+   }
+  }
+  requestAnimationFrame(steam)
+ }
  let deskLampOn=false;
  const lampImages={};
  const lampLoaded=im=>im.complete&&im.naturalWidth>0;
