@@ -966,7 +966,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:70.3%;top:59.4%;transform:translate(-50%,-50%);width:2.0%;height:2.7%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
  #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
  #sifWallView button.lamp-switch:hover{outline:none} #sifWallView button.lamp-switch:focus-visible:not(:hover){outline:1px solid rgba(220,190,130,.65);outline-offset:1px}
- #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
+ html:not([data-tripped]) #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
  @media(prefers-reduced-motion:reduce){#sifWarmFront{transition:none}}
  `;document.head.append(style);
  const turn=document.createElement('button');turn.className='sif-edge';turn.dataset.edge='right';turn.id='sifTurnRight';turn.type='button';turn.textContent='Камеры →';turn.setAttribute('aria-label','Повернуться направо к мониторам');document.body.append(turn);
