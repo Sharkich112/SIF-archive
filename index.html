@@ -2477,7 +2477,7 @@ document.addEventListener('keydown',e=>{
   const levels=rearLightTargets();
   const desk=back?(dark?0:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
   const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
-  return [desk,Math.min(.92,cool*.13+heat*.32),heat,!back&&!dark&&mainOn()?light:0];
+  return [desk,Math.min(.92,cool*.13+heat*(back?.24:.12)),heat,!back&&!dark&&mainOn()?light:0];
  }
  const banks07=[[],[]],keys07=['',''];
  let baker07=null,failed07=false;
@@ -2558,7 +2558,7 @@ document.addEventListener('keydown',e=>{
   const [x,y,w,h]=rect,angle=(yaw-44)*Math.PI/180;
   const center=.5+Math.tan(angle)/lens;
   const spread=.88/Math.cos(angle);
-  const a=clamp(Math.min((yaw-6)/25,(84-yaw)/26),0,1);
+  const a=clamp(Math.min((yaw-6)/27,(84-yaw)/36),0,1);
   c.globalCompositeOperation='lighter';
   c.globalAlpha=clamp(light,0,1)*a*a*(3-2*a);
   c.drawImage(corner07,x+(center-spread/2)*w,y+.05*h,spread*w,.89*h);
@@ -2610,10 +2610,13 @@ document.addEventListener('keydown',e=>{
    // У щитка и монитора нет дублей в кадрах. Их положение задаёт тот же объектив.
    const f=rw/lens,cam=shift(dx,dy)+'scaleY('+(rh*16/(9*rw))+') perspective('+f+'px) translateZ('+f+'px) ';
    left07.style.visibility=yaw>=24?'visible':'hidden';
-   const settle=clamp((i-19)/5,0,1);
+   // Тёплая стена входит в поле зрения раньше со стороны терминала.
+   // Со стороны лампы дольше сохраняем край столешницы в кадре.
+   const u=clamp((i-(back?16:13))/(back?8:11),0,1);
+   const settle=u*u*(3-2*u);
    if(!back){
-    const blend=clamp((yaw-24)/62,0,1);
-    cast07.style.opacity=String(cold18*(.32+.68*blend*blend*(3-2*blend)));
+    const blend=clamp((yaw-34)/53,0,1);
+    cast07.style.opacity=String(cold18*(.06+.94*blend*blend*(3-2*blend)));
    }
    if(settle!==settled07){settled07=settle;stone07.style.opacity=String(settle)}
    if(yaw>=24)room07.style.transform=cam+'rotateY('+(sign*(yaw-90))+'deg) translateZ('+(-w/lens)+'px) scaleY('+(w*9/(16*h))+')';
@@ -2646,17 +2649,22 @@ document.addEventListener('keydown',e=>{
     rest07();wallX07=wallY07=wallTime07=0;track07.style.transform='';pose07='';
     left07.hidden=false;heat07()
    }
-   else if(back)showBack07();else showFront07();
+   else if(back){
+    if(isBack07())paintRear(performance.now(),true);
+    else showBack07();
+   }else showFront07();
    root.classList.add('yaw07');root.classList.remove('at07');
    if(play&&cameraMotion()){
     const paint=arcPlayer07(back,frames);fly07.hidden=false;
     paint(entering?1:arcLen);
     await new Promise(resolve=>{
-     let start;
+     // Первую экспозицию уже вывели. Не держим её лишний такт.
+     const start=performance.now();
      function tick(now){
-      start??=now;const t=Math.min(1,(now-start)/turnDuration);
-      if(t>=1){paint(entering?arcLen:1);resolve();return}
-      paint(1+Math.round((entering?t:1-t)*(arcLen-1)));
+      const t=clamp((now-start)/turnDuration,0,1);
+      if(t>=1){resolve();return}
+      const step=Math.min(arcLen-1,Math.round(t*(arcLen-1)));
+      paint(entering?1+step:arcLen-step);
       requestAnimationFrame(tick)
      }
      requestAnimationFrame(tick)
