@@ -96,6 +96,13 @@ html[data-tripped] #sifWallView .rear-scene .z336Pad{visibility:hidden}
 #inspect.tablet32 .padWrap32{display:block;position:relative;width:min(87vw,112vh,940px);box-shadow:0 16px 42px #000b;border-radius:4%;transform-origin:50% 50%}
 #sifWallView .rear-objects canvas.padTable33{inset:auto;left:calc(100% * 191 / 836);top:calc(100% * 272 / 470.5);width:calc(100% * 320 / 836);height:calc(100% * 142 / 470.5);object-fit:fill;pointer-events:none;image-rendering:auto;will-change:transform}
 #inspect.tablet32 .lift{perspective:none}
+#inspect .padWrap32 button.touch41{all:unset;position:absolute;box-sizing:border-box;cursor:pointer;border-radius:4px;touch-action:manipulation}
+#inspect .padWrap32 button.touch41[hidden]{display:none}
+#inspect .padWrap32 button.touch41:disabled{cursor:default}
+#inspect .padWrap32 button.touch41:enabled:hover{background:#c2faff14}
+#inspect .padWrap32 button.touch41:enabled:active{background:#c2faff40}
+#inspect .padWrap32 button.touch41:focus-visible{outline:2px solid #caffee}
+#inspect .padWrap32 button.touch41::before,#inspect .padWrap32 button.touch41::after{display:none}
 #inspect .padWrap32 canvas{display:block;width:100%;height:auto}
 #inspect button.padSwitch32{all:unset;position:absolute;left:91%;top:58%;width:8%;height:19%;cursor:pointer;border-radius:20%}
 #inspect button.padSwitch32:focus-visible,#sifWallView button.padHit32:focus-visible{outline:2px solid #8ccdc6}
@@ -2017,6 +2024,14 @@ function padSurfaceUpdate33(){
  }
 }
 let padOn32=false,padKey32='',padClock32='';
+let padPage41=0,padReading41='',padFrame41=null;
+function padState41(){
+ return {heat:mission27?.heat??0,water:mission27?.water??0,running:!!mission27&&!mission27.end};
+}
+function reading41(){
+ const {heat,water,running}=padState41();
+ return [padPage41,heat,water,running].join('/');
+}
 function padTime32(){return new Date().toTimeString().slice(0,5)}
 function padDraw32(){
  const c=padFace32.getContext('2d');
@@ -2026,6 +2041,8 @@ function padDraw32(){
   c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
   if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke()}
  }
+ if(padFrame41)c.drawImage(padFrame41,0,0);
+ else{
  const metal=grad(0,0,820,510,'#616962','#232c2e','#394344','#1c2629','#515651');
  round(2,3,836,492,36,'#090d0d');
  round(5,5,830,480,33,metal,'#848780',3);
@@ -2053,17 +2070,66 @@ function padDraw32(){
  c.textAlign='center';c.fillStyle='#a1a39b';c.font='bold 17px monospace';c.fillText('С И Ф    /    ПТ-27',420,469);
  round(776,296,42,75,12,'#090d0f','#545a5b',2);
  round(780,299,34,65,10,grad(0,298,0,364,'#505956','#20272b'),'#0a1012',2);
+ padFrame41=makeCanvas(840,496);padFrame41.getContext('2d').drawImage(padFace32,0,0);
+ }
  c.strokeStyle=padOn32?'#9cfada':'#d5d5c9';c.lineWidth=2.8;c.beginPath();c.arc(797,333,10,-1,Math.PI+1);c.stroke();c.fillStyle=c.strokeStyle;c.fillRect(795.5,319,3,13);
  round(792,264,10,10,5,padOn32?'#9cfada':'#080c0e');
- padClock32=padTime32();
+ padClock32=padTime32();padReading41=reading41();padKey32="";
  if(padOn32){
-  round(92,51,656,378,7,grad(0,50,400,440,'#18424a','#102e36','#0a2129'));
-  c.fillStyle='#79cabc';c.textAlign='left';c.font='bold 19px monospace';c.fillText('СИФ   /   КОМПЛЕКС 27',122,98);
-  round(659,81,48,18,3,'transparent','#88d3be',2);round(708,86,4,8,1,'#88d3be');
-  for(let i=0;i<4;i++)round(663+i*11,85,8,10,1,'#88d3be');
-  c.fillStyle='#42676a';for(const y of [120,361])c.fillRect(120,y,600,1);
-  c.textAlign='center';c.fillStyle='#cbfff1';c.font='122px monospace';c.shadowColor='#69d5c95e';c.shadowBlur=14;c.fillText(padClock32,420,277);c.shadowBlur=0;
-  c.font='18px monospace';c.fillStyle='#85ccc0';c.fillText('АВТОНОМНОЕ ПИТАНИЕ',420,402);
+  const {heat,water,running}=padState41(),load=Math.floor(heat/3);
+  const mint='#a3f6da',ice='#d6fff5',dim='#90bbb9',amber='#ffbf73',hot=heat>=100?'#ff8a6e':heat>=50?amber:mint;
+  function label(s,x,y,size,color=ice,align='left'){
+   c.fillStyle=color;c.textAlign=align;c.font='bold '+size+'px monospace';c.fillText(s,x,y);
+  }
+  round(92,51,656,378,7,grad(0,51,0,429,'#143941','#09232c','#0c262e'));
+  label('СИФ  /  27',116,83,18,mint);label('АВТОНОМНОЕ ПИТАНИЕ',415,82,16,dim,'center');
+  label(padClock32,651,84,20,ice,'right');
+  round(666,68,45,17,3,'transparent',mint,2);round(712,72,4,9,1,mint);
+  for(let i=0;i<4;i++)round(670+i*10,72,7,9,1,mint);
+  for(let i=0;i<2;i++){
+   const x=114+i*310,active=i===padPage41;
+   round(x,101,302,47,4,active?'#205256':'#0a1f26',active?'#5eafa3':'#2c5156');
+   label(i?'02   БАК ВОДЫ':'01   НАГРЕВ',x+151,132,21,active?ice:dim,'center');
+   if(active){c.fillStyle=mint;c.fillRect(x+4,145,294,3)}
+  }
+  if(!padPage41){
+   label('НАГРЕВ СВЕРХ НОРМЫ',116,181,18,dim);
+   label(running?'+1 °C / СЕК':'СТАБИЛЬНО',722,181,18,mint,'right');
+   for(let j=0;j<2;j++){
+    const y=225+j*69;
+    label(j?'Генераторы':'Трубы',116,y,25);
+    label('+'+heat+' °C',722,y,32,hot,'right');
+    for(let i=0;i<50;i++){
+     const v=clamp(heat/3-i,0,1);
+     c.fillStyle='#21434a';c.fillRect(117+i*12.16,y+11,10,9);
+     if(v){c.fillStyle=i<16?mint:i<33?amber:'#ff916c';c.fillRect(117+i*12.16,y+11,10*v,9)}
+    }
+   }
+   round(114,337,612,68,4,'#091c24','#315459');
+   label('Нагрузка от нагрева',130,366,22);
+   label('Каждые 3 °C дают +1%',130,392,17,dim);
+   label('+'+load+'%',702,384,39,hot,'right');
+  }else{
+   const level=water/20,blue='#75d9f9';
+   label('ВОДА В БАКЕ',116,184,18,dim);
+   round(116,198,217,161,9,'#061b23','#719799',2);
+   for(let i=0;i<5;i++){
+    const y=326-i*30;
+    round(123,y,203,26,2,i<level?grad(123,y,326,y,'#17506c','#247ea0','#185873'):'#142e37');
+    if(i===level-1){c.fillStyle=blue;c.fillRect(125,y,199,2)}
+   }
+   c.shadowColor='#00151d';c.shadowBlur=9;
+   label(water+'%',225,295,54,ice,'center');c.shadowBlur=0;
+   label('Запас сливов  '+level,224,393,19,dim,'center');
+   label('НАГРЕВ СИСТЕМ',365,184,18,dim);
+   label('+'+heat+' °C',365,229,37,hot);
+   label('До −50 °C на всех системах',365,266,19);
+   label('Минимум — норма',365,293,17,dim);
+   const ok=water>=20&&running;
+   round(363,320,361,72,5,ok?'#1e5156':'#162f36',ok?blue:'#385058',2);
+   label(!water?'БАК ПУСТ':ok?'СЛИТЬ 20%':'НЕТ СВЯЗИ',544,ok?351:365,25,ok?ice:dim,'center');
+   if(ok)label(heat?'Сейчас −'+Math.min(50,heat)+' °C':'Нагрев в норме',544,378,17,heat?mint:amber,'center');
+  }
 
  }
  round(92,51,656,378,7,grad(110,40,393,476,'#d7f4ff11','#cedce005','#ffffff00'));
@@ -2203,12 +2269,32 @@ const padWrap32=document.createElement('div');padWrap32.className='padWrap32';
 const padSwitch32=document.createElement('button');padSwitch32.className='padSwitch32';padSwitch32.type='button';
 padWrap32.append(padFace32,padSwitch32);inspect.querySelector('.lift').append(padWrap32);
 const inspectAction32=inspect.querySelector('nav button');
+const padKeys41=['Нагрев труб и генераторов','Бак охлаждающей воды','Слить 20% воды и охладить системы на 50 градусов'].map((title,i)=>{
+ const b=document.createElement('button');b.type='button';b.className='touch41';b.hidden=true;
+ b.setAttribute('aria-label',title);
+ const [x,y,w,h]=i===2?[363,320,361,72]:[114+310*i,101,302,47];
+ Object.assign(b.style,{left:x/8.4+'%',top:y/4.96+'%',width:w/8.4+'%',height:h/4.96+'%'});
+ b.onclick=()=>{
+  if(!padOn32||returning35)return;
+  if(i<2)padPage41=i;
+  else if(padPage41!==1||!mission27?.drain())return;
+  padUpdate32();
+ };
+ padWrap32.append(b);return b
+});
 function padUpdate32(redraw=true){
  if(redraw){padDraw32();rearDirty=true}
- inspectAction32.textContent=padOn32?'Выключить':'Включить';
- padSwitch32.setAttribute('aria-label',inspectAction32.textContent+' автономный терминал');
+ const action=padOn32?'Выключить':'Включить';
+ if(inspect.classList.contains('tablet32'))inspectAction32.textContent=action;
+ padSwitch32.setAttribute('aria-label',action+' автономный терминал');
  padSwitch32.setAttribute('aria-pressed',String(padOn32));
- padFace32.setAttribute('aria-label',padOn32?'СИФ, автономное питание, '+padClock32:'Дисплей выключен');
+ const {heat,water,running}=padState41();
+ padKeys41.forEach((b,i)=>{
+  b.hidden=!padOn32||(i===2&&!padPage41);
+  if(i===2)b.disabled=!running||water<20;
+  else b.setAttribute('aria-pressed',String(i===padPage41));
+ });
+ padFace32.setAttribute('aria-label',padOn32?'Нагрев +'+heat+' °C, нагрузка +'+Math.floor(heat/3)+'%, вода '+water+'%':'Дисплей выключен');
 }
 function padToggle32(){
  if(returning35)return;
@@ -2220,7 +2306,7 @@ padHit32.onclick=()=>{
  inspect.classList.remove('flip');inspect.classList.add('tablet32');
  inspect.setAttribute('aria-label','Автономный терминал ПТ-27');
  const desk=rearScene.getBoundingClientRect();
- padUpdate32(padClock32!==padTime32());inspect.showModal();inspectAction32.focus({preventScroll:true});
+ padUpdate32();inspect.showModal();inspectAction32.focus({preventScroll:true});
  liftFromDesk(padWrap32,desk,696,688,286,-3.5,60);
 };
 inspectAction32.onclick=()=>inspect.classList.contains('tablet32')?padToggle32():flipPhoto();
@@ -2301,7 +2387,7 @@ document.addEventListener('keydown',e=>{
  function paintRear(now,instant=false){
   if(!rearPrepared)return;
   const t=rearLightTargets();
-  if(padOn32&&padClock32!==padTime32()){padDraw32();rearDirty=true;padFace32.setAttribute('aria-label','СИФ, автономное питание, '+padClock32)}
+  if(padOn32&&(padClock32!==padTime32()||padReading41!==reading41()))padUpdate32();
   if(!instant&&now-rearDrawTime<45&&!rearDirty)return;
   const dt=rearDrawTime?Math.min(90,now-rearDrawTime):50;rearDrawTime=now;
   let changed=rearDirty||instant||rearScene.dataset.night!==String(night);
