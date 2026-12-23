@@ -1023,7 +1023,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  `;document.head.append(style);
  const turn=document.createElement('button');turn.className='sif-edge';turn.dataset.edge='right';turn.id='sifTurnRight';turn.type='button';turn.textContent='Камеры →';turn.setAttribute('aria-label','Повернуться направо к мониторам');document.body.append(turn);
  const view=document.createElement('section');view.id='sifWallView';view.hidden=true;view.setAttribute('aria-label','Мониторы видеонаблюдения');view.innerHTML='<div class="wall-scene"><canvas width="1254" height="705" aria-label="Четыре монитора на стене"></canvas></div><button class="wall-return sif-edge" data-edge="left" type="button" aria-label="Повернуться к основному монитору">← Назад</button><div class="wall-tools" role="group" aria-label="Управление питанием мониторов"></div>';document.body.append(view);
- const scene=view.querySelector('.wall-scene'),canvas=view.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true}),tools=view.querySelector('.wall-tools'),W=836,H=470;ctx.scale(canvas.width/W,canvas.height/H);
+ const scene=view.querySelector('.wall-scene'),canvas=view.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true}),tools=view.querySelector('.wall-tools'),W=836,H=470;
  // Keep the original working front monitor DOM. The wrapper is layout-neutral
  // normally, and becomes a photographic plane only while looking around.
  const frontRig=document.createElement('div');frontRig.id='sifFrontRig';
@@ -1234,7 +1234,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  const usesIR=i=>i===0?night:feedNight(channel(i));
  const makeCanvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
  const plateCanvas=makeCanvas(W,H),plateCtx=plateCanvas.getContext('2d',{willReadFrequently:true});
- const maps=[],neutral=[],green=[];
+ const neutral=[],green=[];
  function prepare(){
   if(prepared||!plate.complete||!plate.naturalWidth)return;
   plateCtx.drawImage(plate,0,0,W,H);const px=plateCtx.getImageData(0,0,W,H).data;
@@ -1251,16 +1251,16 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
     const texture=.13+Math.pow(lum,.46)*1.6;
     out.data[p]=out.data[p+1]=out.data[p+2]=255;out.data[p+3]=Math.min(255,255*(fall*.22+desk)*texture);
    }
-   m.putImageData(out,0,0);maps.push(mask);
+   m.putImageData(out,0,0);
    for(const [array,color] of [[neutral,'#b3c9cf'],[green,'#79da83']]){
-    const c=makeCanvas(W,H),g=c.getContext('2d');g.drawImage(mask,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,W,H);array.push(c);
+    const c=makeCanvas(W,H),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(mask,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,W,H);array.push(c);
    }
   }
   prepared=true;
  }
  plate.addEventListener('load',prepare);
  const grain=Array.from({length:8},()=>{
-  const c=makeCanvas(168,94),g=c.getContext('2d');g.clearRect(0,0,168,94);
+  const c=makeCanvas(168,94),g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,168,94);
   for(let k=0;k<730;k++){const y=Math.random()*94,x=Math.random()*168,len=1+Math.random()*12;g.fillStyle='rgba(190,190,190,'+(.03+Math.random()*.24)+')';g.fillRect(x,y,len,Math.random()<.12?2:1)}
   return c;
  });
@@ -1347,7 +1347,7 @@ function paintReader(){
  if(!readerLayers.length){
   // Bake the metal finish once, keeping the grazing light on the screen side.
   for(const [r,g,b,slope] of [[.73,.88,1,.36],[1,.73,.45,-.5],[.5,.86,1,.82],[.52,1,.51,.82]]){
-   const layer=makeCanvas(100,144),c=layer.getContext('2d');
+   const layer=makeCanvas(100,144),c=layer.getContext('2d',{willReadFrequently:true});
    c.imageSmoothingQuality='high';c.drawImage(reader,0,0,100,144);
    const img=c.getImageData(0,0,100,144),p=img.data;
    for(let j=0;j<p.length;j+=4){
@@ -2380,8 +2380,8 @@ document.addEventListener('keydown',e=>{
   const tones=new Float32Array(w*h);
   for(let i=0;i<tones.length;i++){const j=i*4;tones[i]=Math.pow((base[j]*.23+base[j+1]*.55+base[j+2]*.22)/255,.83)*255}
   for(let index=0;index<rearMasks.length;index++){
-   const m=rearMasks[index],layer=makeCanvas(w,h),lc=layer.getContext('2d'),out=lc.createImageData(w,h);
-   const greenLayer=makeCanvas(w,h),gc=greenLayer?.getContext('2d'),greenOut=gc?.createImageData(w,h);
+   const m=rearMasks[index],layer=makeCanvas(w,h),lc=layer.getContext('2d',{willReadFrequently:true}),out=lc.createImageData(w,h);
+   const greenLayer=makeCanvas(w,h),gc=greenLayer?.getContext('2d',{willReadFrequently:true}),greenOut=gc?.createImageData(w,h);
    const xf=Array.from({length:w},(_,x)=>Math.exp(-.5*((x/w-m.x)/m.sx)**2)*(.9+.38*Math.abs(x/w-.5)*2));
    for(let y=0;y<h;y++){const yf=m.gain*Math.exp(-.5*((y/h-m.y)/m.sy)**2);
     for(let x=0;x<w;x++){
@@ -2565,6 +2565,8 @@ document.addEventListener('keydown',e=>{
   if(rearMode==='back'){paintRear(now);frameId=requestAnimationFrame(draw);return}
   if(now-last>=((turning||rearMode==='turn')?47:anomaly?32:states.some(Boolean)||amount.some(v=>v>.001)?47:150)||!last){
    const dt=last?Math.min(100,now-last):50;last=now;
+   // После потери контекста браузер возвращает единичную матрицу.
+   ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
    if(turning||rearMode==='turn')ctx.clearRect(0,0,W,H);
    else{
@@ -3080,7 +3082,28 @@ document.addEventListener('keydown',e=>{
  document.addEventListener('pointerout',e=>{if(!e.relatedTarget){lastEdgePointer=null;hideEdgeHint()}},{passive:true});
  window.addEventListener('blur',()=>{lastEdgePointer=null;hideEdgeHint()});
  document.addEventListener('keydown',e=>{if((opened||waiting)&&e.key==='Escape'){e.preventDefault();edgeHeld=false;exit()}});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frameId);frameId=0}else if(opened&&!frameId){last=0;camLast=0;frameId=requestAnimationFrame(draw)}});
+ function resumeView44(){
+  if(document.hidden)return;
+  last=camLast=0;previous=-1;rearDirty=true;
+  if(opened){
+   roomGeometry();rearGeometry();aim();
+   if(!frameId)frameId=requestAnimationFrame(draw);
+  }
+ }
+ function restoreView44(){
+  padCache42=padFrame41=null;padKey32='';padDraw32();
+  readerLayers.length=0;
+  resumeView44();
+ }
+ for(const target of [canvas,rearCanvas,padFace32,padTile32,padSurface33,padStrip33,film]){
+  target.addEventListener('contextrestored',restoreView44);
+ }
+ window.addEventListener('pageshow',e=>{if(e.persisted)resumeView44()});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelAnimationFrame(frameId);frameId=0}
+  else resumeView44();
+ });
+
  if(cameraMotion())preload();
 })();
 </script><style>
