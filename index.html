@@ -89,7 +89,8 @@ html.yaw07 #left07 .stone07{opacity:var(--settle,0);transition:none}
 html.yaw07 #sifFrontRig{--camX:0px;--camY:0px;pointer-events:none}
 #left07.lab07.unlatched .room07{transform:translate(11.13%,8%) scale(1.94)}
 html[data-z336=yin] #left07 :is(.stone07,.cab07){transition:none}
-html[data-tripped] #sifWallView .rear-scene:after{content:'';position:absolute;inset:0;background:url('images/office-desk-back-photoframe.webp') center/cover;opacity:.27;pointer-events:none}
+html[data-tripped] #sifWallView .rear-scene canvas{visibility:hidden}
+html[data-tripped] #sifWallView .rear-scene .lamp-switch::before{display:none!important}
 /* Светильник и щиток закреплены на одной плоскости, в том числе во время поворота. */
 #left07 .room07{--case-size:calc(min(36vh,39vw) / var(--overscan07))}
 #left07 .fixture17{position:absolute;width:var(--case-size);aspect-ratio:1;left:42.5%;top:42%;transform:translate(-50%,-50%);pointer-events:none;container-type:inline-size}
@@ -101,7 +102,11 @@ html[data-tripped] #sifWallView .rear-scene:after{content:'';position:absolute;i
 /* Свет попадает на бетон со стороны соответствующего стола. */
 #left07 .stone07{position:absolute;inset:0;background:#000;isolation:isolate}
 #left07 .stone07:before,#left07 .stone07:after{content:'';position:absolute;inset:0;pointer-events:none;background:url('images/left14.webp') center/100% 100% no-repeat}
-#left07 .stone07:before{opacity:var(--cool18,0);mask-image:linear-gradient(90deg,transparent 1%,#0007 33%,#000c 51%,black 86%)}
+#left07 .stone07:before{opacity:calc(var(--cool18,0)*.13);mask-image:linear-gradient(90deg,transparent 8%,black 63%)}
+/* Свет от терминала скользит справа вдоль стены и затухает к щитку. */
+#left07 .cast19{pointer-events:none;position:absolute;inset:0;opacity:var(--cool18,0);background:radial-gradient(ellipse 66% 64% at 103% 54%,#174466d6,transparent 89%),url('images/left14.webp') center/100% 100% no-repeat;background-blend-mode:screen;mask-image:radial-gradient(ellipse 78% 69% at 103% 54%,#000 0%,#000e 24%,#0008 46%,#0003 67%,transparent 90%),linear-gradient(90deg,black 94%,transparent 100%);mask-composite:intersect}
+#left07 .outer07:before{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--cool18,0);background:linear-gradient(90deg,#000a,transparent 73%,#377da54a 98%,#9ad6ff91);box-shadow:inset -.36cqw 0 .23cqw #91c6ee8c}
+#left07 .cab07:after{content:'';position:absolute;pointer-events:none;inset:0;opacity:var(--cool18,0);border-radius:2%;box-shadow:-6cqw 1cqw 5cqw -2.5cqw #000d,inset -.38cqw 0 .28cqw #669ec74a}
 #left07 .stone07:after{opacity:var(--warm18,0);background-image:url('images/bounce14.webp'),url('images/left14.webp');background-blend-mode:screen;mix-blend-mode:plus-lighter;mask-image:linear-gradient(90deg,black 10%,#000c 34%,#0004 61%,transparent 86%);filter:sepia(.26)}
 #left07 .cab07{--surface18:var(--steel18,0)}
 #left07 .lid07 span,#left07 .bank07 button i,#left07 .bank07 button:before,#left07 .bank07 button:after{filter:brightness(var(--surface18))}
@@ -121,7 +126,7 @@ html[data-tripped] #sifWallView .rear-scene:after{content:'';position:absolute;i
 #left07 .bank07 button[aria-checked=true] b.spark17{filter:brightness(1.42) drop-shadow(0 0 .45cqw #fff6bd)}
 #left07 .bank07 button[aria-checked=true] b.spark17:before,#left07 .bank07 button[aria-checked=true] b.spark17:after{content:'';position:absolute;inset:-350%;pointer-events:none;animation:spark17 1s linear both}
 #left07 .bank07 button[aria-checked=true] b.spark17:before{background:radial-gradient(closest-side,#fff 7%,#fffad4d9 16%,#ffe48e69 37%,#ffcd5429 57%,transparent 94%);filter:blur(.48cqw)}
-#left07 .bank07 button[aria-checked=true] b.spark17:after{background:radial-gradient(ellipse 50% 4.5%,white 9%,#fff8c6ba 42%,transparent),radial-gradient(ellipse 4.5% 50%,white 9%,#fff8c6ba 42%,transparent),linear-gradient(45deg,transparent 47%,#fffbdc 50%,transparent 53%) center/52% 52% no-repeat,linear-gradient(-45deg,transparent 47%,#fffbdc 50%,transparent 53%) center/52% 52% no-repeat;mask-image:radial-gradient(closest-side,black 28%,transparent);filter:blur(.18cqw)}
+#left07 .bank07 button[aria-checked=true] b.spark17:after{background:radial-gradient(ellipse 50% 4.5%,white 9%,#fff8c6ba 42%,transparent),radial-gradient(ellipse 4.5% 50%,white 9%,#fff8c6ba 42%,transparent);mask-image:radial-gradient(closest-side,black 28%,transparent);filter:blur(.18cqw)}
 @keyframes spark17{0%{opacity:0;transform:scale(.3) rotate(-25deg)}8%{opacity:1;transform:scale(1.18) rotate(-10deg)}26%{opacity:1;transform:scale(1.02) rotate(22deg)}60%{opacity:.64;transform:scale(.73) rotate(59deg)}100%{opacity:0;transform:scale(.23) rotate(93deg)}}
 @media(prefers-reduced-motion:reduce){#left07 .bank07 button b.spark17:before,#left07 .bank07 button b.spark17:after{animation-name:fade17!important}}
 @keyframes fade17{0%{opacity:.94}100%{opacity:0}}
@@ -1993,7 +1998,7 @@ document.addEventListener('keydown',e=>{
  };
  function rearReady(){return rearPrepared&&(deskLampOn?rearOnSheets:rearSheets).every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&(!deskLampOn||[lampImages.rearMainOn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
  function rearLightTargets(){
-  if(zRun?.tripped)return [0,0,0,0,0];
+  if(zRun?.tripped||root.hasAttribute('data-tripped'))return [0,0,0,0,0];
   if(anomaly)return anomaly==='777'?[1,1,1,1,1]:[.86,.6,.6,.6,.6];
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
   const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
@@ -2017,7 +2022,7 @@ document.addEventListener('keydown',e=>{
   // Exactly the approved darkened preview gains.
   for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));if(i===0&&deskLampOn&&lampLoaded(lampImages.rearMainOn))rearContext.drawImage(lampImages.rearMainOn,0,0,rearCanvas.width,rearCanvas.height);else rearContext.drawImage(i>0&&usesIR(i-1)?rearGreen[i-1]:rearLayers[i],0,0)}
   rearContext.globalAlpha=1;
-  if(deskLampOn&&lampLoaded(lampImages.rearWarm))zWarm(rearContext,lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
+  if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearWarm))zWarm(rearContext,lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
   rearContext.globalCompositeOperation='source-over';
   if(anomaly==='666'){
    rearContext.save();rearContext.scale(rearCanvas.width/1672,rearCanvas.height/941);
@@ -2110,7 +2115,7 @@ document.addEventListener('keydown',e=>{
     cell.globalCompositeOperation='lighter';cell.drawImage(rearLightMix,...rect);
    }
    const tile=[(k%6)*640,Math.floor(k/6)*360,640,360];
-   if(deskLampOn&&lampLoaded(lampImages.rearTurn)){
+   if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearTurn)){
     cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
     zWarm(cell,lampImages.rearTurn,...tile,...rect);
    }
@@ -2254,7 +2259,7 @@ document.addEventListener('keydown',e=>{
  const left07=document.createElement('section');
  left07.id='left07';left07.hidden=true;left07.setAttribute('aria-label','Левая стена');
  left07.classList.toggle('lab07',false);
- left07.innerHTML='<div class="track07"><div class="room07"><div class="stone07"></div><div class="pool17" aria-hidden="true"></div><div class="fixture17" aria-hidden="true"><img src="images/guard17.webp" alt="" draggable="false"><span class="glow18"></span></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div></div>';
+ left07.innerHTML='<div class="track07"><div class="room07"><div class="stone07"></div><div class="cast19" aria-hidden="true"></div><div class="pool17" aria-hidden="true"></div><div class="fixture17" aria-hidden="true"><img src="images/guard17.webp" alt="" draggable="false"><span class="glow18"></span></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div></div>';
  document.body.append(left07);
  const bank07=left07.querySelector('.bank07'),lid07=left07.querySelector('.lid07');
  let facing07=false,busy07=false,from07='front';
@@ -2363,8 +2368,8 @@ document.addEventListener('keydown',e=>{
    const style=left07.style;
    style.setProperty('--cool18',String(cool));
    style.setProperty('--warm18',String(Math.min(1,spill*.54)));
-   style.setProperty('--steel18',String(Math.min(1,cool*.81+spill*.48)));
-   style.setProperty('--glass18',String(Math.min(.64,cool*.46+spill*.28)));
+   style.setProperty('--steel18',String(Math.min(1,cool*.345+spill*.48)));
+   style.setProperty('--glass18',String(Math.min(.64,cool*.16+spill*.28)));
   }
   const dt=wallTime07?clamp(now-wallTime07,0,100):16.67;wallTime07=now;
   if(facing07&&!busy07){
@@ -2443,9 +2448,9 @@ document.addEventListener('keydown',e=>{
  function gains07(back,light){
   const dark=root.hasAttribute('data-tripped'),heat=dark?0:zRun?.light??Number(deskLampOn);
   const levels=rearLightTargets();
-  const desk=back?(dark?.27:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
+  const desk=back?(dark?0:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
   const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
-  return [desk,Math.min(.92,cool*.64+heat*.32),heat];
+  return [desk,Math.min(.92,cool*.13+heat*.32),heat];
  }
  const banks07=[[],[]],keys07=['',''];
  let baker07=null,failed07=false;
