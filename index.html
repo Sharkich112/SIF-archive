@@ -74,19 +74,24 @@ html[data-shaking] #left07{overflow:visible}
 #left07 .bank07 button:focus-visible{outline:1px solid #ffdfa2}
 html[data-tripped] #left07 .cab07:has(.bank07:not([inert])){filter:brightness(.79)}
 html[data-tripped] #left07 .bank07 button b{filter:brightness(1.22)}
-#left07 .lid07:after{content:'';display:block;position:absolute;inset:0;pointer-events:none;border-radius:2%}
-#left07 .lid07:before,#left07 .lid07:after{left:0!important;top:0!important;width:100%!important;height:100%!important}
 #fly07{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:2147482035}
 #fly07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{z-index:2147482040;overflow:visible}
 html.yaw07 #sifFrontRig :is(#officeScene,#officeDust,#sifWarmFront){display:none!important}
-html.yaw07 #left07{visibility:hidden}
+
 #left07 button,.edge07{appearance:none;display:block;margin:0;padding:0;min-width:0;min-height:0;border:0;border-radius:0;clip-path:none;cursor:pointer;background:none;box-shadow:none;transform:none;touch-action:manipulation}
 #left07 button:focus-visible,.edge07:focus-visible{outline:2px solid #fbe0ad;outline-offset:1px}
-#left07 .lid07{position:absolute;inset:0;width:100%;height:100%;z-index:3;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.31,.03,.21,1);background:#262d2e;border-radius:2%;box-shadow:1cqw 1cqw 2cqw #0009}
-#left07 .lid07:before{content:'';display:block;position:absolute;inset:0;background:url('images/box07.webp') center/cover;transform:translateZ(.2cqw);backface-visibility:hidden;border-radius:2%}
-#left07 .lid07:after{transform:rotateY(180deg);backface-visibility:hidden;box-shadow:inset 0 0 0 3cqw #8a9393,inset 0 0 6cqw 4cqw black;mix-blend-mode:normal;opacity:.33}
+#left07 .lid07{position:absolute;inset:0;width:100%;height:100%;z-index:3;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.31,.03,.21,1);cursor:pointer;touch-action:manipulation;outline-offset:3px}
+#left07 .lid07:focus-visible{outline:2px solid #ffdfa2}
+#left07 .lid07 span{position:absolute;display:block;inset:0;border-radius:2%;backface-visibility:hidden;pointer-events:auto}
+#left07 .outer07{background:#242323 url('images/box07.webp') center/cover;transform:translateZ(.65cqw)}
+#left07 .inner07{background:linear-gradient(125deg,#151b1ee8,#293337fa),url('images/box07.webp') 5% 10%/280% auto;box-shadow:inset 0 0 0 1cqw #495252,inset 0 0 0 3cqw #171e22,inset 0 0 6cqw 4cqw #070b0d;transform:rotateY(180deg) translateZ(.65cqw)}
+#left07 .lid07 .rim07{left:auto;right:-.65cqw;width:1.3cqw;top:1%;bottom:1%;background:linear-gradient(90deg,#14191a,#555c5a 65%,#282725);transform:rotateY(90deg);backface-visibility:visible}
 #left07.unlatched .lid07{transform:rotateY(-136deg)}
+html.yaw07 #left07{z-index:2147482038;background:none;pointer-events:none}
+html.yaw07 #left07 .room07{transition:none;transform-origin:50% 50%}
+html.yaw07 #left07 .stone07{opacity:var(--settle,0);transition:none}
+html.yaw07 #sifFrontRig{--camX:0px;--camY:0px;pointer-events:none}
 #left07.lab07.unlatched .room07{transform:translate(12%,8%) scale(1.94)}
 html.sif-powered #left07 .stone07{filter:brightness(.71)}
 html.sif-powered #left07 .cab07{filter:brightness(.76)}
@@ -104,11 +109,6 @@ body button.edge07:hover:before{opacity:1}
 body button.edge07:after{display:none}
 @media(pointer:coarse){body button.edge07{width:44px}}
 @media(prefers-reduced-motion:reduce){#left07 .room07,#left07 .lid07{transition:none}}
-/* Обратная сторона дверцы, когда петля проходит 90 градусов. */
-#left07 .lid07:before{transition:visibility 0s .125s}
-#left07.unlatched .lid07:before{visibility:hidden;transition-delay:.215s}
-#left07 .lid07:after{transform:none;visibility:hidden;transition:visibility 0s .125s;opacity:1;background:linear-gradient(125deg,#151b1ee8,#293337fa),url('images/box07.webp') 5% 10%/280% auto;box-shadow:inset 0 0 0 1cqw #495252,inset 0 0 0 3cqw #171e22,inset 0 0 6cqw 4cqw #070b0d}
-#left07.unlatched .lid07:after{visibility:visible;transition-delay:.215s}
 #sifWallView .rear-scene button.lamp-switch{width:3.6%;height:4.7%}
 body button.edge07:hover,body button.edge07:focus{box-shadow:none!important;transform:none!important;filter:none!important;outline-offset:-2px}
 body button.edge07:hover:before{opacity:.42}
@@ -2231,7 +2231,7 @@ document.addEventListener('keydown',e=>{
  const left07=document.createElement('section');
  left07.id='left07';left07.hidden=true;left07.setAttribute('aria-label','Левая стена');
  left07.classList.toggle('lab07',false);
- left07.innerHTML='<div class="room07"><div class="stone07"></div><div class="cab07"><div class="bank07" inert></div><button type="button" class="lid07" aria-expanded="false" aria-label="Открыть щиток"></button></div></div>';
+ left07.innerHTML='<div class="room07"><div class="stone07"></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div>';
  document.body.append(left07);
  const bank07=left07.querySelector('.bank07'),lid07=left07.querySelector('.lid07');
  let facing07=false,busy07=false,from07='front';
@@ -2250,6 +2250,7 @@ document.addEventListener('keydown',e=>{
   left07.classList.toggle('unlatched',show);bank07.inert=!show;
   lid07.setAttribute('aria-expanded',String(show));lid07.setAttribute('aria-label',show?'Закрыть щиток':'Открыть щиток');
  }
+ lid07.onkeydown=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lid07.click()}};
  lid07.onclick=()=>{if(!busy07){noise07(true);lidState07(bank07.inert)}};
  const set07=(b,on)=>b.setAttribute('aria-checked',String(on));
  const switches07=Array.from({length:10},(_,i)=>{
@@ -2318,85 +2319,56 @@ document.addEventListener('keydown',e=>{
   if(!opened)return;
   cancelAnimationFrame(frameId);step=0;turnTo=N;finishExit()
  }
- // Три ракурса на четверть оборота. Для каждого луча выбираем
- // снимок по азимуту, проецируя соседние ракурсы на одну экспозицию.
+ // 24 независимые экспозиции на маршрут. Все слои и интерактивные
+ // поверхности используют один и тот же индекс кадра.
  const fly07=makeCanvas(1,1);fly07.id='fly07';fly07.hidden=true;fly07.setAttribute('aria-hidden','true');document.body.append(fly07);
- const photos07=['office-sif.png','left07.webp','box07.webp','bends07.webp','lamp-warm-front.webp'].map(file=>{
-  const im=new Image();im.src='images/'+file;return im
- });
- const ready07=Promise.all(photos07.map(im=>im.decode().catch(()=>{})));
- function exposure07(back){
-  const [office,wall,box,corners,warm]=photos07;
+ const routes07=[
+  ['images/arc0-00.webp','images/arc0-01.webp','images/arc0-10.webp','images/arc0-20.webp'],
+  ['images/arc1-00.webp','images/arc1-01.webp','images/arc1-10.webp','images/arc1-20.webp']
+ ].map(files=>files.map(src=>{const im=new Image();im.decoding='async';im.src=src;return im}));
+ const prepare07=frames=>Promise.all(frames.map(im=>im.decode())).then(()=>true,()=>false);
+ const room07=left07.querySelector('.room07');
+ const arcLen=24;
+ function arcPlayer07(back,frames){
   const w=innerWidth,h=innerHeight,sign=back?1:-1;
-  const plateW=back?geometry.rightW:readPx('--sceneW',w*1.6);
-  const plateH=back?plateW/rearAspect:readPx('--sceneH',h*1.6);
-  const dx=back?panX:readPx('--camX',0),dy=back?panY:readPx('--camY',0)-readPx('--offsetY',0);
-  const near=plateW/lens,far=Math.max(w*.8,h*.74),mid=Math.max(w*.86,h*.78);
-  const scale=Math.min(1,1024/w,720/h),W=fly07.width=Math.ceil(w*scale),H=fly07.height=Math.ceil(h*scale);
-  const c=fly07.getContext('2d',{alpha:false}),raw=makeCanvas(W,H),g=raw.getContext('2d',{alpha:false});
-  const dark=root.hasAttribute('data-tripped'),heat=clamp(zRun?.light??Number(deskLampOn),0,1.8);
-  const light=mainOn(),power=dark?.24:deskLampOn?.95:light?.71:.46;
-  const side=makeCanvas(W,H),a=side.getContext('2d');
-  a.fillStyle='#030709';a.fillRect(0,0,W,H);a.globalAlpha=power;a.drawImage(wall,0,0,W,H);a.globalAlpha=1;
-  if(heat){
-   const glow=a.createRadialGradient(.02*W,.74*H,0,.02*W,.74*H,W*.74);
-   glow.addColorStop(0,'#ffb25499');glow.addColorStop(1,'#ffb25400');
-   a.globalAlpha=Math.min(1,power*heat);a.fillStyle=glow;a.fillRect(0,0,W,H);a.globalAlpha=1
-  }
-  const size=Math.min(.36*H,.39*W);
-  a.shadowBlur=size*.11;a.shadowOffsetY=size*.06;a.shadowColor='#000';
-  a.fillStyle='#070809';a.fillRect(.425*W-size/2,.42*H-size/2,size,size);a.shadowBlur=0;a.shadowColor='transparent';
-  a.globalAlpha=dark?.47:deskLampOn?1:light?.76:.57;
-  a.drawImage(box,.425*W-size/2,.42*H-size/2,size,size);
-  const corner=makeCanvas(960,540),b=corner.getContext('2d');
-  b.fillStyle='#000';b.fillRect(0,0,960,540);b.globalAlpha=dark?.23:deskLampOn?.94:light?.74:.39;
-  b.drawImage(corners,0,back?666:0,1182,663,0,0,960,540);
-  if(heat){
-   b.globalAlpha=Math.min(1,heat*(back?.6:.14));const grad=b.createLinearGradient(0,0,960,0);
-   grad.addColorStop(0,'#da853800');grad.addColorStop(.24,'#da85387d');grad.addColorStop(1,back?'#dc914b96':'#bd783000');b.globalCompositeOperation='screen';b.fillStyle=grad;b.fillRect(0,0,960,540)
-  }
-  const desk=makeCanvas(1280,720),d=desk.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,1280,720);
-  if(back){paintRear(performance.now(),true);d.drawImage(rearCanvas,0,0,1280,720);if(dark){d.globalAlpha=.27;d.drawImage(rearPlate,0,0,1280,720)}}
-  else{
-   d.globalAlpha=frontLight();d.drawImage(office,0,0,1280,720);
-   if(heat&&lampLoaded(warm)){d.globalAlpha=Math.min(1,heat);d.globalCompositeOperation='lighter';d.drawImage(warm,0,0,1280,720)}
-  }
-  const views=[
-   [desk,0,near,plateW,plateH,dx,dy],
-   [corner,Math.PI/4,mid,mid*1.24,Math.max(h*1.04,mid*.72),0,0],
-   [side,Math.PI/2,far,w,h,0,0]
-  ];
-  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-  return p=>{
-   const yaw=p*Math.PI/2,speed=Math.sin(Math.PI*p),dip=.024*H*speed*speed;
-   const f=near*(1-p)+far*p;
-   const step=3,begin=smooth(p/.2),end=smooth((1-p)/.2);
-   g.fillStyle='#020507';g.fillRect(0,0,W,H);
-   for(let x=0;x<W;x+=step){
-    const u=(x+step*.5-W*.5)*w/W,off=Math.atan(sign*u/f),theta=yaw+off;
-    const base=theta>Math.PI/4?1:0;
-    const blend=base?smooth((theta-.96)/.25):smooth((theta-.40)/.21);
-    // В крайних кадрах сохраняем весь исходный вид, включая поля при движении мышью.
-    const mix=base?1-(1-blend)*end:blend*begin;
-    for(let k=base;k<=base+1;k++){
-     if(k===base&&mix===1||k!==base&&!mix)continue;
-     const [im,center,fl,pw,ph,cx,cy]=views[k],angle=theta-center,cos=Math.cos(angle);
-     const zoom=f*cos/(fl*Math.cos(off));
-     const sx=(.5+(sign*fl*Math.tan(angle)-cx)/pw)*im.width;
-     const sw=step*w/W*im.width/(pw*zoom)*Math.cos(off)/cos;
-     const dh=Math.max(H+2*Math.abs(dip),ph*zoom*H/h);
-     const top=clamp((H-dh)*.5+cy*zoom*H/h-dip,H-dh,0);
-     g.globalAlpha=k===base?1:mix;
-     g.drawImage(im,clamp(sx-sw/2,0,im.width-sw),0,sw,im.height,x,top,step,dh)
-    }
+  const startW=back?geometry.rightW:readPx('--sceneW',w*1.6);
+  const startH=back?startW/rearAspect:readPx('--sceneH',h*1.6);
+  const x0=back?panX:readPx('--camX',0),y0=back?panY:readPx('--camY',0)-readPx('--offsetY',0);
+  const light=frontLight(),scale=Math.min(1,Math.sqrt(1296000/(w*h)));
+  const W=fly07.width=Math.round(w*scale),H=fly07.height=Math.round(h*scale);
+  const c=fly07.getContext('2d',{alpha:false});
+  let previous07=-1;
+  return i=>{
+   if(previous07===i)return;
+   previous07=i;
+   const p=.5-.5*Math.cos(Math.PI*i/arcLen),yaw=90*p,k=i-1;
+   const rw=startW+(w-startW)*p,rh=startH+(h-startH)*p;
+   const dx=x0*(1-p)**2,dy=y0*(1-p)**2-h*.024*Math.sin(Math.PI*p)**2;
+   const rect=[((w-rw)/2+dx)*W/w,((h-rh)/2+dy)*H/h,rw*W/w,rh*H/h];
+   const dark=root.hasAttribute('data-tripped'),heat=dark?0:zRun?.light??Number(deskLampOn);
+   const levels=back?rearLightTargets():null;
+   const desk=back?(dark?.27:Math.min(1,levels[0]*.45+levels.slice(1).reduce((a,b)=>a+b,0)*.09)):dark?.105:light;
+   const side=dark?.24:heat?.95:mainOn()?.71:.46;
+   c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle='#000';c.fillRect(0,0,W,H);
+   c.globalCompositeOperation='lighter';
+   function tile(im,j,cols,tw,gain){
+    if(gain<=0)return;
+    const th=tw*9/16;
+    c.globalAlpha=Math.min(1,gain);
+    c.drawImage(im,(j%cols)*tw,Math.floor(j/cols)*th,tw,th,...rect);
    }
-   g.globalAlpha=1;c.globalAlpha=1;c.drawImage(raw,0,0);
-   // Короткая горизонтальная выдержка только на скорости.
-   const blur=speed*W*.011;
-   if(blur>.55){for(let j=1;j<=4;j++){c.globalAlpha=1/(j+1);c.drawImage(raw,(j%2?1:-1)*Math.ceil(j/2)*blur*.5,0)}c.globalAlpha=1}
+   tile(frames[Math.floor(k/12)],k%12,4,960,desk);
+   tile(frames[3],k,6,640,side);
+   if(heat>0){tile(frames[2],k,6,512,heat);if(heat>1)tile(frames[2],k,6,512,heat-1)}
+   c.globalAlpha=1;c.globalCompositeOperation='source-over';
+   // У щитка и монитора нет дублей в кадрах. Их положение задаёт тот же объектив.
+   const f=rw/lens,cam=shift(dx,dy)+'scaleY('+(rh*16/(9*rw))+') perspective('+f+'px) translateZ('+f+'px) ';
+   left07.style.visibility=yaw>=24?'visible':'hidden';
+   left07.style.setProperty('--settle',String(clamp((i-19)/5,0,1)));
+   if(yaw>=24)room07.style.transform=cam+'rotateY('+(sign*(yaw-90))+'deg) translateZ('+(-w/lens)+'px) scaleY('+(w*9/(16*h))+')';
    if(!back){
-    frontRig.style.visibility=p<.59?'visible':'hidden';
-    frontRig.style.transform=shift(0,-dip*h/H)+'perspective('+f+'px) translateZ('+f+'px) rotateY('+(-90*p)+'deg) translateZ('+(-near)+'px)';
+    frontRig.style.visibility=yaw<58?'visible':'hidden';
+    if(yaw<58)frontRig.style.transform=cam+'rotateY('+(-yaw)+'deg) translateZ('+(-startW/lens)+'px) scaleY('+(startW*9/(16*startH))+') translateY('+readPx('--offsetY',0)+'px)';
    }
   }
  }
@@ -2405,32 +2377,40 @@ document.addEventListener('keydown',e=>{
   const entering=dest==='wall',back=entering?isBack07():dest==='back';
   if(entering===facing07)return;
   busy07=true;hideEdgeHint();nav07();
+  const frames=routes07[Number(back)],decoded=cameraMotion()?prepare07(frames):Promise.resolve(false);
   try{
    if(entering)from07=back?'back':'front';
-   if(!entering&&!bank07.inert){lidState07(false);if(cameraMotion())await new Promise(r=>setTimeout(r,520))}
+   if(!entering){
+    if(!bank07.inert)lidState07(false);
+    // Даже при повторном клике ждём реального конца движения дверцы и камеры.
+    await Promise.allSettled([room07,lid07].flatMap(el=>el.getAnimations().map(anim=>anim.finished)))
+   }
    if(back&&!rearPrepared){await rearPlate.decode().catch(()=>{});prepareRear();if(!rearPrepared)return}
-   if(cameraMotion()&&!photos07.every(lampLoaded))await Promise.race([ready07,new Promise(r=>setTimeout(r,650))]);
+   const play=await Promise.race([decoded,new Promise(r=>setTimeout(()=>r(false),1800))]);
    if(entering){left07.hidden=false;heat07()}
    else if(back)showBack07();else showFront07();
    root.classList.add('yaw07');root.classList.remove('at07');
-   if(cameraMotion()&&photos07.slice(0,4).every(lampLoaded)){
-    const paint=exposure07(back);fly07.hidden=false;
-    paint(entering?0:1);
+   if(play&&cameraMotion()){
+    const paint=arcPlayer07(back,frames);fly07.hidden=false;
+    paint(entering?1:arcLen);
     await new Promise(resolve=>{
      let start;
-     function frame07(now){
+     function tick(now){
       start??=now;const t=Math.min(1,(now-start)/turnDuration);
-      if(t>=1){resolve();return}
-      const p=.5-.5*Math.cos(Math.PI*t);
-      paint(entering?p:1-p);requestAnimationFrame(frame07)
+      if(t>=1){paint(entering?arcLen:1);resolve();return}
+      paint(clamp(Math.round((entering?t:1-t)*arcLen),1,arcLen));
+      requestAnimationFrame(tick)
      }
-     requestAnimationFrame(frame07)
+     requestAnimationFrame(tick)
     })
    }
    facing07=entering;left07.hidden=!entering;
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
    fly07.hidden=true;frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
+   room07.style.transform='';left07.style.visibility='';left07.style.removeProperty('--settle');
+   // Не передавать остаточный угол в плавное приближение щитка.
+   if(facing07)void room07.offsetWidth;
    root.classList.remove('yaw07');busy07=false;nav07();requestAnimationFrame(refreshEdgeHint)
   }
  }
