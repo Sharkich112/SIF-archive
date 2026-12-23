@@ -108,7 +108,8 @@ html[data-tripped] #sifWallView .rear-scene .lamp-switch::before{display:none!im
 #left07 .cast19{pointer-events:none;position:absolute;inset:0;opacity:var(--cool18,0)}
 #left07 .cast19:before,#left07 .cast19:after{content:'';position:absolute;inset:0}
 #left07 .cast19:before{background:url('images/left14.webp') center/100% 100% no-repeat;mask-image:radial-gradient(ellipse 78% 69% at 103% 54%,#000 0%,#000e 24%,#0008 46%,#0003 67%,transparent 90%),linear-gradient(90deg,black 73%,#000e 79%,#0008 87%,#0002 95%,transparent);mask-composite:intersect}
-#left07 .cast19:after{right:-32%;background:radial-gradient(ellipse 40% 54% at 68% 54%,#19476699,#133c5866 25%,#0b243832 52%,transparent 86%);mask-image:linear-gradient(90deg,transparent 28%,#000 65%,#000b 75%,#0003 86%,transparent 96%)}
+/* Отражение закреплено на бетоне. Дальний край уходит за угол к столу. */
+#left07 .cast19:after{left:34%;right:-55%;background:linear-gradient(165deg,#0313211c,#12345165 51%,#081f3326),url('images/left14.webp') 91% 47%/233% 127% no-repeat;background-blend-mode:screen;mask-image:linear-gradient(90deg,transparent,#0003 21%,#0007 41%,#000b 59%,#0006 75%,transparent 98%),linear-gradient(transparent,#0007 22%,black 53%,#0008 79%,transparent);mask-composite:intersect}
 #left07 .outer07:before{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--cool18,0);background:linear-gradient(90deg,#000a,transparent 73%,#377da54a 98%,#9ad6ff91);box-shadow:inset -.36cqw 0 .23cqw #91c6ee8c}
 #left07 .cab07:after{content:'';position:absolute;pointer-events:none;inset:0;opacity:var(--cool18,0);border-radius:2%;box-shadow:-6cqw 1cqw 5cqw -2.5cqw #000d,inset -.38cqw 0 .28cqw #669ec74a}
 #left07 .stone07:after{opacity:var(--warm18,0);background-image:url('images/bounce14.webp'),url('images/left14.webp');background-blend-mode:screen;mix-blend-mode:plus-lighter;mask-image:linear-gradient(90deg,black 10%,#000c 34%,#0004 61%,transparent 86%);filter:sepia(.26)}
@@ -156,7 +157,6 @@ html[data-tripped] #sifWallView .rear-scene .lamp-switch::before{display:none!im
 @keyframes fade17{0%{opacity:.94}100%{opacity:0}}
 body button.edge07{position:fixed;z-index:2147482050}
 html.yaw07 #left07 .room07{will-change:transform}
-html.yaw07 #left07 .cast19{will-change:opacity}
 html.yaw07 #left07 .bank07[inert]{visibility:hidden}
 html.yaw07 #sifFrontRig #powerControl{backdrop-filter:none!important}
 html.yaw07 #sifFrontRig :is(#loginScreen,#sifDesktop,main)::after,html.yaw07 #sifFrontRig main::before{animation-play-state:paused!important}
@@ -2440,7 +2440,7 @@ document.addEventListener('keydown',e=>{
  const idle07=fn=>window.requestIdleCallback?window.requestIdleCallback(fn,{timeout:1200}):setTimeout(fn,120);
  // Готовим свет до поворота. Смещение взгляда применяется отдельно при показе.
  function bakeWorker07(){
-  self.onmessage=async({data:{urls,gains,width,corner,lens}})=>{
+  self.onmessage=async({data:{urls,gains,width}})=>{
    const h=width*9/16,canvas=new OffscreenCanvas(width,h),ctx=canvas.getContext('2d',{alpha:false});
    const images=[];
    try{
@@ -2463,13 +2463,12 @@ document.addEventListener('keydown',e=>{
      add(images[3],k,6,gains[1]);
      add(images[2],k,6,gains[2]);
      if(gains[2]>1)add(images[2],k,6,gains[2]-1);
-     if(corner)bounce07Frame(ctx,[0,0,width,h],45*(1-Math.cos(Math.PI*(k+1)/24)),gains[3],corner,lens);
      const frame=canvas.transferToImageBitmap();
      self.postMessage({k,frame},[frame]);
     }
     self.postMessage({done:true});
    }catch{self.postMessage({failed:true})}
-   finally{corner?.close();for(const image of images)image?.close()}
+   finally{for(const image of images)image?.close()}
   };
  }
  function gains07(back,light){
@@ -2477,7 +2476,7 @@ document.addEventListener('keydown',e=>{
   const levels=rearLightTargets();
   const desk=back?(dark?0:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
   const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
-  return [desk,Math.min(.92,cool*.13+heat*(back?.24:.12)),heat,!back&&!dark&&mainOn()?light:0];
+  return [desk,Math.min(.92,cool*.13+heat*(back?.24:.12)),heat];
  }
  const banks07=[[],[]],keys07=['',''];
  let baker07=null,failed07=false;
@@ -2491,9 +2490,9 @@ document.addEventListener('keydown',e=>{
   const lit=anomaly==='666'?.65:root.classList.contains('sif-powered')?1:.13;
   for(const n of (isBack07()||facing07&&from07==='back'?[1,0]:[0,1])){
    const gains=gains07(n,lit),key=gains.join('/');
-   if(keys07[n]===key||gains[3]&&!cornerReady07)continue;
+   if(keys07[n]===key)continue;
    drop07(n);
-   const url=URL.createObjectURL(new Blob([bounce07Frame.toString(),'\n('+bakeWorker07.toString()+')()'],{type:'text/javascript'}));
+   const url=URL.createObjectURL(new Blob(['\n('+bakeWorker07.toString()+')()'],{type:'text/javascript'}));
    try{
     const worker=baker07=new Worker(url);
     const stop=failed=>{
@@ -2507,12 +2506,7 @@ document.addEventListener('keydown',e=>{
      banks07[n][data.k]=data.frame;
     };
     keys07[n]=key;
-    const send=corner=>{
-     if(baker07!==worker){corner?.close();return}
-     worker.postMessage({urls:routes07[n].map(im=>im.src),gains,width:frameWidth07(),corner,lens},corner?[corner]:[]);
-    };
-    if(gains[3])createImageBitmap(corner07).then(send).catch(()=>stop(true));
-    else send(null);
+    worker.postMessage({urls:routes07[n].map(im=>im.src),gains,width:frameWidth07()});
    }catch{baker07?.terminate();baker07=null;failed07=true;drop07(n)}
    finally{URL.revokeObjectURL(url)}
    break;
@@ -2532,38 +2526,7 @@ document.addEventListener('keydown',e=>{
  if(document.readyState==='complete')warmTurns07();
  else window.addEventListener('load',warmTurns07,{once:true});
  const room07=left07.querySelector('.room07');
- const cast07=room07.querySelector('.cast19'),stone07=room07.querySelector('.stone07');
- // Отражение экрана на бетоне между шкафом и столом. Текстура одна на весь поворот.
- const corner07=makeCanvas(576,360);
- let cornerReady07=false;
- const concrete07=new Image();
- concrete07.onload=()=>{
-  const c=corner07.getContext('2d'),w=concrete07.naturalWidth,h=concrete07.naturalHeight;
-  c.drawImage(concrete07,w*.51,h*.08,w*.43,h*.79,0,0,576,360);
-  c.globalCompositeOperation='screen';
-  c.fillStyle='#061320';c.fillRect(0,0,576,360);
-  c.globalCompositeOperation='destination-in';
-  const falloff=(g,stops)=>{
-   for(const [x,a] of stops)g.addColorStop(x,'rgba(0,0,0,'+a+')');
-   c.fillStyle=g;c.fillRect(0,0,576,360);
-  };
-  cornerReady07=true;
-  falloff(c.createLinearGradient(0,0,576,0),[[0,0],[.12,.08],[.3,.5],[.47,.76],[.59,.78],[.72,.52],[.86,.13],[1,0]]);
-  falloff(c.createLinearGradient(0,0,0,360),[[0,0],[.16,.16],[.36,.74],[.51,1],[.6,.93],[.73,.46],[.88,.08],[1,0]]);
- };
- concrete07.src='images/left14.webp';
- function bounce07Frame(c,rect,yaw,light,corner07,lens){
-  if(!light||yaw<=6||yaw>=84)return;
-  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const [x,y,w,h]=rect,angle=(yaw-44)*Math.PI/180;
-  const center=.5+Math.tan(angle)/lens;
-  const spread=.88/Math.cos(angle);
-  const a=clamp(Math.min((yaw-6)/27,(84-yaw)/36),0,1);
-  c.globalCompositeOperation='lighter';
-  c.globalAlpha=clamp(light,0,1)*a*a*(3-2*a);
-  c.drawImage(corner07,x+(center-spread/2)*w,y+.05*h,spread*w,.89*h);
-  c.globalAlpha=1;c.globalCompositeOperation='source-over';
- }
+ const stone07=room07.querySelector('.stone07');
  const arcLen=24;
  function arcPlayer07(back,frames){
   const w=innerWidth,h=innerHeight,sign=back?1:-1;
@@ -2605,21 +2568,17 @@ document.addEventListener('keydown',e=>{
    tile(frames[3],k,6,640,side);
    if(heat>0){tile(frames[2],k,6,512,heat);if(heat>1)tile(frames[2],k,6,512,heat-1)}
    c.globalAlpha=1;c.globalCompositeOperation='source-over';
-   if(gains[3])bounce07Frame(c,rect,yaw,gains[3],corner07,lens);
    }
    // У щитка и монитора нет дублей в кадрах. Их положение задаёт тот же объектив.
    const f=rw/lens,cam=shift(dx,dy)+'scaleY('+(rh*16/(9*rw))+') perspective('+f+'px) translateZ('+f+'px) ';
-   left07.style.visibility=yaw>=24?'visible':'hidden';
+   const inView=back?yaw>=12:yaw>=1;
+   left07.style.visibility=inView?'visible':'hidden';
    // Тёплая стена входит в поле зрения раньше со стороны терминала.
    // Со стороны лампы дольше сохраняем край столешницы в кадре.
    const u=clamp((i-(back?16:13))/(back?8:11),0,1);
    const settle=u*u*(3-2*u);
-   if(!back){
-    const blend=clamp((yaw-34)/53,0,1);
-    cast07.style.opacity=String(cold18*(.06+.94*blend*blend*(3-2*blend)));
-   }
    if(settle!==settled07){settled07=settle;stone07.style.opacity=String(settle)}
-   if(yaw>=24)room07.style.transform=cam+'rotateY('+(sign*(yaw-90))+'deg) translateZ('+(-w/lens)+'px) scaleY('+(w*9/(16*h))+')';
+   if(inView)room07.style.transform=cam+'rotateY('+(sign*(yaw-90))+'deg) translateZ('+(-w/lens)+'px) scaleY('+(w*9/(16*h))+')';
    if(!back){
     frontRig.style.visibility=yaw<58?'visible':'hidden';
     if(yaw<58)frontRig.style.transform=cam+'rotateY('+(-yaw)+'deg) translateZ('+(-startW/lens)+'px) scaleY('+(startW*9/(16*startH))+') translateY('+offset+'px)';
@@ -2674,7 +2633,7 @@ document.addEventListener('keydown',e=>{
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
    fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
-   room07.style.transform='';left07.style.visibility='';stone07.style.opacity='';cast07.style.opacity='';
+   room07.style.transform='';left07.style.visibility='';stone07.style.opacity='';
    // Не передавать остаточный угол в плавное приближение щитка.
    if(facing07)void room07.offsetWidth;
    root.classList.remove('yaw07');busy07=false;nav07();requestAnimationFrame(refreshEdgeHint)
