@@ -2156,15 +2156,18 @@ function closePhoto(){
  returning35=true;
  inspect.classList.add('return35');
  inspect.classList.remove('flip');
- // После изменения размеров окна у рамки и планшета новые координаты.
- // При раннем закрытии разворачиваем уже начатое движение без скачка.
- if(anim.playState==='finished'){
-  anim.effect.setKeyframes(deskPose35(rearScene.getBoundingClientRect()));
- }
- const duration=Math.min(540,anim.currentTime);
- deskFade35=inspect.animate([{opacity:1},{offset:.62,opacity:1},{opacity:0}],{duration,fill:'both'});
- anim.onfinish=()=>{if(deskLift33===anim&&returning35)finishInspect35()};
- anim.reverse();
+ // Берём текущую позу до отмены подъёма, даже если его прервали.
+ const el=anim.effect.target;
+ const current=anim.playState==='finished'?null:getComputedStyle(el).transform;
+ const duration=Math.min(240,anim.currentTime);
+ anim.cancel();
+ const [desk,front]=deskPose35(rearScene.getBoundingClientRect());
+ const start=current&&current!=='none'?{transform:current}:front;
+ const drop=deskLift33=el.animate([start,desk],{
+  duration,easing:'cubic-bezier(.12,.48,.28,1)',fill:'both'
+ });
+ deskFade35=inspect.animate([{opacity:1},{offset:.56,opacity:1},{opacity:0}],{duration,fill:'both'});
+ drop.onfinish=()=>{if(deskLift33===drop&&returning35)finishInspect35()};
 }
 inspect.oncancel=e=>{e.preventDefault();closePhoto()};
 // Начало подъёма в координатах фотографии стола, включая текущий параллакс.
@@ -3043,9 +3046,9 @@ document.addEventListener('sif-power',close);next();d.lastElementChild.focus({pr
 <style>
 #inspect{background:radial-gradient(ellipse,#09131c24,#01050abb);backdrop-filter:blur(7px)}
 #inspect::backdrop{background:#01040555}
-#inspect.return35::backdrop{background:transparent;transition:background .28s}
-#inspect.return35 .card{transition-duration:.32s}
-#inspect.return35[open] nav{filter:opacity(0);transition:filter .13s}
+#inspect.return35::backdrop{background:transparent;transition:background .20s}
+#inspect.return35 .card{transition:transform .16s ease-out}
+#inspect.return35[open] nav{filter:opacity(0);transition:filter .08s}
 #inspect.return35 :is(.card,button){pointer-events:none}
 #inspect .card>div{border:0;box-shadow:0 12px 30px #000b;border-radius:0.4%;background:url(images/easel.webp) center/100% 100% no-repeat;filter:brightness(.63) saturate(.62)}
 html.sif-desk-lamp-on #inspect .card>div{filter:brightness(.95) sepia(.13)}
