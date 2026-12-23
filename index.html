@@ -2522,6 +2522,34 @@ document.addEventListener('keydown',e=>{
  if(document.readyState==='complete')warmTurns07();
  else window.addEventListener('load',warmTurns07,{once:true});
  const room07=left07.querySelector('.room07');
+ // Отражение экрана на бетоне между шкафом и столом. Текстура одна на весь поворот.
+ const corner07=makeCanvas(576,360);
+ const concrete07=new Image();
+ concrete07.onload=()=>{
+  const c=corner07.getContext('2d'),w=concrete07.naturalWidth,h=concrete07.naturalHeight;
+  c.drawImage(concrete07,w*.51,h*.08,w*.43,h*.79,0,0,576,360);
+  c.globalCompositeOperation='screen';
+  c.fillStyle='#061320';c.fillRect(0,0,576,360);
+  c.globalCompositeOperation='destination-in';
+  const falloff=(g,stops)=>{
+   for(const [x,a] of stops)g.addColorStop(x,'rgba(0,0,0,'+a+')');
+   c.fillStyle=g;c.fillRect(0,0,576,360);
+  };
+  falloff(c.createLinearGradient(0,0,576,0),[[0,0],[.12,.08],[.3,.5],[.47,.76],[.59,.78],[.72,.52],[.86,.13],[1,0]]);
+  falloff(c.createLinearGradient(0,0,0,360),[[0,0],[.16,.16],[.36,.74],[.51,1],[.6,.93],[.73,.46],[.88,.08],[1,0]]);
+ };
+ concrete07.src='images/left14.webp';
+ function bounce07Frame(c,rect,yaw,light){
+  if(yaw<=6||yaw>=84||!mainOn()||root.hasAttribute('data-tripped'))return;
+  const [x,y,w,h]=rect,angle=(yaw-44)*Math.PI/180;
+  const center=.5+Math.tan(angle)/lens;
+  const spread=.88/Math.cos(angle);
+  const a=clamp(Math.min((yaw-6)/25,(84-yaw)/26),0,1);
+  c.globalCompositeOperation='lighter';
+  c.globalAlpha=clamp(light,0,1)*a*a*(3-2*a);
+  c.drawImage(corner07,x+(center-spread/2)*w,y+.05*h,spread*w,.89*h);
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';
+ }
  const arcLen=24;
  function arcPlayer07(back,frames){
   const w=innerWidth,h=innerHeight,sign=back?1:-1;
@@ -2565,6 +2593,7 @@ document.addEventListener('keydown',e=>{
    if(heat>0){tile(frames[2],k,6,512,heat);if(heat>1)tile(frames[2],k,6,512,heat-1)}
    c.globalAlpha=1;c.globalCompositeOperation='source-over';
    }
+   if(!back)bounce07Frame(c,rect,yaw,light);
    // У щитка и монитора нет дублей в кадрах. Их положение задаёт тот же объектив.
    const f=rw/lens,cam=shift(dx,dy)+'scaleY('+(rh*16/(9*rw))+') perspective('+f+'px) translateZ('+f+'px) ';
    left07.style.visibility=yaw>=24?'visible':'hidden';
