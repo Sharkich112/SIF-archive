@@ -89,7 +89,15 @@ html.yaw07 #left07 .stone07{opacity:0;transition:none;will-change:opacity}
 html.yaw07 #sifFrontRig{--camX:0px;--camY:0px;pointer-events:none}
 #left07.lab07.unlatched .room07{transform:translate(11.13%,8%) scale(1.94)}
 html[data-z336=yin] #left07 :is(.stone07,.cab07){transition:none}
-html[data-tripped] #sifWallView .rear-scene canvas{visibility:hidden}
+html[data-tripped] #sifWallView .rear-scene .z336Pad{visibility:hidden}
+#sifWallView button.padHit32{all:unset;position:absolute;left:32%;top:67%;width:19%;height:13%;cursor:zoom-in;pointer-events:auto;transform:rotate(-3.5deg)}
+#sifWallView button.padHit32::before,#sifWallView button.padHit32::after{display:none!important}
+#inspect .padWrap32,#inspect.tablet32 .card{display:none}
+#inspect.tablet32 .padWrap32{display:block;position:relative;width:min(87vw,112vh,940px);filter:drop-shadow(0 16px 21px #000b)}
+#inspect .padWrap32 canvas{display:block;width:100%;height:auto}
+#inspect button.padSwitch32{all:unset;position:absolute;left:91%;top:58%;width:8%;height:19%;cursor:pointer;border-radius:20%}
+#inspect button.padSwitch32:focus-visible,#sifWallView button.padHit32:focus-visible{outline:2px solid #8ccdc6}
+#inspect.tablet32 nav button{min-width:8em}
 html[data-tripped] #sifWallView .rear-scene .lamp-switch::before{display:none!important}
 /* Светильник и щиток закреплены на одной плоскости, в том числе во время поворота. */
 #left07 .room07{--case-size:calc(min(36vh,39vw) / var(--overscan07))}
@@ -1836,7 +1844,8 @@ function zStrike(a){
   document.dispatchEvent(new Event('sif-breaker-trip'));
   zLamp(false);zState('');zDoor.hidden=true;
   amount.fill(0);deskLevels.fill(0);
-  if(inspect.open)closePhoto();
+  if(inspect.open&&!inspect.classList.contains('tablet32'))closePhoto();
+  paintRear(performance.now(),true);
   enlarge(false);
   for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
   trip07();
@@ -1989,11 +1998,169 @@ function enterPin(k){
 for(const k of '123456789⌫0✓'){const key=document.createElement('button');key.type='button';key.textContent=k;key.setAttribute('aria-label',k==='✓'?'Подтвердить':k==='⌫'?'Стереть':k);key.onclick=()=>enterPin(k);pad.append(key)}
 const hit=document.createElement('button');hit.className='inspectHit';hit.setAttribute('aria-label','Осмотреть фотографию');rearObjects.append(hit);
 const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="lift"><div class="card"><div class="print"><i></i></div><div class="board"><span>3012</span></div></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
+// Карманный терминал. Питание не связано с автоматами офиса.
+const padFace32=makeCanvas(840,496),padTile32=makeCanvas(640,284),padHalo32=makeCanvas(640,284);
+let padOn32=false,padKey32='',padClock32='';
+function padTime32(){return new Date().toTimeString().slice(0,5)}
+function padDraw32(){
+ const c=padFace32.getContext('2d');
+ c.clearRect(0,0,840,496);
+ function grad(x,y,u,v,...colors){const g=c.createLinearGradient(x,y,u,v);colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));return g}
+ function round(x,y,w,h,r,fill,line,width=1){
+  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
+  if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke()}
+ }
+ const metal=grad(0,0,820,510,'#616962','#232c2e','#394344','#1c2629','#515651');
+ round(2,3,836,492,36,'#090d0d');
+ round(5,5,830,480,33,metal,'#848780',3);
+ round(13,12,814,464,27,grad(0,0,50,456,'#384044','#1c2428','#262e30'),'#0b1012',4);
+ for(const x of [3,762])for(const y of [5,414]){
+  round(x,y,75,72,21,'#141a1d','#454b49',2);
+  for(let i=0;i<4;i++)round(x+9,y+19+i*11,56,6,2,'#0c1114','#292f32');
+ }
+ for(const x of [27,812])for(let i=0;i<9;i++)round(x-9,102+i*14,18,6,3,'#080c0e','#484d4e');
+ for(const x of [61,779])for(const y of [58,427]){
+  round(x-11,y-11,22,22,11,'#080a0b','#545a59');
+  round(x-8,y-8,16,16,8,grad(x,y-8,x,y+8,'#80827b','#323538'),'#15191b');
+  c.save();c.translate(x,y);c.rotate(Math.sin(x*y)*2);c.fillStyle='#111619';c.fillRect(-6,-2,12,4);c.restore();
+ }
+ let seed=789;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<15000;i++){
+  const x=6+rand()*828,y=8+rand()*474;
+  if((x<20||x>817)&&(y<28||y>454))continue;
+  c.fillStyle=i%2?'#ffffff10':'#00000028';c.fillRect(x,y,1+rand()*2,1.3);
+ }
+ round(75,35,690,412,17,'#0a0e10','#535a59',2);
+ round(83,42,674,396,12,'#161d20','#030505',4);
+ round(92,51,656,378,7,grad(0,30,190,420,'#162026','#080e11','#030506'),'#030708',3);
+ c.textAlign='center';c.fillStyle='#a1a39b';c.font='bold 17px monospace';c.fillText('С И Ф    /    ПТ-27',420,469);
+ round(776,296,42,75,12,'#090d0f','#545a5b',2);
+ round(780,299,34,65,10,grad(0,298,0,364,'#505956','#20272b'),'#0a1012',2);
+ c.strokeStyle=padOn32?'#9cfada':'#d5d5c9';c.lineWidth=2.8;c.beginPath();c.arc(797,333,10,-1,Math.PI+1);c.stroke();c.fillStyle=c.strokeStyle;c.fillRect(795.5,319,3,13);
+ round(792,264,10,10,5,padOn32?'#9cfada':'#080c0e');
+ padClock32=padTime32();
+ if(padOn32){
+  round(92,51,656,378,7,grad(0,50,400,440,'#18424a','#102e36','#0a2129'));
+  c.fillStyle='#79cabc';c.textAlign='left';c.font='bold 19px monospace';c.fillText('СИФ   /   КОМПЛЕКС 27',122,98);
+  round(659,81,48,18,3,'transparent','#88d3be',2);round(708,86,4,8,1,'#88d3be');
+  for(let i=0;i<4;i++)round(663+i*11,85,8,10,1,'#88d3be');
+  c.fillStyle='#42676a';for(const y of [120,361])c.fillRect(120,y,600,1);
+  c.textAlign='center';c.fillStyle='#cbfff1';c.font='122px monospace';c.shadowColor='#69d5c95e';c.shadowBlur=14;c.fillText(padClock32,420,277);c.shadowBlur=0;
+  c.font='18px monospace';c.fillStyle='#85ccc0';c.fillText('АВТОНОМНОЕ ПИТАНИЕ',420,402);
+  c.fillStyle='#00000015';for(let y=53;y<429;y+=4)c.fillRect(92,y,656,1);
+ }
+ round(92,51,656,378,7,grad(110,40,393,476,'#d7f4ff11','#cedce005','#ffffff00'));
+}
+function padSprite32(levels){
+ const dark=root.hasAttribute('data-tripped');
+ const warm=dark?0:(zRun?.light??Number(deskLampOn));
+ let blue=dark?0:levels[0]*.39,ir=0;
+ if(!dark)for(let i=0;i<4;i++){const a=levels[i+1]*.157;if(usesIR(i))ir+=a;else blue+=a}
+ const key=[padOn32,padClock32,...[warm,blue,ir].map(v=>Math.round(v*32))].join('/');
+ if(key===padKey32)return padTile32;
+ padKey32=key;
+ const c=padTile32.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,640,284);
+ c.save();c.scale(2,2);
+ c.translate(157,72);c.rotate(-.061);
+ const shape=()=>{c.beginPath();c.moveTo(-66,-20);c.lineTo(65,-20);c.lineTo(75,16);c.quadraticCurveTo(77,22,70,22);c.lineTo(-72,22);c.quadraticCurveTo(-78,22,-76,16);c.closePath()};
+ c.save();c.translate(-warm*5,6);c.shadowColor='#000';c.shadowBlur=12;c.fillStyle='#000b';shape();c.fill();c.restore();
+ c.save();c.translate(0,4);c.fillStyle='#080b0c';shape();c.fill();c.restore();
+ for(let i=0;i<84;i++){
+  const q=i/84,w=132+22*q;
+  c.drawImage(padFace32,0,q*496,840,496/84,-w/2,-21+q*43,w,43/84+.32);
+ }
+ const sheen=c.createLinearGradient(-70,0,73,-25);
+ sheen.addColorStop(0,'#a4ced215');sheen.addColorStop(.55,'#7899ad03');sheen.addColorStop(1,'rgba(255,209,149,'+Math.min(.43,.2*warm)+')');
+ c.fillStyle=sheen;shape();c.fill();c.restore();
+ const im=c.getImageData(0,0,640,284),a=im.data;
+ for(let y=0;y<284;y++)for(let x=0;x<640;x++){
+  const j=(640*y+x)*4;if(!a[j+3])continue;
+  if(!a[j+3])continue;
+  const u=(x-314)/2,v=(y-144)/2+.061*u;
+  if(Math.abs(u)>79||v< -23||v>27)continue;
+  const light=warm*(.61+.0027*u),self=padOn32 ? .27 : 0;
+  const screen=padOn32&&Math.abs(u)<55+.205*v&&v> -16&&v<16;
+  a[j]*=screen?1:Math.min(1.48,self+blue*.68+ir*.46+light);
+  a[j+1]*=screen?1:Math.min(1.37,self+blue*.93+ir+light*.79);
+  a[j+2]*=screen?1:Math.min(1.21,self+blue*1.25+ir*.59+light*.55);
+ }
+ c.putImageData(im,0,0);
+ // Локальный отсвет затухает в пределах столешницы.
+ if(padOn32){
+  const glow=padHalo32.getContext('2d');
+  glow.clearRect(0,0,640,284);glow.save();glow.scale(2,2);glow.translate(157,73);glow.scale(1,.423);
+  const g=glow.createRadialGradient(0,0,25,0,0,149);
+  g.addColorStop(0,'#386d70aa');g.addColorStop(.52,'#24647250');g.addColorStop(1,'#10394500');
+  glow.fillStyle=g;glow.fillRect(-150,-150,300,300);
+  if(rearPlate.naturalWidth){
+   glow.globalCompositeOperation='source-atop';glow.globalAlpha=.6;
+   glow.drawImage(rearPlate,191/836*rearPlate.naturalWidth,272/470.5*rearPlate.naturalHeight,320/836*rearPlate.naturalWidth,142/470.5*rearPlate.naturalHeight,-157,-73/.423,320,142/.423)
+  }
+  glow.restore();
+  c.save();c.globalCompositeOperation='destination-over';c.drawImage(padHalo32,0,0);c.restore();
+ }
+ return padTile32;
+}
+function padProject32(ctx,rect,angle,levels){
+ if(Math.abs(angle)>63)return;
+ const sprite=padSprite32(levels),[x,y,w,h]=rect;
+ ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ if(!angle)ctx.drawImage(sprite,x+w*191/836,y+h*272/470.5,w*320/836,h*142/470.5);
+ else{
+  // Тот же угол и фокусное расстояние, что у заднего стола в обоих поворотах.
+  const a=angle*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
+  function project(i){
+   const u=(191+i*.5)/836-.5,z=cs+u*lens*sn;
+   return [x+w*(.5+(u*cs-sn/lens)/z),y+h*(.5+(272/470.5-.5)/z),h*142/470.5/z]
+  }
+  let prev=project(0);
+  for(let j=8;j<=640;j+=8){
+   const next=project(j),dw=next[0]-prev[0];
+   if(dw>0&&prev[0]<ctx.canvas.width&&next[0]>0){
+    ctx.save();ctx.translate(prev[0],prev[1]);ctx.transform(1,(next[1]-prev[1])/dw,0,1,0,0);
+    ctx.drawImage(sprite,j-8,0,8,284,0,0,dw+.3,(prev[2]+next[2])/2);ctx.restore()
+   }
+   prev=next
+  }
+ }
+ ctx.restore()
+}
+
 function flipPhoto(){inspect.classList.toggle('flip')}
-function closePhoto(){if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');hit.focus({preventScroll:true})}
-hit.onclick=()=>{inspect.classList.remove('flip');if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');inspect.querySelector('button').focus()};
-inspect.querySelector('.card').onclick=inspect.querySelector('button').onclick=flipPhoto;
+function closePhoto(){if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');
+ const tablet=inspect.classList.contains('tablet32');
+ inspect.classList.remove('tablet32');inspect.setAttribute('aria-label','Фотография в рамке');
+ inspectAction32.textContent='Перевернуть';(tablet?padHit32:hit).focus({preventScroll:true})}
+hit.onclick=()=>{inspect.classList.remove('flip');if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');inspectAction32.focus()};
+inspect.querySelector('.card').onclick=flipPhoto;
 inspect.querySelector('button:last-child').onclick=closePhoto;inspect.onclick=e=>{if(e.target===inspect)closePhoto()};
+const padHit32=document.createElement('button');padHit32.className='padHit32';padHit32.type='button';
+padHit32.setAttribute('aria-label','Осмотреть автономный терминал');rearObjects.append(padHit32);
+const padWrap32=document.createElement('div');padWrap32.className='padWrap32';
+const padSwitch32=document.createElement('button');padSwitch32.className='padSwitch32';padSwitch32.type='button';
+padWrap32.append(padFace32,padSwitch32);inspect.querySelector('.lift').append(padWrap32);
+const inspectAction32=inspect.querySelector('nav button');
+function padUpdate32(){
+ padDraw32();rearDirty=true;
+ inspectAction32.textContent=padOn32?'Выключить':'Включить';
+ padSwitch32.setAttribute('aria-label',inspectAction32.textContent+' автономный терминал');
+ padSwitch32.setAttribute('aria-pressed',String(padOn32));
+ padFace32.setAttribute('aria-label',padOn32?'СИФ, автономное питание, '+padClock32:'Дисплей выключен');
+}
+function padToggle32(){
+ padOn32=!padOn32;padUpdate32();paintRear(performance.now(),true)
+}
+padSwitch32.onclick=padToggle32;
+padHit32.onclick=()=>{
+ if(busy07||turning||rearMode!=='back'||inspect.open)return;
+ inspect.classList.remove('flip');inspect.classList.add('tablet32');
+ inspect.setAttribute('aria-label','Автономный терминал ПТ-27');
+ padUpdate32();inspect.showModal();inspectAction32.focus({preventScroll:true})
+};
+inspectAction32.onclick=()=>inspect.classList.contains('tablet32')?padToggle32():flipPhoto();
+padDraw32();
+
 document.addEventListener('keydown',e=>{
  if(inspect.hasAttribute('open')){if(e.key==='Escape'){e.preventDefault();closePhoto()}e.stopImmediatePropagation();return}
  if(!opened||turning||rearMode!=='side'||e.ctrlKey||e.altKey||e.metaKey)return;
@@ -2069,6 +2236,7 @@ document.addEventListener('keydown',e=>{
  function paintRear(now,instant=false){
   if(!rearPrepared)return;
   const t=rearLightTargets();
+  if(padOn32&&padClock32!==padTime32()){padDraw32();rearDirty=true;padFace32.setAttribute('aria-label','СИФ, автономное питание, '+padClock32)}
   if(!instant&&now-rearDrawTime<45&&!rearDirty)return;
   const dt=rearDrawTime?Math.min(90,now-rearDrawTime):50;rearDrawTime=now;
   let changed=rearDirty||instant||rearScene.dataset.night!==String(night);
@@ -2093,6 +2261,7 @@ document.addEventListener('keydown',e=>{
    rearContext.restore()
   }
   // The desk, lamp, cable and shadows now share the same photographic illumination plates.
+  padProject32(rearContext,[0,0,rearCanvas.width,rearCanvas.height],0,deskLevels);
   zPad(rearCanvas);
   rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
@@ -2181,7 +2350,7 @@ document.addEventListener('keydown',e=>{
     cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
     zWarm(cell,lampImages.rearTurn,...tile,...rect);
    }
-   // All objects and shadows are already baked into these projected exposures.
+   padProject32(cell,rect,yaw-90,levels);
   }
   cell.globalAlpha=1;cell.globalCompositeOperation='source-over';film.style.opacity='1';
   scene.style.visibility=yaw<58?'visible':'hidden';
@@ -2605,6 +2774,7 @@ document.addEventListener('keydown',e=>{
    if(heat>0){tile(frames[2],k,6,512,heat);if(heat>1)tile(frames[2],k,6,512,heat-1)}
    c.globalAlpha=1;c.globalCompositeOperation='source-over';
    }
+   if(back)padProject32(c,rect,yaw,rearLightTargets());
    // У щитка и монитора нет дублей в кадрах. Их положение задаёт тот же объектив.
    const f=rw/lens,cam=shift(dx,dy)+'scaleY('+(rh*16/(9*rw))+') perspective('+f+'px) translateZ('+f+'px) ';
    const inView=back?yaw>=12:yaw>=1;
