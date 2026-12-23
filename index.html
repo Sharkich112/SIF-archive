@@ -54,11 +54,13 @@ html.yaw07 :is(#sifFrontRig,#sifWallView,#left07){overflow:hidden;pointer-events
 html.yaw07 :is(.sif-edge,#sifEdgeHint),html.at07 :is(#sifTurnRight,#sifWallView .sif-edge){visibility:hidden!important}
 html.at07 #sifFrontRig,html.at07 #sifWallView{visibility:hidden!important;pointer-events:none}
 html[data-shaking] #left07{overflow:visible}
+#left07 .track07{position:absolute;inset:0;transform:scale(var(--overscan07));will-change:transform}
+html.yaw07 #left07 .track07{transform:none!important}
 #left07 .room07{position:absolute;inset:0;transform-origin:42.5% 42%;transition:transform .65s cubic-bezier(.27,.01,.18,1)}
 #left07 .stone07{position:absolute;inset:0;background:#05090c url('images/left07.webp') center/100% 100% no-repeat;filter:brightness(.46);transition:filter .25s}
 #left07 .stone07:before{content:'';position:absolute;inset:-9vmax;background:inherit;filter:blur(8px);z-index:-1;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,9vmax 9vmax,9vmax calc(100% - 9vmax),calc(100% - 9vmax) calc(100% - 9vmax),calc(100% - 9vmax) 9vmax,9vmax 9vmax)}
 #left07 .stone07:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 2% 74%,#ffb25499,transparent 68%),linear-gradient(90deg,#ffb96a31,transparent 84%);mix-blend-mode:screen;opacity:var(--heat,0)}
-#left07 .cab07{position:absolute;left:42.5%;top:42%;width:min(36vh,39vw);aspect-ratio:1;transform:translate(-50%,-50%);perspective:115vh;container-type:inline-size;filter:brightness(.57);transition:filter .22s}
+#left07 .cab07{position:absolute;left:42.5%;top:42%;width:calc(min(36vh,39vw) / var(--overscan07));aspect-ratio:1;transform:translate(-50%,-50%);perspective:calc(115vh / var(--overscan07));container-type:inline-size;filter:brightness(.57);transition:filter .22s}
 #left07 .cab07:before{content:'';position:absolute;inset:0;border-radius:2%;box-shadow:0 1.4cqw 0 #070909,0 4cqw 5cqw #000e,1cqw 10cqw 15cqw #000b}
 /* Изолируем механику от общей анимации блика на кнопках терминала. */
 #left07 button,#left07 button::before,#left07 button::after,body .edge07::before{animation:none!important}
@@ -92,7 +94,7 @@ html.yaw07 #left07{z-index:2147482038;background:none;pointer-events:none}
 html.yaw07 #left07 .room07{transition:none;transform-origin:50% 50%}
 html.yaw07 #left07 .stone07{opacity:var(--settle,0);transition:none}
 html.yaw07 #sifFrontRig{--camX:0px;--camY:0px;pointer-events:none}
-#left07.lab07.unlatched .room07{transform:translate(12%,8%) scale(1.94)}
+#left07.lab07.unlatched .room07{transform:translate(11.13%,8%) scale(1.94)}
 html.sif-powered #left07 .stone07{filter:brightness(.71)}
 html.sif-powered #left07 .cab07{filter:brightness(.76)}
 html.sif-desk-lamp-on #left07 .stone07{filter:brightness(.95)}
@@ -2231,7 +2233,7 @@ document.addEventListener('keydown',e=>{
  const left07=document.createElement('section');
  left07.id='left07';left07.hidden=true;left07.setAttribute('aria-label','Левая стена');
  left07.classList.toggle('lab07',false);
- left07.innerHTML='<div class="room07"><div class="stone07"></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div>';
+ left07.innerHTML='<div class="track07"><div class="room07"><div class="stone07"></div><div class="cab07"><div class="bank07" inert></div><div role="button" tabindex="0" class="lid07" aria-expanded="false" aria-label="Открыть щиток"><span class="outer07"></span><span class="inner07"></span><span class="rim07"></span></div></div></div></div>';
  document.body.append(left07);
  const bank07=left07.querySelector('.bank07'),lid07=left07.querySelector('.lid07');
  let facing07=false,busy07=false,from07='front';
@@ -2303,9 +2305,40 @@ document.addEventListener('keydown',e=>{
  }
  new MutationObserver(nav07).observe(view,{attributes:true,attributeFilter:['hidden','data-rear','data-facing']});
  nav07();
- function heat07(){
+ // Отдельный слой обзора: наклон не перезапускает анимацию приближения.
+ const track07=left07.querySelector('.track07'),overscan07=1.24;
+ let pose07='';
+ left07.style.setProperty('--overscan07',String(overscan07));
+ let lookX07=0,lookY07=0,wallX07=0,wallY07=0,wallTime07=0,hold07=false,heatLast07='';
+ function rest07(){lookX07=lookY07=0;hold07=false}
+ window.addEventListener('pointermove',e=>{
+  if(!facing07||busy07||e.pointerType==='touch'||!e.isPrimary||hold07)return;
+  lookX07=clamp(2*e.clientX/Math.max(1,innerWidth)-1,-1,1);
+  lookY07=clamp(2*e.clientY/Math.max(1,innerHeight)-1,-1,1);
+ },{passive:true});
+ left07.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.target.closest('.cab07'))hold07=true},true);
+ function release07(e){if(e.isPrimary)hold07=false}
+ window.addEventListener('pointerup',release07,true);
+ window.addEventListener('pointercancel',release07,true);
+ document.addEventListener('pointerleave',rest07);
+ window.addEventListener('blur',rest07);
+ function heat07(now=performance.now()){
   if(left07.hidden)return;
-  left07.style.setProperty('--heat',String(zRun?.light??Number(deskLampOn)));
+  const heat=String(zRun?.light??Number(deskLampOn));
+  if(heat!==heatLast07){left07.style.setProperty('--heat',heat);heatLast07=heat}
+  const dt=wallTime07?clamp(now-wallTime07,0,100):16.67;wallTime07=now;
+  if(facing07&&!busy07){
+   const mx=Math.min(innerWidth*.108,150),my=Math.min(innerHeight*.046,42);
+   const gain=bank07.inert?1:.15,a=1-Math.pow(.925,dt/16.67);
+   if(!cameraMotion())wallX07=wallY07=0;
+   else if(!hold07){
+    wallX07+=(-lookX07*mx*gain-wallX07)*a;
+    wallY07+=(-lookY07*my*gain-wallY07)*a;
+   }
+   wallX07=clamp(wallX07,-mx,mx);wallY07=clamp(wallY07,-my,my);
+   const pos=shift(wallX07.toFixed(2),wallY07.toFixed(2))+'scale('+overscan07+')';
+   if(pose07!==pos){track07.style.transform=pos;pose07=pos}
+  }
   requestAnimationFrame(heat07)
  }
  function showBack07(){
@@ -2342,8 +2375,8 @@ document.addEventListener('keydown',e=>{
    if(previous07===i)return;
    previous07=i;
    const p=.5-.5*Math.cos(Math.PI*i/arcLen),yaw=90*p,k=i-1;
-   const rw=startW+(w-startW)*p,rh=startH+(h-startH)*p;
-   const dx=x0*(1-p)**2,dy=y0*(1-p)**2-h*.024*Math.sin(Math.PI*p)**2;
+   const rw=startW+(w*overscan07-startW)*p,rh=startH+(h*overscan07-startH)*p;
+   const dx=x0*(1-p)**2+wallX07*p*p,dy=y0*(1-p)**2+wallY07*p*p-h*.024*Math.sin(Math.PI*p)**2;
    const rect=[((w-rw)/2+dx)*W/w,((h-rh)/2+dy)*H/h,rw*W/w,rh*H/h];
    const dark=root.hasAttribute('data-tripped'),heat=dark?0:zRun?.light??Number(deskLampOn);
    const levels=back?rearLightTargets():null;
@@ -2387,7 +2420,10 @@ document.addEventListener('keydown',e=>{
    }
    if(back&&!rearPrepared){await rearPlate.decode().catch(()=>{});prepareRear();if(!rearPrepared)return}
    const play=await Promise.race([decoded,new Promise(r=>setTimeout(()=>r(false),1800))]);
-   if(entering){left07.hidden=false;heat07()}
+   if(entering){
+    rest07();wallX07=wallY07=wallTime07=0;track07.style.transform='';pose07='';
+    left07.hidden=false;heat07()
+   }
    else if(back)showBack07();else showFront07();
    root.classList.add('yaw07');root.classList.remove('at07');
    if(play&&cameraMotion()){
