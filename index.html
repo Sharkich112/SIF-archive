@@ -1586,7 +1586,7 @@ function zAfter(a){
  a.flare?.cancel();a.shafts?.cancel();a.shake?.cancel();zDoor.hidden=true;
  if(a.yin){
   zState('');zLamp(false);
-  if(inspect.open)closePhoto();
+  if(inspect.open)finishInspect35();
   zResult.querySelector('p').textContent='Z-336-1  /  СИГНАЛ ПОТЕРЯН';
   zResult.querySelector('button').textContent='Повторить испытание';
   zResult.showModal();
@@ -1846,7 +1846,7 @@ function zStrike(a){
   document.dispatchEvent(new Event('sif-breaker-trip'));
   zLamp(false);zState('');zDoor.hidden=true;
   amount.fill(0);deskLevels.fill(0);
-  if(inspect.open&&!inspect.classList.contains('tablet32'))closePhoto();
+  if(inspect.open&&!inspect.classList.contains('tablet32'))finishInspect35();
   paintRear(performance.now(),true);
   enlarge(false);
   for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
@@ -2003,7 +2003,7 @@ const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setA
 // Карманный терминал. Питание не связано с автоматами офиса.
 const padFace32=makeCanvas(840,496),padTile32=makeCanvas(1600,710),padHalo32=makeCanvas(640,284);
 const padSurface33=makeCanvas(770,215),padStrip33=makeCanvas(840,215);
-let deskLift33=null;
+let deskLift33=null,deskFade35=null,returning35=false,deskPose35=null;
 function padSurfaceUpdate33(){
  // Сначала фильтруем всю высоту стекла, затем сужаем дальнюю кромку.
  // Поворот выполняется один раз для цельной поверхности.
@@ -2140,22 +2140,47 @@ function padProject32(ctx,rect,angle,levels){
  ctx.restore()
 }
 
-function flipPhoto(){inspect.classList.toggle('flip')}
-function closePhoto(){deskLift33?.cancel();deskLift33=null;if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');
+function flipPhoto(){if(!returning35)inspect.classList.toggle('flip')}
+function finishInspect35(){
+ if(deskLift33){deskLift33.onfinish=null;deskLift33.cancel()}
+ deskFade35?.cancel();deskLift33=deskFade35=deskPose35=null;returning35=false;
+ if(inspect.open)inspect.close();
+ inspect.removeAttribute('open');inspect.classList.remove('return35','flip');
  const tablet=inspect.classList.contains('tablet32');
  inspect.classList.remove('tablet32');inspect.setAttribute('aria-label','Фотография в рамке');
  inspectAction32.textContent='Перевернуть';(tablet?padHit32:hit).focus({preventScroll:true})}
+function closePhoto(){
+ if(!inspect.open||returning35)return;
+ const anim=deskLift33;
+ if(!anim||!cameraMotion()||!(anim.currentTime>0)){finishInspect35();return}
+ returning35=true;
+ inspect.classList.add('return35');
+ inspect.classList.remove('flip');
+ // После изменения размеров окна у рамки и планшета новые координаты.
+ // При раннем закрытии разворачиваем уже начатое движение без скачка.
+ if(anim.playState==='finished'){
+  anim.effect.setKeyframes(deskPose35(rearScene.getBoundingClientRect()));
+ }
+ const duration=Math.min(540,anim.currentTime);
+ deskFade35=inspect.animate([{opacity:1},{offset:.62,opacity:1},{opacity:0}],{duration,fill:'both'});
+ anim.onfinish=()=>{if(deskLift33===anim&&returning35)finishInspect35()};
+ anim.reverse();
+}
+inspect.oncancel=e=>{e.preventDefault();closePhoto()};
 // Начало подъёма в координатах фотографии стола, включая текущий параллакс.
 function liftFromDesk(el,desk,x,y,width,roll,tilt){
  if(!cameraMotion())return;
- const box=el.getBoundingClientRect();
- const dx=desk.left+desk.width*x/1672-box.left-box.width/2;
- const dy=desk.top+desk.height*y/941-box.top-box.height/2;
- const scale=desk.width*width/1672/box.width;
- deskLift33=el.animate([
-  {transform:'translate3d('+dx+'px,'+dy+'px,0) perspective(1500px) rotateZ('+roll+'deg) rotateX('+tilt+'deg) scale('+scale+')'},
-  {transform:'translate3d(0,0,0) perspective(1500px) rotateZ(0deg) rotateX(0deg) scale(1)'}
- ],{duration:540,easing:'cubic-bezier(.27,.12,.19,1)'});
+ deskPose35=desk=>{
+  const box=el.getBoundingClientRect();
+  const dx=desk.left+desk.width*x/1672-box.left-box.width/2;
+  const dy=desk.top+desk.height*y/941-box.top-box.height/2;
+  const scale=desk.width*width/1672/box.width;
+  return [
+   {transform:'translate3d('+dx+'px,'+dy+'px,0) perspective(1500px) rotateZ('+roll+'deg) rotateX('+tilt+'deg) scale('+scale+')'},
+   {transform:'translate3d(0,0,0) perspective(1500px) rotateZ(0deg) rotateX(0deg) scale(1)'}
+  ];
+ };
+ deskLift33=el.animate(deskPose35(desk),{duration:540,easing:'cubic-bezier(.27,.12,.19,1)'});
 }
 hit.onclick=()=>{
  if(busy07||turning||rearMode!=='back'||inspect.open)return;
@@ -2183,6 +2208,7 @@ function padUpdate32(redraw=true){
  padFace32.setAttribute('aria-label',padOn32?'СИФ, автономное питание, '+padClock32:'Дисплей выключен');
 }
 function padToggle32(){
+ if(returning35)return;
  padOn32=!padOn32;padUpdate32();paintRear(performance.now(),true)
 }
 padSwitch32.onclick=padToggle32;
@@ -2340,6 +2366,7 @@ document.addEventListener('keydown',e=>{
  }
  function rearTick(now){
   if(rearMode==='back'){
+   if(inspect.open){camLast=now;return}
    const dt=camLast?clamp(now-camLast,0,100):16.67;camLast=now;
    const a=1-Math.pow(.925,dt/16.67);
    if(!cameraMotion()){panX=panY=0}else{panX+=(targetX-panX)*a;panY+=(targetY-panY)*a}
@@ -3016,6 +3043,10 @@ document.addEventListener('sif-power',close);next();d.lastElementChild.focus({pr
 <style>
 #inspect{background:radial-gradient(ellipse,#09131c24,#01050abb);backdrop-filter:blur(7px)}
 #inspect::backdrop{background:#01040555}
+#inspect.return35::backdrop{background:transparent;transition:background .28s}
+#inspect.return35 .card{transition-duration:.32s}
+#inspect.return35[open] nav{filter:opacity(0);transition:filter .13s}
+#inspect.return35 :is(.card,button){pointer-events:none}
 #inspect .card>div{border:0;box-shadow:0 12px 30px #000b;border-radius:0.4%;background:url(images/easel.webp) center/100% 100% no-repeat;filter:brightness(.63) saturate(.62)}
 html.sif-desk-lamp-on #inspect .card>div{filter:brightness(.95) sepia(.13)}
 #inspect .board:after{display:none}
