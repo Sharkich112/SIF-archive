@@ -1779,6 +1779,51 @@ function zShake(a){
  a.shake=document.body.animate(frames,{duration:2000,easing:'linear'});
  a.shake.onfinish=a.shake.oncancel=()=>{delete root.dataset.shaking};
 }
+// Три положения источника за корпусом. Координаты привязаны к фотографии офиса.
+const zBeams=[];
+function zBeamPlate(side){
+ const plate=makeCanvas(824,464),c=plate.getContext('2d');
+ const sx=411+side*155,sy=219+side*27;
+ function bloom(x,y,rx,ry,alpha){
+  c.save();c.translate(x,y);c.scale(rx,ry);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'#fffffb');g.addColorStop(.24,'#fff9daaf');g.addColorStop(.57,'#ffecb84a');g.addColorStop(1,'#ffdaa000');
+  c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ }
+ c.globalCompositeOperation='lighter';
+ bloom(sx,sy,364,288,.78);
+ bloom(sx,130,148,69,.89);
+ if(side)bloom(411+side*181,sy,80,170,.94);
+ bloom(sx,360,127,30,.46);
+ c.save();c.translate(sx,sy);
+ const g=c.createRadialGradient(0,0,15,0,0,435);
+ g.addColorStop(0,'#fffffa');g.addColorStop(.45,'#fff9dfb5');g.addColorStop(1,'#ffe9be00');
+ c.fillStyle=g;
+ for(let j=0;j<115;j++){
+  const angle=j*2.39996+side*.21,spread=.004+.075*(.5+.5*Math.sin(j*31.7))**3;
+  c.globalAlpha=(.025+.21*(.5+.5*Math.cos(j*2.78))**6)*(Math.sin(angle)>.6?.13:1);
+  c.beginPath();c.moveTo(0,0);c.arc(0,0,440,angle-spread,angle+spread);c.fill();
+ }
+ c.restore();
+ c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.fillStyle='#000';
+ c.beginPath();c.roundRect(231,132,360,226,4);c.fill();
+ c.fillRect(388,357,44,21);c.fillRect(317,376,188,12);
+ plate.className='zBacklight';plate.setAttribute('aria-hidden','true');
+ return plate;
+}
+function zPrimeBeams(){
+ if(zBeams.length||!motion())return;
+ for(const side of [-1,0,1])zBeams.push(zBeamPlate(side));
+}
+function zSweepLight(){
+ zPrimeBeams();
+ zBeams.forEach((plate,i)=>{
+  frontRig.append(plate);
+  const fx=plate.animate([{opacity:0},{offset:.14,opacity:1},{offset:.35,opacity:.66},{opacity:0}],
+    {duration:560,delay:i*139,easing:'linear'});
+  fx.oncancel=fx.onfinish=()=>plate.remove();
+ });
+}
 function zApproach(a){
  if(a!==zRun)return;
  zShake(a);
@@ -1834,7 +1879,8 @@ function zStrike(a){
  if(!a.yin&&!a.closed)zFlash(full);
  else{
   zState('light');
-  const power=(full?1:.17)*.39;
+  if(full)zSweepLight();
+  const power=full?((opened||facing07) ? .33 : .055):.065;
   const profile=[[0,1],[.058,1],[.11,.75],[.18,.38],[.32,.29],[.65,.15],[1,0]];
   a.flare=zField.animate(profile.map(([offset,v])=>({offset,opacity:v*power})),{duration:1000,fill:'both'});
  }
@@ -1850,6 +1896,7 @@ document.addEventListener('sif-z336',e=>{
  const yin=e.detail==='336-1',sec=yin?10+Math.random()*2:7+Math.random();
  const a=zRun={yin,oldLamp:deskLampOn,closed:false,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
+ if(!yin)zPrimeBeams();
  zDoor.hidden=false;zDoor.disabled=false;zDoorLabel();zLamp(true);
  zState('');
  if(!yin)zFadeLamp(a,false);
@@ -2846,6 +2893,8 @@ html[data-z336=yin] #sifWarmFront,html[data-tripped] #sifWarmFront{transition:no
 html[data-tripped] #officeScene{filter:brightness(.105) saturate(.5)!important;transition:none!important}
 html[data-tripped] :is(#monitor,#loginScreen,#powerControl,#officeDust,#bootMessage,#sifDesktop,#sifWallView .wall-power,#sifWallView .wall-tools,#sifWallView .pinbox,#sifWallView .pinZoom,#sifWallView .inspectHit){visibility:hidden!important;pointer-events:none!important}
 html[data-z336=strike] #z336Field{inset:-10vmax}
+.zBacklight{position:fixed;left:50%;top:50%;width:var(--sceneW);height:var(--sceneH);transform:translate(calc(-50% + var(--camX)),calc(-50% + var(--camY) - var(--offsetY)));opacity:0;pointer-events:none;mix-blend-mode:screen;z-index:1;filter:blur(1.3px);max-width:none}
+html.yaw07 .zBacklight{transform:translate(-50%,calc(-50% - var(--offsetY)))}
 #z336Field[data-state=light]{background:#fffef5}
 #z336Field[data-state=dark]{background:#000}
 #z336Field[data-state=ring]{background:transparent}
