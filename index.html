@@ -46,7 +46,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox{filter:brightness(1.13) sepia(.38);bo
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
-<link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce13.webp" as="image"><link rel="preload" href="images/left13.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
+<link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
 #left07{position:fixed;inset:0;z-index:2147482030;overflow:hidden;background:#030709;isolation:isolate;touch-action:manipulation}
 #left07[hidden],.edge07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;isolation:isolate}
@@ -57,8 +57,8 @@ html[data-shaking] #left07{overflow:visible}
 #left07 .track07{position:absolute;inset:0;transform:scale(var(--overscan07));will-change:transform}
 html.yaw07 #left07 .track07{transform:none!important}
 #left07 .room07{position:absolute;inset:0;transform-origin:42.5% 42%;transition:transform .65s cubic-bezier(.27,.01,.18,1)}
-#left07 .stone07{position:absolute;inset:0;background:#05090c url('images/left13.webp') center/100% 100% no-repeat;filter:brightness(.46);transition:filter .25s}
-#left07 .stone07:after{content:'';position:absolute;inset:0;background:url('images/bounce13.webp') center/100% 100% no-repeat;mix-blend-mode:plus-lighter;opacity:var(--bounce07,0);pointer-events:none}
+#left07 .stone07{position:absolute;inset:0;background:#05090c url('images/left14.webp') center/100% 100% no-repeat;filter:brightness(.46);transition:filter .25s}
+#left07 .stone07:after{content:'';position:absolute;inset:0;background:url('images/bounce14.webp') center/100% 100% no-repeat;mix-blend-mode:plus-lighter;opacity:var(--bounce07,0);pointer-events:none}
 html[data-tripped] #left07 .stone07:after{opacity:0}
 #left07 .stone07:before{content:'';position:absolute;inset:-9vmax;background:inherit;filter:blur(8px);z-index:-1;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,9vmax 9vmax,9vmax calc(100% - 9vmax),calc(100% - 9vmax) calc(100% - 9vmax),calc(100% - 9vmax) 9vmax,9vmax 9vmax)}
 #left07 .cab07{position:absolute;left:42.5%;top:42%;width:calc(min(36vh,39vw) / var(--overscan07));aspect-ratio:1;transform:translate(-50%,-50%);perspective:calc(115vh / var(--overscan07));container-type:inline-size;filter:brightness(.57);transition:filter .22s}
@@ -2358,8 +2358,8 @@ document.addEventListener('keydown',e=>{
  // поверхности используют один и тот же индекс кадра.
  const fly07=makeCanvas(1,1);fly07.id='fly07';fly07.hidden=true;fly07.setAttribute('aria-hidden','true');document.body.append(fly07);
  const routes07=[
-  ['images/arc0-00.webp','images/arc0-01.webp','images/turn13-0-10.webp','images/turn13-0-20.webp'],
-  ['images/turn13-1-00.webp','images/turn13-1-01.webp','images/turn13-1-10.webp','images/turn13-1-20.webp']
+  ['images/arc0-00.webp','images/arc0-01.webp','images/turn14-0-10.webp','images/turn14-0-20.webp'],
+  ['images/turn14-1-00.webp','images/turn14-1-01.webp','images/turn14-1-10.webp','images/turn14-1-20.webp']
  ].map(files=>files.map(src=>{const im=new Image();im.decoding='async';im.src=src;return im}));
  const prepare07=frames=>Promise.all(frames.map(im=>im.decode())).then(()=>true,()=>false);
  const room07=left07.querySelector('.room07');
