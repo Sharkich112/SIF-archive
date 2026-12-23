@@ -95,8 +95,7 @@ html[data-tripped] #sifWallView .rear-scene .z336Pad{visibility:hidden}
 #inspect .padWrap32,#inspect.tablet32 .card{display:none}
 #inspect.tablet32 .padWrap32{display:block;position:relative;width:min(87vw,112vh,940px);box-shadow:0 16px 42px #000b;border-radius:4%;transform-origin:50% 50%}
 #sifWallView .rear-objects canvas.padTable33{inset:auto;left:calc(100% * 191 / 836);top:calc(100% * 272 / 470.5);width:calc(100% * 320 / 836);height:calc(100% * 142 / 470.5);object-fit:fill;pointer-events:none;image-rendering:auto;will-change:transform}
-#inspect.tablet32 .lift{animation:none;perspective:none}
-#inspect.tablet32[open] .lift{animation:none}
+#inspect.tablet32 .lift{perspective:none}
 #inspect .padWrap32 canvas{display:block;width:100%;height:auto}
 #inspect button.padSwitch32{all:unset;position:absolute;left:91%;top:58%;width:8%;height:19%;cursor:pointer;border-radius:20%}
 #inspect button.padSwitch32:focus-visible,#sifWallView button.padHit32:focus-visible{outline:2px solid #8ccdc6}
@@ -2004,7 +2003,7 @@ const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setA
 // Карманный терминал. Питание не связано с автоматами офиса.
 const padFace32=makeCanvas(840,496),padTile32=makeCanvas(1600,710),padHalo32=makeCanvas(640,284);
 const padSurface33=makeCanvas(770,215),padStrip33=makeCanvas(840,215);
-let padLift33=null;
+let deskLift33=null;
 function padSurfaceUpdate33(){
  // Сначала фильтруем всю высоту стекла, затем сужаем дальнюю кромку.
  // Поворот выполняется один раз для цельной поверхности.
@@ -2142,11 +2141,31 @@ function padProject32(ctx,rect,angle,levels){
 }
 
 function flipPhoto(){inspect.classList.toggle('flip')}
-function closePhoto(){padLift33?.cancel();padLift33=null;if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');
+function closePhoto(){deskLift33?.cancel();deskLift33=null;if(inspect.close&&inspect.open)inspect.close();inspect.removeAttribute('open');
  const tablet=inspect.classList.contains('tablet32');
  inspect.classList.remove('tablet32');inspect.setAttribute('aria-label','Фотография в рамке');
  inspectAction32.textContent='Перевернуть';(tablet?padHit32:hit).focus({preventScroll:true})}
-hit.onclick=()=>{inspect.classList.remove('flip');if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');inspectAction32.focus()};
+// Начало подъёма в координатах фотографии стола, включая текущий параллакс.
+function liftFromDesk(el,desk,x,y,width,roll,tilt){
+ if(!cameraMotion())return;
+ const box=el.getBoundingClientRect();
+ const dx=desk.left+desk.width*x/1672-box.left-box.width/2;
+ const dy=desk.top+desk.height*y/941-box.top-box.height/2;
+ const scale=desk.width*width/1672/box.width;
+ deskLift33=el.animate([
+  {transform:'translate3d('+dx+'px,'+dy+'px,0) perspective(1500px) rotateZ('+roll+'deg) rotateX('+tilt+'deg) scale('+scale+')'},
+  {transform:'translate3d(0,0,0) perspective(1500px) rotateZ(0deg) rotateX(0deg) scale(1)'}
+ ],{duration:540,easing:'cubic-bezier(.27,.12,.19,1)'});
+}
+hit.onclick=()=>{
+ if(busy07||turning||rearMode!=='back'||inspect.open)return;
+ const desk=rearScene.getBoundingClientRect();
+ inspect.classList.remove('flip');
+ if(inspect.showModal)inspect.showModal();else inspect.setAttribute('open','');
+ inspectAction32.focus({preventScroll:true});
+ // Поворачиваем обёртку, чтобы сама карточка свободно переворачивалась.
+ liftFromDesk(inspect.querySelector('.lift'),desk,990,531,149,-4.4,12);
+};
 inspect.querySelector('.card').onclick=flipPhoto;
 inspect.querySelector('button:last-child').onclick=closePhoto;inspect.onclick=e=>{if(e.target===inspect)closePhoto()};
 padTile32.className='padTable33';padTile32.setAttribute('aria-hidden','true');rearObjects.append(padTile32);
@@ -2173,16 +2192,7 @@ padHit32.onclick=()=>{
  inspect.setAttribute('aria-label','Автономный терминал ПТ-27');
  const desk=rearScene.getBoundingClientRect();
  padUpdate32(padClock32!==padTime32());inspect.showModal();inspectAction32.focus({preventScroll:true});
- if(cameraMotion()){
-  const box=padWrap32.getBoundingClientRect();
-  const dx=desk.left+desk.width*348/836-box.left-box.width/2;
-  const dy=desk.top+desk.height*344/470.5-box.top-box.height/2;
-  const scale=desk.width*143/836/box.width;
-  padLift33=padWrap32.animate([
-   {transform:'translate3d('+dx+'px,'+dy+'px,0) perspective(1500px) rotateZ(-3.5deg) rotateX(60deg) scale('+scale+')'},
-   {transform:'translate3d(0,0,0) perspective(1500px) rotateZ(0deg) rotateX(0deg) scale(1)'}
-  ],{duration:540,easing:'cubic-bezier(.27,.12,.19,1)'});
- }
+ liftFromDesk(padWrap32,desk,696,688,286,-3.5,60);
 };
 inspectAction32.onclick=()=>inspect.classList.contains('tablet32')?padToggle32():flipPhoto();
 padDraw32();
@@ -3038,9 +3048,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox:before{filter:brightness(.85) sepia(.
 #inspect{overflow:hidden}
 #inspect .lift{perspective:1500px}
 @media(prefers-reduced-motion:no-preference){
-#inspect[open] .lift{animation:raiseFrame .65s cubic-bezier(.19,.82,.22,1) both}
 #inspect[open] nav{animation:revealTools .27s .36s both}
-@keyframes raiseFrame{from{transform:translate3d(0,105vh,0) rotate(-5deg) scale(.87)}to{transform:translate3d(0,0,0)}}
 @keyframes revealTools{from{opacity:0}to{opacity:1}}
 }
 </style>
