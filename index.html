@@ -1552,7 +1552,7 @@ zDoor.onclick=()=>{
 };
 function zReset(){
  const a=zRun;if(!a)return;
- clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);a.shake?.cancel();a.flare?.cancel();
+ clearTimeout(a.flicker);clearTimeout(a.timer);zHush(a.nodes);a.shake?.cancel();a.flare?.cancel();a.shafts?.cancel();
  delete root.dataset.tripped;
  if(!a.yin){
   cancelAnimationFrame(a.lightFrame);
@@ -1573,7 +1573,7 @@ document.addEventListener('sif-power',()=>{
 });
 function zAfter(a){
  if(a!==zRun)return;
- a.flare?.cancel();a.shake?.cancel();zDoor.hidden=true;
+ a.flare?.cancel();a.shafts?.cancel();a.shake?.cancel();zDoor.hidden=true;
  if(a.yin){
   zState('');zLamp(false);
   if(inspect.open)closePhoto();
@@ -1779,6 +1779,35 @@ function zShake(a){
  a.shake=document.body.animate(frames,{duration:2000,easing:'linear'});
  a.shake.onfinish=a.shake.oncancel=()=>{delete root.dataset.shaking};
 }
+// Одна неподвижная экспозиция. Белый пик уходит быстрее лучей.
+let zShafts;
+function zPrepareShafts(){
+ if(zShafts)return;
+ const plate=makeCanvas(824,464),c=plate.getContext('2d');
+ const pixels=c.createImageData(824,464),data=pixels.data;
+ for(let y=0;y<464;y++)for(let x=0;x<824;x++){
+  const dx=Math.abs(x-411),dy=Math.abs(y-245);
+  if(dx<174&&dy<107)continue;
+  const u=Math.max(0,dx-180),v=Math.max(0,dy-113);
+  const d=Math.hypot(u,v);
+  const angle=Math.atan2(y-239,x-409);
+  const grain=Math.sin(angle*53+.8*Math.cos(angle*13))*.5+
+              Math.sin(angle*107+2)*.32+Math.cos(angle*187)*.18;
+  const fan=Math.max(0,Math.cos(angle*18+1.6*Math.sin(angle*7))+grain*.69);
+  const k=Math.min(1,.15+fan*.53+grain*.19);
+  const glow=Math.exp(-d/24)*.88+Math.exp(-d/138)*.23;
+  const floor=Math.min(1,Math.max(0,(y-344)/69))*Math.min(1,Math.max(0,(253-dx)/89));
+  const intensity=(glow+k*Math.exp(-d/173)*1.12)*(1-.84*floor);
+  const i=4*(y*824+x);
+  data[i]=255;data[i+1]=251;data[i+2]=230;data[i+3]=255*intensity;
+ }
+ c.putImageData(pixels,0,0);
+ const body=new Path2D('M235 132H587Q591 132 591 136V354Q591 358 587 358H432L434 373H496L505 381V387H317V381L326 373H386L388 358H235Q231 358 231 354V136Q231 132 235 132Z');
+ c.globalCompositeOperation='destination-out';c.fill(body);
+ c.globalCompositeOperation='source-over';c.fillStyle='rgba(0,0,0,.26)';c.fill(body);
+ plate.id='z336Shafts';plate.setAttribute('aria-hidden','true');
+ zField.before(plate);zShafts=plate;
+}
 function zApproach(a){
  if(a!==zRun)return;
  zShake(a);
@@ -1836,10 +1865,14 @@ function zStrike(a){
   // На закрытой двери пик сразу при пересечении, без предварительной засветки.
   zState('pass',0);
   const peak=full?1:.065;
+  if(full&&zShafts)a.shafts=zShafts.animate([
+   {offset:0,opacity:1},{offset:.4,opacity:1},
+   {offset:.67,opacity:.61},{offset:1,opacity:0}
+  ],{duration:480});
   a.flare=zField.animate([
    {offset:0,opacity:peak},{offset:.18,opacity:peak},
-   {offset:.37,opacity:peak*.56},{offset:.64,opacity:peak*.15},{offset:1,opacity:0}
-  ],{duration:300,fill:'both'});
+   {offset:.38,opacity:peak*.42},{offset:.68,opacity:peak*.09},{offset:1,opacity:0}
+  ],{duration:480,fill:'both'});
  }
  if(!a.closed){
   try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
@@ -1853,6 +1886,7 @@ document.addEventListener('sif-z336',e=>{
  const yin=e.detail==='336-1',sec=yin?10+Math.random()*2:7+Math.random();
  const a=zRun={yin,oldLamp:deskLampOn,closed:false,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
+ if(!yin&&motion()&&!zShafts)idle07(zPrepareShafts);
  zDoor.hidden=false;zDoor.disabled=false;zDoorLabel();zLamp(true);
  zState('');
  if(!yin)zFadeLamp(a,false);
@@ -2850,10 +2884,12 @@ html[data-tripped] #officeScene{filter:brightness(.105) saturate(.5)!important;t
 html[data-tripped] :is(#monitor,#loginScreen,#powerControl,#officeDust,#bootMessage,#sifDesktop,#sifWallView .wall-power,#sifWallView .wall-tools,#sifWallView .pinbox,#sifWallView .pinZoom,#sifWallView .inspectHit){visibility:hidden!important;pointer-events:none!important}
 html[data-z336=strike] #z336Field{inset:-10vmax}
 /* Один импульс для комнаты и силуэта на фотографии 1648 × 928. */
+#z336Shafts{position:fixed;left:50%;top:50%;width:var(--sceneW);height:var(--sceneH);max-width:none;transform:translate(calc(-50% + var(--camX,0px)),calc(-50% + var(--camY,0px) - var(--offsetY,0px)));pointer-events:none;opacity:0;filter:blur(1.1px);z-index:2147483644}
+html:is(.sif-room-projection,.at07,.yaw07) #z336Shafts{visibility:hidden}
 #z336Field[data-state=pass]::before{
  content:'';position:absolute;left:50%;top:50%;width:var(--sceneW);height:var(--sceneH);
  transform:translate(calc(-50% + var(--camX,0px)),calc(-50% + var(--camY,0px) - var(--offsetY,0px)));
- background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20824%20464%22%20preserveAspectRatio%3D%22none%22%3E%0A%0A%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M0%200H824V464H0Z%20M235%20132H587Q591%20132%20591%20136V354Q591%20358%20587%20358H432L434%20373H496L505%20381V387H317V381L326%20373H386L388%20358H235Q231%20358%20231%20354V136Q231%20132%20235%20132Z%22%2F%3E%0A%3Cpath%20d%3D%22M235%20132H587Q591%20132%20591%20136V354Q591%20358%20587%20358H432L434%20373H496L505%20381V387H317V381L326%20373H386L388%20358H235Q231%20358%20231%20354V136Q231%20132%20235%20132Z%22%20fill%3D%22black%22%20fill-opacity%3D%22.21%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.52%22%20stroke-width%3D%221.2%22%2F%3E%0A%3C%2Fsvg%3E") center/100% 100% no-repeat;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20824%20464%22%20preserveAspectRatio%3D%22none%22%3E%0A%0A%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M0%200H824V464H0Z%20M235%20132H587Q591%20132%20591%20136V354Q591%20358%20587%20358H432L434%20373H496L505%20381V387H317V381L326%20373H386L388%20358H235Q231%20358%20231%20354V136Q231%20132%20235%20132Z%22%2F%3E%0A%3Cpath%20d%3D%22M235%20132H587Q591%20132%20591%20136V354Q591%20358%20587%20358H432L434%20373H496L505%20381V387H317V381L326%20373H386L388%20358H235Q231%20358%20231%20354V136Q231%20132%20235%20132Z%22%20fill%3D%22black%22%20fill-opacity%3D%22.55%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.52%22%20stroke-width%3D%221.2%22%2F%3E%0A%3C%2Fsvg%3E") center/100% 100% no-repeat;
  box-shadow:0 0 0 150vmax white
 }
 html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]{background:white}
