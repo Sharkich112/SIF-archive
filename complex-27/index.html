@@ -1604,10 +1604,9 @@ zDoor.innerHTML=`<svg viewBox="0 0 204 82" aria-hidden="true" focusable="false">
 <defs>
  <linearGradient id="dCase" x2=".28" y2="1"><stop stop-color="#657079"/><stop offset=".09" stop-color="#424c50"/><stop offset=".5" stop-color="#32393c"/><stop offset="1" stop-color="#1b2124"/></linearGradient>
  <linearGradient id="dSteel" x2=".4" y2="1"><stop stop-color="#acb5b4"/><stop offset=".18" stop-color="#59656a"/><stop offset=".56" stop-color="#17191c"/><stop offset=".88" stop-color="#353937"/><stop offset="1" stop-color="#6b736f"/></linearGradient>
- <radialGradient id="dKnob" cx=".35" cy=".2" r=".82"><stop stop-color="#f4694d"/><stop offset=".24" stop-color="#c03120"/><stop offset=".78" stop-color="#8d1910"/><stop offset="1" stop-color="#4b0d0a"/></radialGradient>
+ <radialGradient id="dKnob" cx=".35" cy=".2" r=".82"><stop stop-color="#a64f42"/><stop offset=".24" stop-color="#912b20"/><stop offset=".78" stop-color="#711812"/><stop offset="1" stop-color="#4b0d0a"/></radialGradient>
  <radialGradient id="dSpill" cx="0" cy="0" r="1"><stop stop-color="#64beff"/><stop offset="1" stop-color="#6599b3" stop-opacity="0"/></radialGradient>
  <radialGradient id="dWarm" cx="1" cy=".95" r="1"><stop stop-color="#ffac53"/><stop offset="1" stop-color="#ffab51" stop-opacity="0"/></radialGradient>
- <radialGradient id="dHalo"><stop stop-color="currentColor" stop-opacity=".85"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
  <pattern id="dWear" width="31" height="23" patternUnits="userSpaceOnUse"><path d="M1 4h3m8 8h1m8-5h2m4 10h1M5 19h2" stroke="#fff" opacity=".14"/><path d="M4 13h3M26 3l2 1m-12 15h1M8 5h1" stroke="#000" opacity=".6"/></pattern>
  <g id="dScrew"><circle r="4.3" fill="#060809"/><circle cy="-.6" r="3.3" fill="url(#dSteel)"/><path d="M-2 1l4-3" stroke="#06090b" stroke-width="1.4"/></g>
 </defs>
@@ -1618,18 +1617,16 @@ zDoor.innerHTML=`<svg viewBox="0 0 204 82" aria-hidden="true" focusable="false">
 <rect x="3" y="3" width="197" height="71" rx="5" fill="url(#dWear)"/>
 <path d="M9 2h36m14 0h8M140 2h23m8 0h17M2 28v8" stroke="#b3bfbc" opacity=".48"/>
 <use href="#dScrew" x="11" y="11"/><use href="#dScrew" x="11" y="66"/><use href="#dScrew" x="192" y="11"/><use href="#dScrew" x="192" y="66"/>
-<rect x="21" y="13" width="88" height="49" rx="2" fill="#0c1214" stroke="#747973"/>
-<text x="65" y="35" text-anchor="middle" fill="#ede7cb" font-family="Arial,sans-serif" font-weight="900" font-size="19" letter-spacing="1">ДВЕРЬ</text>
-<rect x="32" y="42" width="66" height="13" rx="3" fill="#000" stroke="#404242"/>
+<rect x="21" y="19" width="88" height="36" rx="2" fill="#0c1214" stroke="#747973"/>
+<text x="65" y="44" text-anchor="middle" fill="#bcb9aa" font-family="Arial,sans-serif" font-weight="900" font-size="19" letter-spacing="1">ДВЕРЬ</text>
 <circle cx="149" cy="40" r="34" fill="#090a0b"/>
 <circle cx="149" cy="37" r="32" fill="url(#dSteel)"/>
 <circle cx="149" cy="37" r="27" fill="#0c0b09" stroke="#0f1213" stroke-width="3"/>
-<g class="dCap"><circle cx="149" cy="39" r="23" fill="#390805"/><circle cx="149" cy="34" r="22.5" fill="url(#dKnob)" stroke="#d95033"/>
-<path d="M132 23Q142 9 160 17" stroke="#ffd0a1" opacity=".56" fill="none" stroke-width="2"/>
-<path d="M137 28l7 6-7 6m24-12-7 6 7 6" stroke="#fff3cd" opacity=".85" stroke-width="3.5" fill="none"/></g>
+<g class="dCap"><circle cx="149" cy="39" r="23" fill="#390805"/><circle cx="149" cy="34" r="22.5" fill="url(#dKnob)" stroke="#862f24"/>
+<path d="M132 23Q142 9 160 17" stroke="#ddb598" opacity=".28" fill="none" stroke-width="2"/>
+<path d="M137 28l7 6-7 6m24-12-7 6 7 6" stroke="#c7beab" opacity=".67" stroke-width="3.5" fill="none"/></g>
 <rect width="201" height="76" rx="6" fill="url(#dSpill)" opacity="var(--cold)"/><rect width="201" height="76" rx="6" fill="url(#dWarm)" opacity="var(--warm)"/>
 </g>
-<g class="dLed"><ellipse cx="65" cy="48" rx="54" ry="24" fill="url(#dHalo)" opacity=".42"/><rect x="35" y="45" width="60" height="7" rx="2" fill="currentColor"/><path d="M37 46h56" stroke="white" opacity=".58"/></g>
 </svg>`;
 function showDoor(closed){
  const value=String(closed);
@@ -1645,9 +1642,9 @@ function doorLight(){
  const key=Math.round(cold*30)+'/'+Math.round(warm*20)+'/'+dark;
  if(key===doorLightKey)return;
  doorLightKey=key;
- zDoor.style.setProperty('--cold',String(cold*.21));
- zDoor.style.setProperty('--warm',String(warm*.17));
- zDoor.style.setProperty('--lux',String(dark?.055:Math.min(1.25,.25+cold*.64+warm*.39)));
+ zDoor.style.setProperty('--cold',String(cold*.12));
+ zDoor.style.setProperty('--warm',String(warm*.11));
+ zDoor.style.setProperty('--lux',String(dark?.012:Math.min(.73,cold*.48+warm*.18)));
 }
 
 zField.id='z336Field';zField.hidden=true;zField.setAttribute('aria-hidden','true');
@@ -3614,20 +3611,16 @@ html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42):before{filter:brightness(
 #sifWallView button#z336Door{
  all:unset;display:block;position:absolute;left:43.9%;top:73.15%;width:12.2%;height:8.72%;
  z-index:2;cursor:pointer;touch-action:manipulation;user-select:none;pointer-events:auto;
- box-shadow:1px 5px 8px #000b;border-radius:7%;--cold:0;--warm:0;--lux:.25
+ box-shadow:1px 5px 8px #000b;border-radius:7%;--cold:0;--warm:0;--lux:0
 }
 #sifWallView #z336Door svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 #sifWallView #z336Door:before,#sifWallView #z336Door:after{display:none}
 #z336Door .dMetal{filter:brightness(var(--lux))}
-#z336Door .dLed{color:#ffa74d;opacity:.84}
-#z336Door[aria-pressed=true] .dLed{color:#7cffb6}
 #z336Door .dCap{transform-origin:149px 37px;transition:transform 85ms ease-out}
 #z336Door[aria-pressed=true] .dCap{transform:translateY(2px) scale(.93)}
 #sifWallView #z336Door:enabled:active .dCap{transform:translateY(4px) scale(.88)}
-#sifWallView #z336Door:enabled:hover .dCap{filter:brightness(1.19)}
 #sifWallView #z336Door:focus-visible{outline:1px solid #cae0ed;outline-offset:3px}
 #sifWallView #z336Door:disabled{cursor:default}
-html[data-tripped] #z336Door .dLed{opacity:0}
 #sifWallView:is([data-transitioning=true],[data-rear=turn],[data-event]) #z336Door,html[data-tripped] #sifWallView #z336Door{pointer-events:none}
 @media(min-aspect-ratio:19/10),(max-height:620px),(max-width:890px){
  #sifWallView[data-rear=side] .wall-tools{bottom:auto;top:max(6px,env(safe-area-inset-top))}
