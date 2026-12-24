@@ -1591,6 +1591,24 @@ function signal(g,x,y,w,h,sec,rect,full=false){
 const zDoor=document.createElement('button'),zField=document.createElement('div'),zResult=document.createElement('dialog');
 zDoor.type='button';zDoor.id='z336Door';scene.append(zDoor);
 let standbyDoor=false;
+let doorBeforeTrip=null;
+function breakerDoor(power){
+ // Инь сначала проверяет защиту. Только затем отключение отпускает дверь.
+ const closed=mission27?.door??standbyDoor;
+ if(power){
+  if(doorBeforeTrip===null)return;
+ }else{
+  if(doorBeforeTrip!==null)return;
+  doorBeforeTrip=closed;
+ }
+ const next=power && doorBeforeTrip;
+ if(power)doorBeforeTrip=null;
+ if(mission27)mission27.door=next;
+ standbyDoor=next;
+ showDoor(next);
+ if(next!==closed)playDoorMotion(next);
+}
+
 zDoor.innerHTML=`<svg viewBox="0 0 204 82" aria-hidden="true" focusable="false">
 <defs>
  <linearGradient id="dCase" x2=".28" y2="1"><stop stop-color="#657079"/><stop offset=".09" stop-color="#424c50"/><stop offset=".5" stop-color="#32393c"/><stop offset="1" stop-color="#1b2124"/></linearGradient>
@@ -1644,6 +1662,7 @@ document.body.append(zField,zResult);
 let zRun=null,zRing=null;const mission27=null;
 function restore07(){
  if(!zRun?.tripped)return;
+ breakerDoor(true);
  zRun.shake=null;zRun.nodes=[];
  zReset();
  zTone(540,115,.064,.085,'triangle',.002);
@@ -2009,6 +2028,7 @@ function zStrike(a){
   if(a.closed)a.passGain.linearRampToValueAtTime(motion()?1:.5,ac.currentTime+.12);
  }
  if(a.yin&&a.closed){
+  if(!mission27)breakerDoor(false);
   a.tripped=true;a.oldLamp=false;
   states.forEach((on,i)=>{if(on)toggle(i)});
   night=false;nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');
