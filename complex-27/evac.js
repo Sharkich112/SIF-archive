@@ -709,14 +709,15 @@
     c.restore();
   }
   class Evac {
-    constructor(seed=Math.random){
+    constructor(seed=Math.random,mods={}){
+      this.hideYang=mods.stealth||mods.noYang;
       const target=147+Math.floor(seed()*7),total=50+Math.floor(seed()*5), squad=Array.from({length:total},(_,i)=>i);
       this.total=total;
       this.stats={floor:-6,escaped:0,lost:0,alive:total,total,event:''};
       this.levels=[];
       this.cacheIndex=-1;
       this.random=seed;this.pass=null;
-      const yin=seed()>.5?2:3;
+      const yin=mods.noYin?-1:seed()>.5?2:3;
       let losses=0,nextId=total;
       for(let k=0;k<8;k++){
         const current=squad.map(id=>{
@@ -744,7 +745,7 @@
           losses+=current.filter(r=>r.missing).length;
         }
         // Оператор не входит в список эвакуируемых.
-        const halt=k<yin?(k===1?1:0):k===yin?0:Math.ceil((LOSSES-losses)/(8-k));
+        const halt=yin<0?(k?Math.ceil((LOSSES-losses)/(8-k)):0):k<yin?(k===1?1:0):k===yin?0:Math.ceil((LOSSES-losses)/(8-k));
         const pool=current.filter(r=>r.dead===Infinity);
         for(let n=0;n<halt;n++){
           const r=pool.splice(Math.floor(seed()*pool.length),1)[0];
@@ -765,6 +766,7 @@
       this.finalCount=squad.length;
     }
     passYang(progress,now,secondsPerFloor){
+      if(this.hideYang)return;
       const p=clamp(progress)*8,k=Math.floor(p),t=p-k;
       if(k>=8)return;
       // Дать жёлтым точкам восстановиться до Инь и дождаться конца его тревоги.
@@ -811,7 +813,7 @@
       if(final){
         escaped=this.finalCount;
         lost=this.total-escaped;
-        if(episode&&now>=episode.due-1&&now<episode.due+1){
+        if(episode&&!(this.hideYang&&episode.type==='yang')&&now>=episode.due-1&&now<episode.due+1){
           if(this.officeEpisode!==episode)this.officeAttack(episode);
           officeFlight(c,this.officeRoute,episode,now);
           const dark=episode.type==='yin';

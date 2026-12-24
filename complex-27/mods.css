@@ -1,0 +1,26 @@
+#loginScreen{container-type:inline-size}
+#loginScreen #modsOpen,#loginScreen #mods67 button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;color:inherit;text-align:center;background:#112831;border:1px solid #41626b;transition:background .12s}
+#loginScreen #modsOpen{position:absolute;right:3%;bottom:4%;padding:1cqw 1.8cqw;font:bold 1.95cqw monospace;color:#a6e8df}
+#loginScreen #mods67:not([hidden]){position:absolute;inset:0;z-index:4;display:grid;grid-template-rows:6cqw 5cqw 1fr 5cqw;gap:1cqw;padding:1.6cqw 2.4cqw;background:repeating-linear-gradient(0deg,#96c5cd06 0 1px,transparent 1px 4px),radial-gradient(ellipse at top,#163743,#06141c);color:#c3e3e7;font:700 1.92cqw/1.16 Consolas,monospace;--tone:#ffb081}
+#loginScreen #mods67[data-tab="1"]{--tone:#77ebbb}
+#loginScreen #mods67[data-tab="2"]{--tone:#d1aaff}
+#mods67 :is(header,nav,footer){display:flex;align-items:stretch;justify-content:space-between;gap:1cqw}
+#mods67 header b,#mods67 footer span{align-self:center;white-space:pre}
+#mods67 header b{font-size:2.45cqw;letter-spacing:.25cqw}
+#loginScreen #mods67 :is(header,footer) button{width:16cqw}
+#loginScreen #mods67 nav button{flex:1}
+#loginScreen #mods67 article{display:grid;grid-template-rows:repeat(4,1fr);gap:.65cqw;min-height:0}
+#loginScreen #mods67 article button{display:flex;align-items:center;text-align:left;padding:.3cqw 1.5cqw;gap:1.6cqw;background:#0b202bcc}
+#loginScreen #mods67 svg{position:static;width:6.4cqw;height:6.4cqw;flex:none;color:var(--tone)}
+#mods67 article b{font-size:2.06cqw;color:#e3f7fa}
+#mods67 article small{display:block;color:#9bbcc6;font:400 1.86cqw/1.14 Arial,sans-serif;margin-top:.18cqw}
+#mods67 article i{margin-left:auto;flex:none;display:grid;place-items:center;width:3.3cqw;height:3.3cqw;border:1px solid #62838d;font-style:normal}
+#loginScreen #mods67 button[aria-pressed=true]{color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,#081d24);border-color:var(--tone)}
+#mods67 button[aria-pressed=true] i:before{content:'✓';color:var(--tone)}
+#loginScreen #mods67 button:disabled{opacity:.25;cursor:default}
+#loginScreen #mods67 button:is(:hover,:focus-visible),#loginScreen #modsOpen:is(:hover,:focus-visible){background:#214354;outline:1px solid #afe6e5}
+#loginScreen #mods67[data-tab="2"] article button{grid-row:1/-1;padding:3cqw}
+#loginScreen #mods67[data-tab="2"] svg{width:14cqw;height:14cqw}
+#mods67[data-tab="2"] article small{font-size:2.1cqw;line-height:1.32;margin-top:1cqw}
+#mods67[data-tab="2"] article b{font-size:3cqw}
+#sifWallView #z336Door[data-seconds]::after{display:block;content:attr(data-seconds);position:absolute;top:102%;left:0;width:100%;font:bold clamp(10px,1vw,18px) monospace;color:#ffcb90;white-space:nowrap;background:#061118dd}

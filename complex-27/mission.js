@@ -1,24 +1,42 @@
 /* СИФ / 27. Deterministic simulation for a given random source; no DOM or wall clock. */
 class Mission {
- constructor(emit=()=>{},rnd=Math.random){
+ constructor(emit=()=>{},rnd=Math.random,mods={}){
+  const o=this.mods=Object.freeze({...mods});
+  this.heatRate=o.hot?1.1:o.cool?.8:1;
+  this.factor=o.rush?.5:o.loadUp?1.05:o.loadDown?.95:1;
+  this.faultInterval=o.rare?3:o.rush?2:1;
+  this.doorLimit=o.rush?3:o.spring?5:0;
+  this.openAt=Infinity;this.readyAt=0;this.shield=!!o.rush;
+  this.yinTrip=!o.fuses;
+  this.scouts=!o.stealth&&!o.noYang;
   this.emit=emit;this.rand=(a,b)=>a+(b-a)*rnd();
   const r=this.rand;
-  this.water=84;this.cooled=0;
-  this.total=600;this.life=this.total;
+  this.water=o.dry?60:o.full?100:84;this.cooled=0;
+  this.total=o.short?480:o.long?720:600;this.life=this.total;
   this.reserve=r(51,60);this.t=0;
   this.files=[['Исследования',4321],['Протоколы содержания',2862],['Архив персонала',1970]].map(([label,count])=>{
-    const n=Math.floor(r(5,9)),points=[];
+    const n=Math.floor(o.audit?r(10,15):r(5,9)),points=[];
     // Random order statistics then spread so neighbours stay at least 5% apart.
     for(let i=0;i<n;i++)points.push(Math.floor(r(0,97-5*(n-1))));
     points.sort((a,b)=>a-b);
-    return {label,count,duration:r(65,84)+r(10,15),points:points.map((p,i)=>3+p+5*i),p:0,done:0};
+    return {label,count,duration:r(65,84)+r(10,15)+(o.slow?r(10,15):0),points:points.map((p,i)=>3+p+5*i),p:0,done:0};
   });
   this.current=0;this.running=false;this.dialog=0;this.power=true;this.door=false;this.reset=0;
   this.episode=null;this.hitAt=-20;this.ringUntil=0;this.gasAt=0;this.mask=false;
   this.faultLoad=[10,15,20,25];
   this.faults=[0,0,0,0];this.offline=[0,0,0,0];
-  this.scoutAt=null;this.nextPower=r(73,110);this.nextFault=r(19,26);this.nextAttack=r(34,45);
-  this.attacks=[];for(let i=0;i<8;i++)this.attacks.push(...(rnd()<.5?['yang','yin']:['yin','yang']));
+  this.scoutAt=null;this.nextPower=o.stable?Infinity:r(73,110)*(o.rush?2:1);this.nextFault=r(19,26)*this.faultInterval;
+  // Частота каждого вида задаёт и долю в очереди, и общий темп.
+  const rate=(off,up,down)=>off?0:o.rush?3:o.duo||up?1.5:down?.5:1;
+  const yin=rate(o.noYin,o.moreYin,o.lessYin),yang=rate(o.noYang,o.moreYang,o.lessYang);
+  this.pace=(yin+yang)/2;
+  this.nextAttack=this.pace?r(34,45)/this.pace:Infinity;
+  this.attacks=[];
+  while(this.pace&&this.attacks.length<64){
+   if(yin===yang){this.attacks.push(...(rnd()<.5?['yang','yin']:['yin','yang']));continue}
+   const group=[...Array(2*yin).fill('yin'),...Array(2*yang).fill('yang')];
+   while(group.length)this.attacks.push(group.splice(Math.floor(rnd()*group.length),1)[0]);
+  }
   this.repairs=0; this.blocks=0;this.blackouts=0;this.end='';this.saved=false;
  }
  get active(){return this.files[this.current]}
@@ -26,7 +44,7 @@ class Mission {
  get warning(){return this.episode&&!this.episode.strike?this.episode.type:''}
  get attack(){return this.episode?.strike?this.episode.type:''}
  // Нагрев общий для двух контуров и не зависит от питания офиса.
- get heat(){return Math.max(0,Math.floor(this.t+1e-8)-this.cooled)}
+ get heat(){return Math.max(0,Math.floor(this.t*this.heatRate+1e-8)-this.cooled)}
  get thermalLoad(){return Math.floor(this.heat/3)}
  drain(){
   if(this.end||this.water<=0)return false;
@@ -38,7 +56,9 @@ class Mission {
  get load(){
   const anomaly=this.episode?.type;
   const leaks=this.faults.reduce((sum,state,i)=>sum+(state?this.faultLoad[i]:0),0);
-  return this.thermalLoad+leaks+(this.door?15:0)+(anomaly==='yang'?20:0);
+  return this.scaled(this.thermalLoad+leaks+(this.door?15:0)+(anomaly==='yang'?20:0));
+ }
+ scaled(n){return Math.round(n*this.factor*100)/100
  }
  get reactorRate(){return 1+this.load/100}
  get evac(){return Math.min(1,(this.total-this.life)/(this.total-this.reserve))}
@@ -55,10 +75,21 @@ class Mission {
  }
  trip(){if(this.end||!this.power)return;this.power=false;this.blackouts++;this.emit('blackout')}
  breaker(){if(!this.power&&!this.reset&&!this.end){this.reset=this.t+2.6;this.emit('click')}}
- toggle(){if(!this.end){this.door=!this.door;this.emit(this.door?'door':'open')}}
+ setDoor(closed){
+  if(this.door===closed)return;
+  this.door=closed;
+  this.openAt=closed&&this.doorLimit?this.t+this.doorLimit:Infinity;
+  if(!closed&&this.mods.spring)this.readyAt=this.t+10;
+ }
+ get cooldown(){return Math.max(0,Math.ceil(this.readyAt-this.t-1e-8))}
+ get doorSeconds(){return this.door&&this.doorLimit?Math.ceil(this.openAt-this.t):0}
+ toggle(){
+  if(this.end||!this.power||this.cooldown)return;
+  this.setDoor(!this.door);this.emit(this.door?'door':'open')
+ }
  repair(i){
    if(!this.end&&this.power&&this.faults[i]===1&&this.offline[i]<=this.t){
-    this.faults[i]=this.t+this.rand(2,4);this.emit('click');
+    this.faults[i]=this.t+this.rand(2,4)*(this.mods.repair?2:this.mods.rush?.5:1);this.emit('click');
    }
  }
  progress(dt){
@@ -84,20 +115,21 @@ class Mission {
   // Ускоряется только реактор. Перенос, ремонт и атаки идут по игровым секундам.
   this.life-=dt*rate;
   // Если шаг пересёк порог, добавка действует только после него.
-  for(let n=oldHeat+1;n<=this.thermalLoad;n++)this.life-=Math.max(0,t-this.cooled-3*n)/100;
+  for(let n=oldHeat+1;n<=this.thermalLoad;n++)this.life-=Math.max(0,t-(this.cooled+3*n)/this.heatRate)*this.factor/100;
   if(this.life<=1e-8){this.life=0;return this.finish(this.saved?'saved':'blast')}
+  if(this.door&&t+1e-8>=this.openAt){this.setDoor(false);this.emit('open')}
   if(!this.gasAt&&this.evac>=4/8){
-   this.gasAt=t;this.gasDelay=r(40,50);this.emit('explosion')
+   this.gasAt=t;this.gasDelay=r(40,50)*(this.mods.rush?2:1);this.emit('explosion')
   }
   if(this.gasAt&&!this.radio&&t-this.gasAt>=2){this.radio=true;this.emit('radio')}
   if(this.gas>.49&&!this.mask){this.mask=true;this.emit('mask')}
   if(this.reset&&t>=this.reset){this.power=true;this.reset=0;this.nextPower=Math.max(this.nextPower,t+20);
     // Дать терминалу загрузиться перед пролётом на схеме.
-    if(this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null)
+    if(this.scouts&&this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null)
       this.nextAttack=Math.max(this.nextAttack,t+9);
     this.emit('reset')}
   if(!this.saved&&t>this.nextPower&&!this.episode&&this.nextAttack-t>12&&this.power){
-    this.trip();this.nextPower=t+r(110,155)
+    this.trip();this.nextPower=t+r(110,155)*(this.mods.rush?2:1)
   }
   if(!this.saved&&t>=this.nextFault){
    const available=[0,1,2,3].filter(i=>!this.faults[i]);
@@ -105,13 +137,13 @@ class Mission {
      this.faults[available[Math.floor(r(0,available.length))]]=1;
      if(this.power)this.emit('alarm')
    }
-   this.nextFault=t+r(20,33);
+   this.nextFault=t+r(20,33)*this.faultInterval;
   }
   this.faults.forEach((v,i)=>{if(v>1&&t>=v){
     this.faults[i]=0;this.repairs++;if(this.power)this.emit('fixed')
   }});
   // Отсчёт начинается только при наличии питания карты.
-  if(this.power&&!this.episode&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
+  if(this.scouts&&this.power&&!this.episode&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
    // Если карта занята Инь, повторить попытку до запуска отсчёта.
    if(this.emit('scout')===false)this.nextAttack=t+5.1;
    else {this.scoutAt=t;this.nextAttack=t+5}
@@ -125,15 +157,20 @@ class Mission {
   if(e&&!e.flying&&t>=e.due-1){e.flying=true;this.emit('fly')}
   if(e&&t>=e.due&&!e.strike){
    e.strike=true;this.hitAt=t;
-   if(e.type==='yang'&&!this.door){this.ringTime=r(30,40);this.ringUntil=t+this.ringTime}
+   if(e.type==='yang'&&!this.door){this.ringTime=r(30,40)*(this.mods.rush?.5:1);this.ringUntil=t+this.ringTime}
+   if(!this.door&&e.type==='yin'&&this.shield){this.shield=false;e.absorbed=true}
    this.emit(e.type);
    if(!this.door){
-    if(e.type==='yin')return this.finish(this.saved?'savedYin':'yin');
+    if(e.absorbed){this.emit('shield')}
+    else if(e.type==='yin'||this.mods.lethal)return this.finish(this.saved?'savedYin':e.type);
+    else
     this.emit('blinded')
-   }else {this.blocks++;if(e.type==='yin'){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
+   }else {this.blocks++;if(e.type==='yin'&&this.yinTrip){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
   }
   if(e&&t>=e.due+1){
-   this.episode=null;this.nextAttack=t+r(32,47);
+   this.episode=null;// Время самого пролёта и предупреждения остаётся прежним.
+   const span=e.due+1-e.since;
+   this.nextAttack=this.attacks.length?t+Math.max(.15,(r(32,47)+span)/this.pace-span):Infinity;
 
    this.emit('passed')
   }
@@ -143,6 +180,7 @@ class Mission {
 window.Mission=Mission;
 
 const lastWords27={
+ yang:['Свет в конце тоннеля оказался встречным.','Последний кадр был снят с передержкой.','СИФ напоминает: дверь также защищает от света.'],
  yin:[
   'Сотрудник снят с учёта. Основание — отсутствие сотрудника.',
   'На записи видно, как погас свет. Дверь осталась открытой.',
