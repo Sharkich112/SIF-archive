@@ -128,7 +128,50 @@
   refresh.hidden=!updateAvailable;
   if(options.auto&&!updateAvailable)dismissTimer=setTimeout(()=>{notice.hidden=true},options.auto);
  }
- // Fullscreen is opt-in via the terminal's explicit fullscreen command.
+ // Touch users can enter fullscreen before turning the terminal on.
+ if(!standaloneAtLaunch && matchMedia('(pointer:coarse), (hover:none) and (any-pointer:coarse)').matches){
+  const button=document.createElement('button'), hint=document.createElement('div');
+  button.type='button';button.id='sifMobileFull';button.dataset.pwaUi='true';
+  button.innerHTML='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg><span>На весь экран</span>';
+  button.setAttribute('aria-label','На весь экран');
+  hint.id='sifMobileHelp';hint.hidden=true;hint.setAttribute('role','status');
+  hint.textContent='Браузер не включил полный экран. Попробуйте «Установить приложение» в меню браузера и запустите СИФ с иконки.';
+  const css=document.createElement('style');
+  css.textContent=`
+   #sifMobileFull,#sifMobileHelp{position:fixed;right:max(9px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:140;background:#07161ee8;color:#b3d6da;border:1px solid #45606b;border-radius:4px;padding:8px 11px;font:12px/1.35 monospace;letter-spacing:0;text-transform:none;box-shadow:none;clip-path:none;transform:none;touch-action:manipulation}
+   #sifMobileFull{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px}
+   #sifMobileFull[hidden],#sifMobileHelp[hidden]{display:none!important}
+   #sifMobileHelp{top:calc(max(8px,env(safe-area-inset-top)) + 48px);width:min(300px,85vw);pointer-events:none}
+   html.sif-powered #sifMobileFull span,html:has(#sifWallView:not([hidden])) #sifMobileFull span{display:none}
+   #sifWallView:not([data-rear=side]) .wall-tools{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--sif-bottom-gap,0px))}
+   @media(display-mode:fullscreen){#sifMobileFull,#sifMobileHelp{display:none!important}}
+  `;
+  document.head.append(css);document.body.append(button,hint);
+  let timer;
+  function fit(){
+   const v=window.visualViewport;
+   const gap=v && v.scale===1 ? Math.max(0,innerHeight-v.height-v.offsetTop) : 0;
+   root.style.setProperty('--sif-bottom-gap',gap+'px');
+   button.hidden=!!(document.fullscreenElement||document.webkitFullscreenElement);
+   if(button.hidden)hint.hidden=true;
+  }
+  function explain(){hint.hidden=false;clearTimeout(timer);timer=setTimeout(()=>hint.hidden=true,6500)}
+  button.addEventListener('click',async e=>{
+   e.stopPropagation();
+   try{
+    if(root.requestFullscreen && document.fullscreenEnabled!==false)await root.requestFullscreen({navigationUI:'hide'});
+    else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+    else return explain();
+    fit();
+   }catch{explain()}
+  });
+  document.addEventListener('fullscreenchange',fit);
+  document.addEventListener('webkitfullscreenchange',fit);
+  document.addEventListener('webkitfullscreenerror',explain);
+  window.visualViewport?.addEventListener('resize',fit);
+  window.addEventListener('resize',fit);
+  fit();
+ }
  const titlebar=document.createElement('div');titlebar.id='sifPwaTitlebar';titlebar.hidden=true;titlebar.dataset.pwaUi='true';
  titlebar.innerHTML='<img src="pwa-icons/icon-192.png" alt=""><span></span>';document.body.append(titlebar);
  function setOverlay(){const visible=!!navigator.windowControlsOverlay?.visible;titlebar.hidden=!visible;root.classList.toggle('sif-pwa-overlay',visible);titlebar.querySelector('span').textContent=document.title}
