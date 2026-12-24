@@ -106,7 +106,7 @@ function paint(){
 prev.onclick=()=>{page--;paint()};next.onclick=()=>{page++;paint()};
 reset.onclick=()=>{choices.clear();paint()};
 open.onclick=()=>{panel.hidden=false;form.inert=true;paint();back.focus({preventScroll:true})};
-function close(){panel.hidden=true;form.inert=false}
+function close(){if(!panel.hidden)panel.hidden=true;form.inert=false}
 back.onclick=()=>{close();document.getElementById('sifKeyInput').focus({preventScroll:true})};
 panel.onkeydown=e=>{
  if(e.key==='Escape')back.click();
@@ -115,6 +115,6 @@ panel.onkeydown=e=>{
  else return;
  e.preventDefault();e.stopPropagation()
 };
-new MutationObserver(()=>{if(form.hidden||screen.hidden)close()}).observe(screen,{attributes:true,subtree:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(!panel.hidden&&(form.hidden||screen.hidden))close()}).observe(screen,{attributes:true,subtree:true,attributeFilter:['hidden']});
 paint();
 })();
