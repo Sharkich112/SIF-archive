@@ -684,15 +684,13 @@
     const exit=turn[0]<door[0]?[[815,315],[815,528]]:[[108,315],[108,482],[296,482]];
     const points=[...stairs7,...path,door,...exit].map(([x,y])=>[5+x*.313,32+y*.313]);
     const route=track(points);
-    route.run=route.nodes[stairs7.length+path.length-1][2];
     route.door=route.nodes[stairs7.length+path.length][2];
     return route;
   });
   function officeFlight(c,route,e,now){
     const t=now-e.due,dark=e.type==='yin';
     // Последняя секунда подлёта и секунда после двери совпадают со звуком.
-    const d=t<-1?route.run*clamp((now-e.since)/(e.due-e.since-1)):
-      t<0?route.run+(route.door-route.run)*(1+t):
+    const d=t<0?route.door*clamp(1+t):
       route.door+(route.length-route.door)*clamp(t);
     const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':'255,239,153';
     c.save();c.lineCap='round';
@@ -795,11 +793,10 @@
     draw(canvas,progress,remaining,now,episode=null){
       const c=canvas.getContext('2d');
       const p=clamp(Number(progress)||0)*8;
-      const k=Math.floor(p),t=p-k,final=k===8,office=final||!!episode,floor=office?-7:k-6;
-      const plateIndex=office?8:k;
-      if(plateIndex!==this.cacheIndex){
-        this.cache=layer(plateIndex);
-        this.cacheIndex=plateIndex;
+      const k=Math.floor(p),t=p-k,final=k===8,floor=final?-7:k-6;
+      if(k!==this.cacheIndex){
+        this.cache=layer(k);
+        this.cacheIndex=k;
         const plate=this.cache;
         const drop=()=>{if(this.cache===plate)this.invalidateGraphics()};
         plate?.addEventListener?.('contextlost',drop);
@@ -808,22 +805,13 @@
       c.save();
       c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
       if(this.cache)c.drawImage(this.cache,0,0);
-      else plan(c,plateIndex);
+      else plan(c,k);
       const registered=final?this.total:this.levels[k].registered;
       let escaped=0,lost=0,event='',alarm=yellow,injured=0;
-      if(office){
-        if(final){
-          escaped=this.finalCount;
-          lost=this.total-escaped;
-        }else{
-          const list=this.levels[k];
-          lost=registered-list.length;
-          for(const r of list){
-            if(t>=r.dead)lost++;
-            else if(k===7&&t>=r.end&&r.dead===Infinity)escaped++;
-          }
-        }
-        if(episode){
+      if(final){
+        escaped=this.finalCount;
+        lost=this.total-escaped;
+        if(episode&&now>=episode.due-1&&now<episode.due+1){
           if(this.officeEpisode!==episode)this.officeAttack(episode);
           officeFlight(c,this.officeRoute,episode,now);
           const dark=episode.type==='yin';
@@ -885,7 +873,7 @@
         }
       }
       const alive=registered-lost-escaped;
-      Object.assign(this.stats,{floor,office:office?1:0,escaped,lost,alive,total:registered,event});
+      Object.assign(this.stats,{floor,office:final?1:0,escaped,lost,alive,total:registered,event});
       text(c,'ЭТАЖ '+(floor<0?'−':'')+pad(Math.abs(floor)),17,24,25,light);
       for(let i=0;i<8;i++){
         box(c,156+i*15,17,11,12,i<k?'#42796a':i===k?green:'#213f38');
