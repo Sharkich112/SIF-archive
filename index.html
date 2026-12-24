@@ -3530,7 +3530,8 @@ html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:br
  const tracks=[mapTrack,beam,cut,blip];
  tracks.forEach((a,i)=>{a.preload=i===0?'none':'auto';a.loop=i<2;a.src=['egion59/map.m4a','egion59/trace.mp3','egion59/shutdown.mp3','egion59/bloop.mp3'][i]});
  const audible=()=>!document.hidden&&document.getElementById('soundToggle')?.getAttribute('aria-pressed')!=='false';
- let ctx,gains,raf=0,fadeAt=0,beginAt=0;
+ let ctx,gains,raf=0,fadeAt=0,mapStarted=false;
+ const firstDot=15/60; // Первый кадр со светящейся точкой в egion-intro.mp4.
  function connect(){
   if(!ctx&&window.AudioContext){
    ctx=new AudioContext();
@@ -3554,7 +3555,7 @@ html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:br
  function syncScene(){
   if(!stage.open)return;
   if(!audible()){tracks.forEach(a=>a.pause());return}
-  if(mapTrack.paused)mapTrack.play().catch(()=>{});
+  if(mapStarted&&mapTrack.paused)mapTrack.play().catch(()=>{});
   if(!ending&&beam.paused)beam.play().catch(()=>{});
  }
  function score(now){
@@ -3566,12 +3567,16 @@ html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:br
   const rate=t<3.98 ? .93 : t<7.6 ? 1.12 : 1.55;
   if(!ending&&beam.playbackRate!==rate)beam.playbackRate=rate;
   level(beam,ending||video.paused||fadeAt?0:energy);
-  level(mapTrack,.21*rise(now-beginAt-400,1550)*(fadeAt?1-rise(now-fadeAt,510):1));
+  if(!mapStarted&&started&&!fadeAt&&t>=firstDot&&audible()){
+   mapStarted=true;
+   cue(mapTrack,.21);
+  }
+  if(mapStarted&&fadeAt)level(mapTrack,.21*(1-rise(now-fadeAt,510)));
   raf=requestAnimationFrame(score);
  }
  function startAudio(){
-  beginAt=performance.now();fadeAt=0;
-  if(audible()){try{connect()}catch{}cue(cut,.94);cue(mapTrack,0);cue(beam,0)}
+  mapStarted=false;fadeAt=0;
+  if(audible()){try{connect()}catch{}cue(cut,.94);mapTrack.preload='auto';mapTrack.load();cue(beam,0)}
   raf=requestAnimationFrame(score);
  }
  document.addEventListener('visibilitychange',syncScene);
