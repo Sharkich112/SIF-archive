@@ -231,7 +231,7 @@
         const u=clamp((f-at-rest)/(1-at-rest));
         f=at+u*(1-at);
         if(r.helper){
-          const support=1-clamp((t-r.helper.dead)/.12);
+          const support=1-clamp((t-r.helper.dead-(r.helper.missing ? .014 : 0))/.12);
           f+=support*.15*u*(1-u);
         }
       }
@@ -260,7 +260,7 @@
       const u=clamp((phase-buddy.wait+.035)/(buddy.rest+.015));
       escort=u*u*(3-2*u);
       const follow=progress(buddy,t);
-      if(t>=buddy.dead)escort*=1-clamp((t-buddy.dead)/.12);
+      if(t>=buddy.dead)escort*=1-clamp((t-buddy.dead-(buddy.missing ? .014 : 0))/.12);
       if(t>=r.yellow&&t<r.recovery)escort*=1-Math.sin(Math.PI*(t-r.yellow)/(r.recovery-r.yellow));
       f+=(follow-f)*escort;
     }
@@ -317,7 +317,9 @@
         lag=Math.max(lag,w*w*clamp((ahead+3)/12));
       }
       }
-      const fade=clamp(Math.min(t-(a.r.depart??a.r.start),a.r.end-t,a.r.dead-t)*90);
+      const wave=list.waves[0];
+      const calm=wave?clamp((Math.abs(t-(wave.t+.0065))-.0065)/.016):1;
+      const fade=calm*clamp(Math.min(t-(a.r.depart??a.r.start),a.r.end-t,a.r.dead-t)*90);
       const runner=a.r.role==='runner';
       const narrow=a.r.depart&&Math.abs(x-a.r.nodes[1][0])<6;
       a.side=(narrow?1:runner?3:2.5)*Math.tanh(side)*fade;
@@ -359,25 +361,71 @@
     }
     return hits;
   }
-  function sweep(list,t,limit){
-    const span=.0105;
-    const paths=layout[list.phase].tracks.map(route=>({route,hits:contacts(list,route,t,span)}));
-    const {route,hits}=paths.sort((a,b)=>b.hits.length-a.hits.length)[0];
-    // Опаснее всего ядро тумана. Край потока не забирает всю колонну.
-    for(const hit of hits){
-      const [x,y]=locate(hit.r,hit.t);
-      hit.distance=Math.min(...route.nodes.slice(1).map(([u,v],i)=>{
-        const [a,b]=route.nodes[i];
-        return Math.hypot(x-clamp((x-a)/(u-a||1))*(u-a)-a,y-clamp((y-b)/(v-b||1))*(v-b)-b);
-      }));
+  const LOSSES=20, TAIL=.21, YIN_SPAN=.0105;
+  // Пересекаем весь движущийся след с траекторией человека. Проверка
+  // идёт по отрезкам коридора и не зависит от частоты обновления экрана.
+  function yinHits(list,route,start){
+    const hits=[], {length,nodes}=route;
+    const steps=48,dt=YIN_SPAN/steps;
+    for(const r of list){
+      if(r.end<=start||r.start>start+YIN_SPAN*(1+TAIL))continue;
+      for(let j=0;j<(1+TAIL)*steps;j++){
+        const t=start+j*dt;
+        if(t>=r.end)break;
+        if(t+dt<r.start)continue;
+        const lo=Math.max(0,length*(j/steps-TAIL));
+        const hi=Math.min(length,length*(j+1)/steps);
+        const [x,y]=locate(r,t);
+        let hit=false;
+        for(let i=1;i<nodes.length;i++){
+          const [a,b,s]=nodes[i-1],[u,v,e]=nodes[i];
+          if(e<lo||s>hi)continue;
+          const dx=Math.sign(u-a),dy=Math.sign(v-b);
+          // Радиус тумана плюс радиус метки сотрудника.
+          const along=(x-a)*dx+(y-b)*dy,cross=(x-a)*dy-(y-b)*dx;
+          if(Math.abs(cross)>17)continue;
+          const half=Math.sqrt(17*17-cross*cross);
+          const contact=Math.max(s,lo,s+along-half);
+          if(contact>Math.min(e,hi,s+along+half))continue;
+          const at=Math.max(t,start+YIN_SPAN*contact/length,r.start);
+          if(at<r.end){hits.push({r,t:at});hit=true;break}
+        }
+        if(hit)break;
+      }
     }
-    hits.sort((a,b)=>a.distance-b.distance);
-    for(const hit of hits.slice(0,limit)){hit.r.dead=hit.t;hit.r.missing=true}
-    return {route,t,span};
+    return hits;
   }
+  function sweep(list,seed,budget){
+    const routes=layout[list.phase].tracks;
+    const offset=Math.floor(seed()*routes.length);
+    let best=null;
+    // Подбираем время и коридор до старта смены. Никого из попавших
+    // в туман не исключаем, даже если на перекрёстке собралась толпа.
+    function consider(route,t){
+      const hits=yinHits(list,route,t);
+      if(hits.length<=budget&&(!best||hits.length>best.hits.length))
+        best={route,t,hits};
+    }
+    for(const t of [.34+seed()*.18,.59,.22,.71,.81,.9,.96]){
+      for(let i=0;i<routes.length;i++){
+        consider(routes[(i+offset)%routes.length],t);
+        if(best&&best.hits.length>=12)break;
+      }
+      if(best&&best.hits.length>=12)break;
+    }
+    // Для крайне плотного потока можно пройти между двумя перекрёстками.
+    if(!best){
+      for(const path of layout[list.phase].routes)
+        for(let i=1;i<path.length;i++)consider(track(path.slice(i-1,i+1)),.86);
+    }
+    if(!best)consider(track(layout[list.phase].routes[0].slice(0,2)),.97);
+    for(const {r,t} of best.hits){r.dead=t;r.missing=true}
+    return {route:best.route,t:best.t,span:YIN_SPAN};
+  }
+
   function drawPass(c,route,q,dark){
-    if(q<0||q>1.21)return;
-    const {length,nodes}=route,head=length*q,tail=length*.21;
+    if(q<0||q>1+TAIL)return;
+    const {length,nodes}=route,head=length*q,tail=length*TAIL;
     c.save();c.lineCap='round';c.lineJoin='round';
     if(!dark)c.globalCompositeOperation='lighter';
     const rgb=dark?'0,0,0':'255,232,144';
@@ -479,7 +527,45 @@
       circle(c,x,y,4,'#2c5742');
     }
   }
+  // Собственный этаж оператора. Панель отсчёта не закрывает чертёж.
+  function officePlan(c){
+    box(c,0,0,W,H,'#061819');
+    box(c,8,53,624,90,'#1b1111','#b5634c',2);
+    text(c,'ДО ВЗРЫВА',27,81,25,'#ffc399');
+    text(c,'РЕАКТОРА',27,114,25,'#ffc399');
+    line(c,228,67,228,129,'#814537',2);
+    box(c,8,153,624,201,null,'#33615b',2);
+    for(let i=18;i<630;i+=16)line(c,i,154,i,353,'#0e2725');
+    for(let j=162;j<353;j+=16)line(c,9,j,631,j,'#0e2725');
+    const ways=[[35,256,606,256],[153,178,153,329],[477,178,477,329],
+                [153,178,277,178],[477,178,361,178],[153,329,477,329]];
+    for(const [color,width] of [['#498277',25],['#123431',22]]){
+      c.lineCap='square';
+      for(const seg of ways)line(c,...seg,color,width);
+    }
+    c.lineCap='butt';
+    for(const args of [
+     [24,179,56,64,2],[80,179,60,64,0],[24,269,116,60,1,'СЕРВЕР.',true],
+     [166,191,91,52,3],[166,269,76,47,0,'',true],[242,269,71,47,2],
+     [313,269,67,47,0,'',true],[380,269,84,47,3],
+     [381,191,83,52,1],[490,170,63,73,0],[553,170,63,73,2],
+     [490,269,126,60,3,'ШЛЮЗ',true]
+    ])room(c,...args);
+    box(c,258,166,122,77,'#133b32','#8ed8c3',2);
+    line(c,307,243,331,243,'#123431',5);
+    line(c,307,243,307,228,sea,2);
+    text(c,'ОФИС',319,184,19,light,'center');
+    for(const x of [36,604]){
+      box(c,x-12,244,24,24,'#0e322a',sea,1.5);
+      for(let i=-8;i<=8;i+=4)line(c,x-8,256+i,x+8,256+i,sea,1.5);
+    }
+    haze(c,319,217,27,'60,255,140',.56);
+    circle(c,319,217,13,null,'#4eaf84',1.5);
+    circle(c,319,217,7,green,'#caffdd',1.5);
+  }
+
   function plan(c,k){
+    if(k===8)return officePlan(c);
     const floor=layout[k];
     box(c,0,0,W,H,'#061819');
     for(let i=0;i<640;i+=20)line(c,i,51,i,354,'#0e2725');
@@ -569,7 +655,7 @@
       this.levels=[];
       this.cacheIndex=-1;
       this.random=seed;this.pass=null;
-      const yin=seed()>.5?2:3,limit=12+Math.floor(seed()*4);
+      const yin=seed()>.5?2:3;
       let losses=0,nextId=total;
       for(let k=0;k<8;k++){
         const current=squad.map(id=>{
@@ -593,11 +679,11 @@
         current.phase=k;
         current.waves=[];
         if(k===yin){
-          current.waves.push(sweep(current,.39+seed()*.085,limit));
+          current.waves.push(sweep(current,seed,LOSSES-losses));
           losses+=current.filter(r=>r.missing).length;
         }
-        // 21 пропавший за всю эвакуацию, включая независимые потери.
-        const halt=k<yin?(k===1?1:0):k===yin?0:Math.ceil((21-losses)/(8-k));
+        // Оператор не входит в список эвакуируемых.
+        const halt=k<yin?(k===1?1:0):k===yin?0:Math.ceil((LOSSES-losses)/(8-k));
         const pool=current.filter(r=>r.dead===Infinity);
         for(let n=0;n<halt;n++){
           const r=pool.splice(Math.floor(seed()*pool.length),1)[0];
@@ -611,7 +697,7 @@
           if(r.dead!==Infinity)squad.splice(i,1);
           else if(!r.partner&&!r.wait&&r.role!=="runner"&&(!last||last.end<r.end))last=r;
         }
-        if(last)last.end=1;
+        if(last&&k!==yin)last.end=1;
         this.levels.push(current);
       }
       this.total=nextId;
@@ -640,9 +726,9 @@
     draw(canvas,progress,remaining,now){
       const c=canvas.getContext('2d');
       const p=clamp(Number(progress)||0)*8;
-      const k=Math.floor(p),t=p-k,final=k===8,floor=final?1:k-6;
+      const k=Math.floor(p),t=p-k,final=k===8,floor=final?-7:k-6;
       if(k!==this.cacheIndex){
-        this.cache=layer(Math.min(k,7));
+        this.cache=layer(k);
         this.cacheIndex=k;
         const plate=this.cache;
         const drop=()=>{if(this.cache===plate)this.invalidateGraphics()};
@@ -652,17 +738,14 @@
       c.save();
       c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
       if(this.cache)c.drawImage(this.cache,0,0);
-      else plan(c,Math.min(k,7));
+      else plan(c,k);
       const registered=final?this.total:this.levels[k].registered;
       let escaped=0,lost=0,event='',alarm=yellow,injured=0;
       if(final){
         escaped=this.finalCount;
         lost=this.total-escaped;
-        box(c,8,54,624,298,'#160e10','#bd6752',3);
         const seconds=Math.max(0,Math.ceil(remaining||0));
-        text(c,'ДО ВЗРЫВА РЕАКТОРА',320,123,33,'#f8ad84','center');
-        text(c,pad(Math.floor(seconds/60))+':'+pad(seconds%60),320,226,131,seconds<=10?'#ff6657':'#ffd09d','center');
-        text(c,'КОМПЛЕКС №27',320,318,23,'#c2806e','center');
+        text(c,pad(Math.floor(seconds/60))+':'+pad(seconds%60),430,100,81,seconds<=10?'#ff6657':'#ffd09d','center');
       }else{
         const list=this.levels[k];
         lost=registered-list.length;
@@ -716,7 +799,7 @@
         }
       }
       const alive=registered-lost-escaped;
-      Object.assign(this.stats,{floor,escaped,lost,alive,total:registered,event});
+      Object.assign(this.stats,{floor,office:final?1:0,escaped,lost,alive,total:registered,event});
       text(c,'ЭТАЖ '+(floor<0?'−':'')+pad(Math.abs(floor)),17,24,25,light);
       for(let i=0;i<8;i++){
         box(c,156+i*15,17,11,12,i<k?'#42796a':i===k?green:'#213f38');
@@ -724,14 +807,14 @@
       const info=final?'ЭВАКУАЦИЯ ЗАВЕРШЕНА':k===7?'К ВЫХОДУ':'ПОДЪЁМ НА '+(floor<-1?'−':'')+pad(Math.abs(floor+1));
       if(!event&&!final)text(c,layout[k].name,352,24,16,'#8dc6b4','center');
       text(c,event||info,622,24,22,event?alarm:sea,'right');
-      const counts=[['В ПУТИ',alive,green],['ПОТЕРИ',lost,red],['ВЫШЛИ',escaped,sea]];
+      const counts=[[final?'В ОФИСЕ':'В ПУТИ',final?1:alive,green],['ПОТЕРИ',lost,red],['ВЫШЛИ',escaped,sea]];
       for(let i=0;i<3;i++){
         const [label,num,color]=counts[i],x=21+211*i;
         if(i)line(c,x-18,374,x-18,406,'#32564c',1.5);
         if(i===2){
           line(c,x-5,390,x,396,color,3);
           line(c,x,396,x+10,383,color,3);
-        }else circle(c,x,390,5.7,color);
+        }else if(!final||i)circle(c,x,390,5.7,color);
         text(c,label,x+16,391,21,'#a2c9bd');
         text(c,pad(num),x+184,391,27,color,'right');
       }
