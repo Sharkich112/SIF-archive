@@ -24,3 +24,10 @@
 #mods67[data-tab="2"] article small{font-size:2.1cqw;line-height:1.32;margin-top:1cqw}
 #mods67[data-tab="2"] article b{font-size:3cqw}
 #sifWallView #z336Door[data-seconds]::after{display:block;content:attr(data-seconds);position:absolute;top:102%;left:0;width:100%;font:bold clamp(10px,1vw,18px) monospace;color:#ffcb90;white-space:nowrap;background:#061118dd}
+
+#loginScreen #mods67 :is(header,nav,footer,article){position:relative;margin:0;padding:0;min-height:0;min-width:0;grid-column:auto;grid-row:auto;border:0;overflow:visible;flex-wrap:nowrap;font:inherit;letter-spacing:normal}
+#loginScreen #mods67 :is(header,button)::before,#loginScreen #mods67 :is(header,button)::after,#loginScreen #modsOpen::after,#loginScreen #modsOpen::before{display:none!important;content:none!important}
+#loginScreen #mods67 button{position:relative;min-width:0}
+#loginScreen #mods67[hidden]{display:none!important}
+#loginScreen #mods67 article span{min-width:0}
+#loginScreen #mods67 article small{letter-spacing:0}
