@@ -1703,23 +1703,28 @@ function zClearRing(){
 function zDoorLabel(){
  showDoor(zRun.closed);
 }
-const doorClose=new Audio('door-close.mp3');
-doorClose.preload='auto';
-function stopDoorClose(){doorClose.pause();doorClose.currentTime=0}
-function playDoorClose(){
- if(document.hidden||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
- doorClose.currentTime=0;doorClose.volume=.92;
- doorClose.play().catch(()=>{});
+const doorClose=new Audio('door-close.mp3?v=52');
+const doorOpen=new Audio('door-open.mp3?v=52');
+doorClose.preload=doorOpen.preload='auto';
+function stopDoorMotion(){
+ for(const sound of [doorClose,doorOpen]){sound.pause();sound.currentTime=0}
 }
-document.addEventListener('silence27',stopDoorClose);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDoorClose()});
-document.getElementById('soundToggle')?.addEventListener('click',()=>{if(document.getElementById('soundToggle').getAttribute('aria-pressed')==='false')stopDoorClose()});
+function playDoorMotion(closed){
+ stopDoorMotion();
+ if(document.hidden||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
+ const sound=closed?doorClose:doorOpen;
+ sound.volume=closed ? .90 : .68;
+ sound.play().catch(()=>{});
+}
+document.addEventListener('silence27',stopDoorMotion);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDoorMotion()});
+document.getElementById('soundToggle')?.addEventListener('click',()=>{if(document.getElementById('soundToggle').getAttribute('aria-pressed')==='false')stopDoorMotion()});
 zDoor.onclick=()=>{
  if(zRun?.hit||turning||rearMode!=='side'||root.hasAttribute('data-tripped')||anomaly)return;
  standbyDoor=!(zRun?.closed??standbyDoor);
  if(zRun)zRun.closed=standbyDoor;
  showDoor(standbyDoor);
- if(standbyDoor)playDoorClose();else{stopDoorClose();zTone(48,135,.59,.08,'triangle')}
+ playDoorMotion(standbyDoor);
 };
 function zReset(){
  const a=zRun;if(!a)return;
@@ -1750,7 +1755,7 @@ function zAfter(a){
   if(inspect.open)finishInspect35();
   zResult.querySelector('p').textContent='Z-336-1  /  СИГНАЛ ПОТЕРЯН';
   zResult.querySelector('button').textContent='Повторить испытание';
-  stopDoorClose();zResult.showModal();
+  stopDoorMotion();zResult.showModal();
   return;
  }
  zReset();
