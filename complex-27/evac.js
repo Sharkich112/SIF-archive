@@ -6,46 +6,105 @@
   const sea='#7de3c2', light='#c7f7e6', green='#71ffa1', red='#ff796f', yellow='#ffc950';
   const clamp=x=>Math.max(0,Math.min(1,x));
   const pad=x=>String(x).padStart(2,'0');
-  // The drawing and the walkers use the same orthogonal polylines.
-  // Routes alternate x and y after the first pair. Rooms use x, y, w, h, style, label.
-  const layout=[
-   {routes:[[39,202,603],[39,202,150,99,495,202,603],[39,202,150,300,495,202,603]],
-    rooms:[[23,77,99,97,0],[23,229,99,100,0],[178,125,280,52,0,'СКЛАД'],[178,230,136,44,2],[325,230,133,44,2],[520,78,97,95,0],[520,229,97,98,0]]},
-   {routes:[[39,307,175,185,368,95,602],[39,307,175,185,490,95,602],[39,307,368,95,602]],
-    rooms:[[21,71,125,202,3],[201,71,138,84,0,'ЛАБ. 04'],[200,211,139,70,1],[395,123,67,37,2],[395,213,218,115,0],[518,123,96,60,3]]},
-   {routes:[[39,97,100,305,538,97,602],[39,97,100,205,538,97,602]],
-    rooms:[[130,71,380,103,2],[130,236,108,42,1],[264,236,108,42,1],[398,236,108,42,1],[23,146,49,185,0],[566,146,51,185,0]]},
-   {routes:[[39,202,122,93,307,317,510,202,602],[39,202,122,317,307,93,510,202,602]],
-    rooms:[[23,70,70,100,2],[23,232,70,100,2],[151,119,128,168,0,'АРХИВ'],[335,119,146,77,0],[335,209,146,78,0],[539,70,74,100,3],[539,232,74,100,3]]},
-   {routes:[[39,310,306,95,602],[39,310,143,95,602],[39,310,482,95,602]],
-    rooms:[[22,70,92,205,3],[171,124,105,66,3],[171,208,105,69,3],[335,124,118,153,3,'ОФИСЫ'],[510,121,102,208,3]]},
-   {routes:[[39,106,210,302,423,106,602],[39,106,210,207,423,106,602]],
-    rooms:[[22,135,156,194,0],[238,74,157,103,0,'ШЛЮЗ'],[242,235,151,38,2],[452,135,164,194,1]]},
-   {routes:[[39,203,221,94,436,203,602],[39,203,221,314,436,203,602]],
-    rooms:[[24,73,166,99,3],[24,233,166,97,3],[249,121,159,165,1,'ЛИФТЫ'],[470,73,146,99,0],[470,233,146,97,0]]},
-   {routes:[[39,203,124,98,305,203,602],[39,203,124,307,305,203,602],[39,203,602]],
-    rooms:[[22,72,74,101,2],[22,234,74,94,2],[151,127,124,48,3],[151,232,124,48,3],[350,75,125,93,3,'КПП'],[350,238,125,93,3]]}
+  // Each pair [junction, row] is a turn into another gallery.
+  // Corridors, doorways and rescue routes use the same coordinates.
+  const specs=[
+   ['ХРАНИЛИЩА', [86,132,215,279,320],104,2,532,2,
+    [[158,1,389,2],[218,3,471,2],[158,1,304,3,471,2],[389,1,471,2]], 
+    [[155,387],[89,488],[89,547],[193,501],[237,489]],['СКЛАД','ЗИП','ГСМ']],
+   ['ЛАБОРАТОРИИ',[66,112,173,237,298,340],59,4,581,1,
+    [[126,1],[217,2,442,1],[126,3,342,1],[217,2,342,3,509,1],[342,1]],
+    [[104,465],[92,596],[43,597],[43,535],[43,535],[122,396]],['ЛАБ 04','БОКС','АНАЛИЗ']],
+   ['ТЕХБЛОК',[62,103,206,302,345],38,1,601,3,
+    [[139,3],[240,2,497,3],[354,3],[139,2,354,1,497,3],[240,3]],
+    [[23,450],[23,601],[23,617],[23,617],[155,617]],['ГАЗ','НАСОСЫ','ТУРБ.']],
+   ['АРХИВ',[64,107,166,235,298,343],119,3,518,2,
+    [[175,1,388,2],[257,4,468,2],[175,2],[257,1,330,4,468,2]],
+    [[158,425],[105,481],[105,534],[105,534],[156,534],[242,501]],['АРХИВ','СЕЙФ','ФОНД']],
+   ['УПРАВЛЕНИЕ',[77,119,178,240,300,340],42,4,597,1,
+    [[117,1],[196,2,417,1],[278,1],[117,3,278,4,523,1],[417,1]],
+    [[61,391],[27,613],[27,613],[27,554],[27,554],[48,298]],['ШТАБ','МЕД','СВЯЗЬ']],
+   ['ОХРАНА',[70,112,174,238,296,338],83,1,558,4,
+    [[165,4],[254,2,401,4],[329,3,498,4],[165,2,329,1,498,4]],
+    [[67,358],[67,515],[114,515],[150,575],[150,575],[319,575]],['ОХРАНА','ШЛЮЗ','БК']],
+   ['ПРИЁМНАЯ',[65,106,210,301,341],66,2,575,2,
+    [[153,1,367,2],[229,3,462,2],[153,3,229,1,462,2],[367,3,522,2]],
+    [[124,402],[50,485],[50,591],[50,591],[206,553]],['ХОЛЛ','ЛИФТЫ','БЮРО']],
+   ['ПЕРИМЕТР',[69,115,205,290,337],40,2,602,2,
+    [[105,1,248,2],[105,3,248,2],[],[181,1,248,2],[181,3,248,2]],
+    [[24,265],[24,265],[24,265],[24,265],[24,265]],['ПОСТ 1','ХОЛЛ','ДЕЖ.']]
   ];
-  // Комната, маршрут, отрезок коридора, выход через верхнюю стену.
-  const exits=[
-    [], [[0,0,0,0],[1,1,2,0],[2,0,2,1]],
-    [[1,0,2,0],[2,0,2,0],[3,1,2,1]],
-    [[2,0,2,1],[3,1,4,1],[4,0,4,0]],
-    [[0,0,0,0],[2,0,0,0],[3,0,2,1]],
-    [[0,0,0,1],[1,1,2,0],[2,0,2,0]],
-    [[0,0,0,0],[1,1,0,1],[2,1,2,0]],
-    [[0,0,0,0],[2,0,2,1],[3,1,2,0]]
-  ];
-  for(const [k,floor] of layout.entries()){
-   for(const [room,,,top] of exits[k])floor.rooms[room][6]=top;
-   floor.routes=floor.routes.map(([x,y,...rest])=>{
-    const route=[[x,y]];
-    rest.forEach((v,i)=>{if(i%2)y=v;else x=v;route.push([x,y])});
-    return route;
-   });
-   floor.tracks=floor.routes.map(track);
+  const layout=[],exits=[];
+  for(const [k,[name,Y,start,first,end,last,turns,limits,labels]] of specs.entries()){
+    const rooms=[],aisles=[],cuts=Y.map(()=>new Set()),entries=[];
+    const routes=turns.map((moves,lane)=>{
+      const points=[[start,Y[first]]];let row=first;
+      for(let j=0;j<moves.length;j+=2){
+        const x=moves[j],next=moves[j+1];
+        points.push([x,Y[row]],[x,Y[next]]);
+        for(let b=Math.min(row,next);b<Math.max(row,next);b++)cuts[b].add(x);
+        row=next;
+      }
+      if(row!==last)throw Error('Missing stair connection');
+      if(k===7){
+        const road=[146,258,205,146,258][lane];
+        if(road!==205)points.push([312,205],[312,road],[442,road],[442,205]);
+      }
+      points.push([end,Y[last]]);
+      return points;
+    });
+    for(let i=1;i<Y.length-1;i++){
+      const bounds=[limits[i===1?0:i-1],limits[i===Y.length-2?i+1:i]];
+      const left=Math.min(...bounds.map(r=>r[0])),right=Math.max(...bounds.map(r=>r[1]));
+      aisles.push([[left,Y[i]],[Math.min(right,k===7?265:620),Y[i]]]);
+    }
+    for(let b=0;b<Y.length-1;b++){
+      const top=b===0?Y[b]:Y[b]+14, bottom=b===Y.length-2?Y[b+1]:Y[b+1]-14;
+      const [left,right]=limits[b===0?0:b===Y.length-2?b+1:b];
+      let a=left;
+      for(const x of [...Array.from(cuts[b]).sort((a,b)=>a-b),right+14]){
+        const width=x-14-a,h=bottom-top;
+        if(width>=24&&h>=18){
+          const hall=k===6&&a===243;
+          const rows=!hall&&h>=58&&width>64&&((a+b+k)%3!==1)?2:1;
+          for(let j=0;j<rows;j++){
+            const unit=[61,46,74,43,48,54,60,55][k]+(a+b*5+j*9)%21-10;
+            const count=hall?1:Math.max(1,Math.floor(width/unit+.35));
+            const flip=b===0?false:b===Y.length-2?true:rows===2?j===0:(b+a+k)%2===0;
+            let prev=a;
+            for(let col=0;col<count;col++){
+              const next=col===count-1?a+width:Math.round(a+width*(col+1)/count)+((b*7+j*3+col*13+k)%11-5);
+              const w=next-prev,kind=(k===2?1:k===3?0:k===4?3:(col+j+k+b)%4);
+              const room=[prev,top+j*h/rows,w,h/rows,hall?4:kind,hall?(b===1?'АТРИУМ':'ВЕСТИБЮЛЬ'):'',flip];
+              const door=prev+w*(flip ? .73 : .27),cy=Y[flip?b:b+1];
+              const links=[];
+              routes.forEach((route,lane)=>{
+                for(let z=0;z<route.length-1;z+=2){
+                  if(route[z][1]===cy&&route[z][0]+10<door&&door<route[z+1][0]-10)links.push([rooms.length,lane,z,flip]);
+                }
+              });
+              if(links.length&&w>=32&&!hall)entries.push(links[(rooms.length+k)%links.length]);
+              rooms.push(room);prev=next;
+            }
+          }
+        }
+        a=x+14;
+      }
+    }
+    // Locals enter through real doors spread along the escape paths.
+    const count=Math.min(entries.length,7);
+    exits.push(Array.from({length:count},(_,i)=>entries[Math.floor(((i*3)%count+.5)*entries.length/count)]));
+    for(const label of labels){
+      const available=rooms.filter(r=>!r[5]&&r[2]>=label.length*8.6+10&&r[3]>=28);
+      const best=available.sort((a,b)=>b[2]*b[3]-a[2]*a[3])[0];
+      if(best)best[5]=label;
+    }
+    if(k===1||k===3||k===5){
+      for(const path of [...routes,...aisles])for(const point of path)point[0]=W-point[0];
+      for(const room of rooms){room[0]=W-room[0]-room[2];room[7]=true}
+    }
+    layout.push({name,rooms,aisles,routes,tracks:routes.map(track)});
   }
-
   function text(c,t,x,y,size,color,align='left'){
     c.fillStyle=color;
     c.font='bold '+size+'px "Consolas","DejaVu Sans Mono",monospace';
@@ -75,7 +134,7 @@
   // Construct all trajectories once, with bounded variation between attempts.
   function path(phase,id,seed,assigned){
     const routes=layout[phase].routes,lane=assigned??(id+phase)%routes.length;
-    const dx=Math.round(seed()*14-7),dy=Math.round(seed()*14-7);
+    const dx=Math.round(seed()*8-4),dy=Math.round(seed()*8-4);
     const nodes=routes[lane].map(([x,y])=>[x+dx,y+dy]);
     let len=0;
     for(let i=1;i<nodes.length;i++){
@@ -86,11 +145,11 @@
     return {nodes,len,lane,id,offset:seed()*Math.PI*2};
   }
   function joinFloor(k,id,index,seed){
-    const [room,lane,segment,top]=exits[k][index%3];
-    const [x,y,w,h]=layout[k].rooms[room];
-    const door=x+w*(top?.73:.27),edge=top?y:y+h;
+    const [room,lane,segment,top]=exits[k][index%exits[k].length];
+    const [x,y,w,h,,,,mirror]=layout[k].rooms[room];
+    const door=x+w*((top!==!!mirror) ? .73 : .27),edge=top?y:y+h;
     const route=layout[k].routes[lane],cy=route[segment][1];
-    const slot=Math.floor(index/3),row=Math.floor(slot/3);
+    const slot=Math.floor(index/exits[k].length),row=Math.floor(slot/3);
     const inside=edge+(top?1:-1)*h*((row?.68:.29)+(seed()-.5)*.09);
     const sx=x+w*([.17,.50,.83][slot%3]+(seed()-.5)*.07);
     const nodes=[[sx,inside],[door,inside],[door,cy],...route.slice(segment+1)];
@@ -210,7 +269,7 @@
     const hurt=hit!==undefined&&t>=hit&&t<r.recovery;
     const wobble=hurt?Math.sin((t-hit)/(r.recovery-hit)*Math.PI):0;
     d=Math.min(r.len,Math.max(0,d+wobble*5*Math.sin(71*t+2*r.offset)));
-    const drift=escort*(r.nodes[0][1]>layout[r.phase].routes[r.lane][0][1]?-8:8)+1.7*Math.sin(d*.047+r.offset)+wobble*5.5*Math.sin(97*t+r.offset);
+    const drift=escort*(r.nodes[0][1]>layout[r.phase].routes[r.lane][0][1]?-4:4)+1.7*Math.sin(d*.047+r.offset)+wobble*2.7*Math.sin(97*t+r.offset);
     const nodes=r.nodes;
     let j=1;
     while(j<nodes.length-1&&nodes[j][2]<d)j++;
@@ -261,7 +320,7 @@
       const fade=clamp(Math.min(t-(a.r.depart??a.r.start),a.r.end-t,a.r.dead-t)*90);
       const runner=a.r.role==='runner';
       const narrow=a.r.depart&&Math.abs(x-a.r.nodes[1][0])<6;
-      a.side=(narrow?1:runner?6:4)*Math.tanh(side)*fade;
+      a.side=(narrow?1:runner?3:2.5)*Math.tanh(side)*fade;
       a.lag=(runner?1.5:5)*lag*fade;
     }
     return people;
@@ -329,7 +388,7 @@
       const a=pointAt(route,lo),b=pointAt(route,hi);
       const g=c.createLinearGradient(...a,...b);
       for(const [f,d] of [[0,lo],[1,hi]])g.addColorStop(f,'rgba('+rgb+','+((1-(head-d)/tail)*(dark?1:.72))+')');
-      line(c,...a,...b,g,31);line(c,...a,...b,g,10);
+      line(c,...a,...b,g,23);line(c,...a,...b,g,10);
     }
     if(q<=1){
       const [x,y]=pointAt(route,head);
@@ -338,16 +397,23 @@
     }
     c.restore();
   }
-  function room(c,x,y,w,h,kind,name,flip){
+  function room(c,x,y,w,h,kind,name,flip,mirror=false){
     if(w<20||h<18)return;
-    const edge='#477d77',detail='#315c59', shadow='#153330';
+    const edge='#56897e',detail='#315c59', shadow='#153330';
     box(c,x,y,w,h,'#112927',edge,2);
     const cx=x+w/2, cy=y+h/2;
-    const door=x+w*(flip?.73:.27),dy=flip?y:y+h;
-    line(c,door-8,dy,door+8,dy,'#112927',4);
-    line(c,door+7,dy,door+7,dy+(flip?11:-11),'#53978b',1.25);
+    const door=x+w*((flip!==mirror) ? .73 : .27),dy=flip?y:y+h;
+    line(c,door-6,dy,door+6,dy,'#112927',4);
+    line(c,door+5,dy,door+5,dy+(flip?7:-7),'#53978b',1.25);
+    if(kind===4){
+      for(let xx=x+10;xx<x+w-5;xx+=25)for(let yy of [y+8,y+h-8])box(c,xx-2,yy-2,4,4,'#598f81');
+      if(name==='АТРИУМ'){
+        box(c,x+18,y+16,w-36,h-32,'#071d1c',detail,1.5);
+        for(let xx=x+21;xx<x+w-21;xx+=9)line(c,xx,y+22,xx+5,y+18,detail,1);
+      }
+    }
     if(name){
-      text(c,name,cx,cy,17,'#7baea3','center');
+      text(c,name,cx,cy,13,'#7baea3','center');
       line(c,x+3,y+3,x+12,y+3,edge,2);
       line(c,x+w-12,y+h-3,x+w-3,y+h-3,edge,2);
     } else if(kind===0) {
@@ -377,37 +443,87 @@
     }
   }
 
+  function yard(c){
+    // Fence, patrol huts, vehicle bays and a divided inspection lane.
+    box(c,278,65,338,274,'#0a2021','#46776c',1.8);
+    for(let x=282;x<615;x+=18)for(const y of [65,339])box(c,x,y-2,4,4,'#649a85');
+    for(const y of [68,229])for(let a=y;a<y+107;a+=14)line(c,554,a,560,a+7,'#77a994',2);
+    for(const x of [287,340,393]){
+      box(c,x,75,47,45,'#162f2e','#669487',1.7);
+      box(c,x+8,78,31,22,'#1b3934','#446f62');
+      for(let y=105;y<=116;y+=4)line(c,x+5,y,x+42,y,'#659485',2);
+    }
+    text(c,'ГАРАЖИ',365,89,13,light,'center');
+    for(let j=0;j<5;j++){
+      const x=290+29*j;
+      box(c,x,279,26,48,null,'#42665f');
+      if(j===1||j===4)continue;
+      box(c,x+5,284,16,37,'#28504b','#629184');
+      box(c,x+7,291,12,6,'#0c2928');box(c,x+7,310,12,5,'#0c2928');
+    }
+    for(const y of [104,307]){
+      box(c,470,y-22,72,44,'#163532','#60998b',2);
+      text(c,y<200?'ПОСТ 2':'ПОСТ 3',506,y,14,sea,'center');
+      line(c,482,y+12,531,y+12,'#51796e',2);
+    }
+    for(const y of [169,241]){
+      box(c,484,y-12,54,24,'#243b33','#b8ce98',1.5);
+      if(y<200)text(c,'КПП',511,y,16,'#e1e9b9','center');
+      else for(let j=490;j<532;j+=9)line(c,j,y+7,j+6,y-7,'#98a880',3);
+    }
+    for(const y of [76,320])for(let x=575;x<609;x+=19){
+      circle(c,x,y,7,'#163a30','#44725f');circle(c,x,y,3,'#316351');
+    }
+    for(let x=330;x<=413;x+=21)for(const y of [176,234]){
+      box(c,x-8,y-7,17,14,'#17372f','#375b50');
+      circle(c,x,y,4,'#2c5742');
+    }
+  }
   function plan(c,k){
     const floor=layout[k];
     box(c,0,0,W,H,'#061819');
     for(let i=0;i<640;i+=20)line(c,i,51,i,354,'#0e2725');
     for(let i=55;i<355;i+=20)line(c,0,i,W,i,'#0e2725');
     box(c,8,55,624,296,null,'#33615b',2);
-    for(const args of floor.rooms)room(c,...args);
-    if(k===2)for(let x=174;x<510;x+=72){
-      circle(c,x,122,30,'#102b2b','#528f83',2);
-      circle(c,x,122,21,null,'#32665e',3);
-    }
-    if(k===7){
-      for(let y=72;y<342;y+=26)line(c,503,y,622,y,'#2c504b',3);
-      text(c,'ВЫХОД',560,149,22,sea,'center');
-    }
-    c.lineJoin='round';
-    for(const [color,width] of [['#396964',44],['#102d2b',40],['#29524c',2]]){
-      for(const path of floor.routes){
+    if(k===7)yard(c);
+    c.lineJoin='round';c.lineCap='butt';
+    const paths=floor.aisles.concat(floor.routes);
+    for(const [color,width] of [['#498277',28],['#123431',25]]){
+      for(const path of paths){
         c.beginPath();c.moveTo(...path[0]);
         for(const pt of path.slice(1))c.lineTo(...pt);
         c.strokeStyle=color;c.lineWidth=width;c.stroke();
       }
     }
+    c.setLineDash([6,7]);
+    for(const path of floor.routes){
+      c.beginPath();c.moveTo(...path[0]);for(const pt of path.slice(1))c.lineTo(...pt);
+      c.strokeStyle=k===7?'#548279':'#31635a';c.lineWidth=1.35;c.stroke();
+    }
+    c.setLineDash([]);
+    for(const args of floor.rooms)room(c,...args);
+    for(const [[a,y],[b]] of floor.aisles){
+      for(const x of [a,b])if(k!==7||x!==265||y!==205)line(c,x,y-14,x,y+14,'#498277',1.5);
+    }
+    if(k===7){
+      for(let y of [106,304]){
+        line(c,456,y,456,y+(y===106?24:-24),'#466c62',1.5);
+        for(let x=463;x<=539;x+=9)line(c,x,y+(y===106?25:-25),x+4,y+(y===106?19:-19),'#608577',1.3);
+      }
+      for(let x=273;x<=293;x+=5)line(c,x,194,x,216,'#85b9a2',2);
+      for(const y of [183,227]){
+        line(c,551,y,573,y,'#bfce98',3);
+        circle(c,551,y,3,'#e6ecae');
+      }
+      text(c,'ВЫХОД',591,164,13,sea,'center');
+    }
     for(const [x,y] of [floor.routes[0][0],floor.routes[0].at(-1)]){
-      box(c,x-18,y-19,36,38,'#0e322a',sea,2);
+      box(c,x-14,y-14,28,28,'#0e322a',sea,2);
       if(k===7&&x>500){
-       for(let j=-9;j<=9;j+=9){line(c,x+j-4,y-8,x+j+3,y,sea,2);line(c,x+j+3,y,x+j-4,y+8,sea,2)}
-      }else for(let j=-12;j<=12;j+=6)line(c,x-11,y+j,x+11,y+j,sea,2);
+       for(let j=-7;j<=7;j+=7){line(c,x+j-3,y-7,x+j+3,y,sea,2);line(c,x+j+3,y,x+j-3,y+7,sea,2)}
+      }else for(let j=-9;j<=9;j+=4.5)line(c,x-9,y+j,x+9,y+j,sea,1.8);
     }
   }
-
   function layer(k){
     let el;
     if(typeof document!=='undefined')el=document.createElement('canvas');
@@ -606,6 +722,7 @@
         box(c,156+i*15,17,11,12,i<k?'#42796a':i===k?green:'#213f38');
       }
       const info=final?'ЭВАКУАЦИЯ ЗАВЕРШЕНА':k===7?'К ВЫХОДУ':'ПОДЪЁМ НА '+(floor<-1?'−':'')+pad(Math.abs(floor+1));
+      if(!event&&!final)text(c,layout[k].name,352,24,16,'#8dc6b4','center');
       text(c,event||info,622,24,22,event?alarm:sea,'right');
       const counts=[['В ПУТИ',alive,green],['ПОТЕРИ',lost,red],['ВЫШЛИ',escaped,sea]];
       for(let i=0;i<3;i++){
