@@ -46,7 +46,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42){filter:brightness(1.13) s
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
-<link rel="stylesheet" href="transfer.css?v=47"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
+<link rel="stylesheet" href="transfer.css?v=50"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
 #left07{position:fixed;inset:0;z-index:2147482030;overflow:hidden;background:#000;isolation:isolate;touch-action:manipulation}
 #left07[hidden],.edge07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;isolation:isolate}
@@ -1712,6 +1712,17 @@ function zClearRing(){
 function zDoorLabel(){
  showDoor(zRun.closed);
 }
+const doorClose=new Audio('door-close.mp3');
+doorClose.preload='auto';
+function stopDoorClose(){doorClose.pause();doorClose.currentTime=0}
+function playDoorClose(){
+ if(document.hidden||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
+ doorClose.currentTime=0;doorClose.volume=.92;
+ doorClose.play().catch(()=>{});
+}
+document.addEventListener('silence27',stopDoorClose);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDoorClose()});
+document.getElementById('soundToggle')?.addEventListener('click',()=>{if(document.getElementById('soundToggle').getAttribute('aria-pressed')==='false')stopDoorClose()});
 zDoor.onclick=()=>{
  if(mission27){
   if(!mission27.power||turning||rearMode!=='side'||mission27.attack)return;
@@ -1721,7 +1732,7 @@ zDoor.onclick=()=>{
  standbyDoor=!(zRun?.closed??standbyDoor);
  if(zRun)zRun.closed=standbyDoor;
  showDoor(standbyDoor);
- zTone(standbyDoor?145:48,standbyDoor?40:135,.59,.08,'triangle');
+ if(standbyDoor)playDoorClose();else{stopDoorClose();zTone(48,135,.59,.08,'triangle')}
 };
 function zReset(){
  const a=zRun;if(!a)return;
@@ -1752,7 +1763,7 @@ function zAfter(a){
   if(inspect.open)finishInspect35();
   zResult.querySelector('p').textContent='Z-336-1  /  СИГНАЛ ПОТЕРЯН';
   zResult.querySelector('button').textContent='Повторить испытание';
-  zResult.showModal();
+  stopDoorClose();zResult.showModal();
   return;
  }
  zReset();
@@ -3291,7 +3302,7 @@ document.addEventListener('start27',()=>{
  <div class="inbox27"><h3>Глобальная база</h3><div id="drop27"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M24 33V5m-11 11L24 5l11 11M6 29v12h36V29"/></svg><strong>Перетащи папку сюда</strong><small>или нажми на папку</small></div>
  <div class="meter27"><div></div></div><div id="info27"></div></div>
  <aside><h3>Эвакуация</h3><canvas width="640" height="420"></canvas><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div></aside></div>
- <footer><span id="sum27"></span><span id="door27"></span><span>ЭТАЖ −07</span><time id="clock27"></time></footer>
+ <footer><span id="sum27"></span><span id="door27" role="status"><svg viewBox="0 0 28 30" aria-hidden="true"><path class="openBolt" d="M5 15V9a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="3.5"/><path class="shutBolt" d="M5 15V9a6 6 0 0 1 12 0v6" fill="none" stroke="currentColor" stroke-width="3.5"/><path fill-rule="evenodd" d="M1 13h20v15H1zM9 18v5h4v-5z"/><path class="openBolt" d="M19 4l5-3 1 2-5 3zm2 4h6v2h-6z"/></svg><span></span></span><span>ЭТАЖ −07</span><time id="clock27"></time></footer>
  <div id="ask27" hidden><div role="dialog"><h3></h3><p></p><code></code><div><button data-a="no">Нет</button><button data-a="ok">ОК</button><button data-a="yes">Да</button></div></div></div>`;
  const fx=document.createElement('div');fx.id='gas27';document.body.append(fx);
  const radio=document.createElement('div');radio.id='radio27';radio.hidden=true;document.body.append(radio);
@@ -3328,6 +3339,8 @@ document.addEventListener('start27',()=>{
  $('#leave27').onclick=()=>{if(confirm('Завершить смену и вернуться к терминалу?'))location.reload()};
  ask.onclick=e=>{if(e.target.dataset.a){m.respond(e.target.dataset.a);render()}};
  function event(name){
+  if(name==='door'){playDoorClose();return}
+  if(name==='open')stopDoorClose();
   if(name==='scout')return map.passYang(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
   if(name==='approach'){
    if(m.warning==='yang'){clearTimeout(resetPin);lcd.textContent='ERROR';lcd.classList.add('yang27')}
@@ -3396,7 +3409,7 @@ document.addEventListener('start27',()=>{
   $('.meter27 div').style.width=m.completion+'%';
   $('#info27').textContent=m.saved?'Передача завершена':m.dialog?'Нужно разрешение':m.running?'Идёт передача…':'Готово к приёму';
   $('#sum27').textContent='Передано '+m.current+' / 3   ·   '+Math.floor(m.completion)+' %';
-  $('#door27').textContent=m.door?'Дверь закрыта':'Дверь открыта';
+  const doorLabel=$('#door27 span'),status=m.door?'Дверь закрыта':'Дверь открыта';if(doorLabel.textContent!==status)doorLabel.textContent=status;
   $('#door27').classList.toggle('closed',m.door);
   const hm=new Date().toTimeString().slice(0,5);
   if(clock27.textContent!==hm)clock27.textContent=hm;

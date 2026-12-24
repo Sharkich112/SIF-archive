@@ -1703,12 +1703,23 @@ function zClearRing(){
 function zDoorLabel(){
  showDoor(zRun.closed);
 }
+const doorClose=new Audio('door-close.mp3');
+doorClose.preload='auto';
+function stopDoorClose(){doorClose.pause();doorClose.currentTime=0}
+function playDoorClose(){
+ if(document.hidden||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
+ doorClose.currentTime=0;doorClose.volume=.92;
+ doorClose.play().catch(()=>{});
+}
+document.addEventListener('silence27',stopDoorClose);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDoorClose()});
+document.getElementById('soundToggle')?.addEventListener('click',()=>{if(document.getElementById('soundToggle').getAttribute('aria-pressed')==='false')stopDoorClose()});
 zDoor.onclick=()=>{
  if(zRun?.hit||turning||rearMode!=='side'||root.hasAttribute('data-tripped')||anomaly)return;
  standbyDoor=!(zRun?.closed??standbyDoor);
  if(zRun)zRun.closed=standbyDoor;
  showDoor(standbyDoor);
- zTone(standbyDoor?145:48,standbyDoor?40:135,.59,.08,'triangle');
+ if(standbyDoor)playDoorClose();else{stopDoorClose();zTone(48,135,.59,.08,'triangle')}
 };
 function zReset(){
  const a=zRun;if(!a)return;
@@ -1739,7 +1750,7 @@ function zAfter(a){
   if(inspect.open)finishInspect35();
   zResult.querySelector('p').textContent='Z-336-1  /  СИГНАЛ ПОТЕРЯН';
   zResult.querySelector('button').textContent='Повторить испытание';
-  zResult.showModal();
+  stopDoorClose();zResult.showModal();
   return;
  }
  zReset();

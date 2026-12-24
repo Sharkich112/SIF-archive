@@ -45,9 +45,14 @@ html[data-lab27] #sifDesktop>:not(#transfer27){display:none!important}
 html[data-lab27] #sifDesktop:not([hidden]){display:block!important}
 
 #transfer27 footer{position:relative;z-index:24;background:#08191f}
-#door27{display:flex;align-items:center;gap:.6em;justify-content:center;width:25cqw;padding:.26em 0;font:bold 1.86cqw/1.15 monospace;color:#ffd18c;background:#372819;border:1px solid #946530;text-transform:uppercase}
-#door27.closed{color:#93f6cd;background:#0d342e;border-color:#368870}
-#door27:before{content:'';width:.55em;height:.55em;border-radius:50%;background:currentColor;box-shadow:0 0 .45em currentColor}
+#transfer27 footer{display:grid;grid-template-columns:30% 40% 18% 12%;align-items:center}
+#transfer27 footer>span:nth-child(3),#transfer27 footer time{text-align:right}
+#transfer27 #door27{display:flex;align-items:center;justify-content:center;gap:1.2cqw;position:relative;width:100%;height:86%;background:#ffad58;color:#271405;border:1px solid #ffdc96;box-shadow:inset 0 -2px 0 #0003,0 0 1.1cqw #ff962a28;font:900 2.64cqw/1 Arial,sans-serif;letter-spacing:.045em;text-transform:uppercase;white-space:nowrap;clip-path:polygon(0 0,97% 0,100% 24%,100% 100%,3% 100%,0 76%)}
+#transfer27 #door27.closed{color:#042a21;background:#6be4b6;border-color:#a2ffe0;box-shadow:inset 0 -2px 0 #0003,0 0 1.1cqw #36ffc128}
+#transfer27 #door27::before,#transfer27 #door27::after{content:'';position:absolute;left:2.5%;width:2.5cqw;height:62%;background:repeating-linear-gradient(-60deg,currentColor 0 .45cqw,transparent .45cqw .92cqw);opacity:.56}
+#transfer27 #door27::after{left:auto;right:2.5%}
+#door27 svg{position:static;display:block;width:2.9cqw;height:3.3cqw;flex:none;fill:currentColor}
+#door27.closed .openBolt,#door27:not(.closed) .shutBolt{display:none}
 #clock27{font:400 1.65cqw/1.2 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:normal;color:#cfe2e4;min-width:5ch;text-align:right}
 html[data-lab27] #sifWallView .pinbox.pinbox output.yang27{opacity:1;color:#ff6859;font:bold clamp(8px,.86vw,17px) monospace;letter-spacing:.025em;text-shadow:0 0 4px #f63324!important}
 html[data-lab27] #sifWallView .pinbox.pinbox.large output.yang27{font-size:19px}
