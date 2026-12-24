@@ -672,6 +672,44 @@
     }
     c.drawImage(markers.get(kind),x-13,y-13);
   }
+  // От двери лестницы до развилок у столовой и комнаты отдыха.
+  const stairs7=[[963,911],[928,911],[928,783],[897,783]];
+  const routes7=[
+    [[897,716],[815,716],[815,315]],
+    [[897,680],[1355,680],[1355,455],[882,455],[882,544],[815,544],[815,315]],
+    [[897,716],[815,716],[815,682],[231,682],[231,482],[108,482],[108,315]],
+    [[897,716],[815,716],[815,682],[231,682],[231,482],[489,482],[489,315]]
+  ].map(path=>{
+    const door=[371,315],turn=path[path.length-1];
+    const exit=turn[0]<door[0]?[[815,315],[815,528]]:[[108,315],[108,482],[296,482]];
+    const points=[...stairs7,...path,door,...exit].map(([x,y])=>[5+x*.313,32+y*.313]);
+    const route=track(points);
+    route.run=route.nodes[stairs7.length+path.length-1][2];
+    route.door=route.nodes[stairs7.length+path.length][2];
+    return route;
+  });
+  function officeFlight(c,route,e,now){
+    const t=now-e.due,dark=e.type==='yin';
+    // Последняя секунда подлёта и секунда после двери совпадают со звуком.
+    const d=t<-1?route.run*clamp((now-e.since)/(e.due-e.since-1)):
+      t<0?route.run+(route.door-route.run)*(1+t):
+      route.door+(route.length-route.door)*clamp(t);
+    const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':'255,239,153';
+    c.save();c.lineCap='round';
+    for(let i=14;i>0;i--){
+      const b=d-3*(i-1);if(b<=0)continue;
+      const a=Math.max(0,b-3);
+      for(let j=1;j<route.nodes.length;j++){
+        const lo=Math.max(a,route.nodes[j-1][2]),hi=Math.min(b,route.nodes[j][2]);
+        if(hi>lo)line(c,...pointAt(route,lo),...pointAt(route,hi),'rgba('+rgb+','+(1-i/15)+')',10-i*.45);
+      }
+    }
+    const pulse=clamp(1-Math.abs(t)*6);
+    haze(c,x,y,17+pulse*12,rgb,.95);
+    circle(c,x,y,6+pulse*2,dark?'#000':'#ffffed',dark?'#aabdc5':'#ffe176',1.5);
+    if(pulse)line(c,117,125,125,125,dark?'#abb9c5':'#fff4ae',3);
+    c.restore();
+  }
   class Evac {
     constructor(seed=Math.random){
       const target=147+Math.floor(seed()*7),total=50+Math.floor(seed()*5), squad=Array.from({length:total},(_,i)=>i);
@@ -748,13 +786,20 @@
       this.cache=null;
       markers.clear();
     }
-    draw(canvas,progress,remaining,now){
+    officeAttack(e){
+      // Не повторять предыдущий путь даже при двух разных аномалиях.
+      const options=routes7.filter(p=>p!==this.officeRoute);
+      this.officeRoute=options[Math.floor(this.random()*options.length)];
+      this.officeEpisode=e;
+    }
+    draw(canvas,progress,remaining,now,episode=null){
       const c=canvas.getContext('2d');
       const p=clamp(Number(progress)||0)*8;
-      const k=Math.floor(p),t=p-k,final=k===8,floor=final?-7:k-6;
-      if(k!==this.cacheIndex){
-        this.cache=layer(k);
-        this.cacheIndex=k;
+      const k=Math.floor(p),t=p-k,final=k===8,office=final||!!episode,floor=office?-7:k-6;
+      const plateIndex=office?8:k;
+      if(plateIndex!==this.cacheIndex){
+        this.cache=layer(plateIndex);
+        this.cacheIndex=plateIndex;
         const plate=this.cache;
         const drop=()=>{if(this.cache===plate)this.invalidateGraphics()};
         plate?.addEventListener?.('contextlost',drop);
@@ -763,12 +808,28 @@
       c.save();
       c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
       if(this.cache)c.drawImage(this.cache,0,0);
-      else plan(c,k);
+      else plan(c,plateIndex);
       const registered=final?this.total:this.levels[k].registered;
       let escaped=0,lost=0,event='',alarm=yellow,injured=0;
-      if(final){
-        escaped=this.finalCount;
-        lost=this.total-escaped;
+      if(office){
+        if(final){
+          escaped=this.finalCount;
+          lost=this.total-escaped;
+        }else{
+          const list=this.levels[k];
+          lost=registered-list.length;
+          for(const r of list){
+            if(t>=r.dead)lost++;
+            else if(k===7&&t>=r.end&&r.dead===Infinity)escaped++;
+          }
+        }
+        if(episode){
+          if(this.officeEpisode!==episode)this.officeAttack(episode);
+          officeFlight(c,this.officeRoute,episode,now);
+          const dark=episode.type==='yin';
+          event=(dark?'ИНЬ':'ЯН')+(Math.abs(now-episode.due)<.2?' • У ДВЕРИ':' • ПРОЛЁТ');
+          alarm=dark?red:yellow;
+        }
         const seconds=Math.max(0,Math.ceil(remaining||0));
         text(c,pad(Math.floor(seconds/60))+':'+pad(seconds%60),545,318,43,seconds<=10?'#ff6657':'#ffd09d','center');
       }else{
@@ -824,7 +885,7 @@
         }
       }
       const alive=registered-lost-escaped;
-      Object.assign(this.stats,{floor,office:final?1:0,escaped,lost,alive,total:registered,event});
+      Object.assign(this.stats,{floor,office:office?1:0,escaped,lost,alive,total:registered,event});
       text(c,'ЭТАЖ '+(floor<0?'−':'')+pad(Math.abs(floor)),17,24,25,light);
       for(let i=0;i<8;i++){
         box(c,156+i*15,17,11,12,i<k?'#42796a':i===k?green:'#213f38');

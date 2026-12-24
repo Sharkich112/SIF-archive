@@ -53,7 +53,7 @@ class Mission {
    else if(which==='no'){this.dialog=1;this.emit('deny')}
   }
  }
- trip(){if(this.end||this.saved||!this.power)return;this.power=false;this.blackouts++;this.emit('blackout')}
+ trip(){if(this.end||!this.power)return;this.power=false;this.blackouts++;this.emit('blackout')}
  breaker(){if(!this.power&&!this.reset&&!this.end){this.reset=this.t+2.6;this.emit('click')}}
  toggle(){if(!this.end){this.door=!this.door;this.emit(this.door?'door':'open')}}
  repair(i){
@@ -69,9 +69,8 @@ class Mission {
     f.p=f.points[f.done];this.dialog=1;if(this.power)this.emit('prompt')
    }else if(f.p>=100){
     f.p=100;this.running=false;this.current++;
-    if(this.current===3){this.saved=true;this.episode=null;this.reset=0;this.nextAttack=Infinity;
-     this.faults.fill(0);this.offline.fill(0);this.ringUntil=0;
-     if(!this.power){this.power=true;this.emit('reset')}
+    if(this.current===3){this.saved=true;
+     this.faults.fill(0);
      this.emit('done')}
     else if(this.power)this.emit('folder');
    }
@@ -92,16 +91,15 @@ class Mission {
   }
   if(this.gasAt&&!this.radio&&t-this.gasAt>=2){this.radio=true;this.emit('radio')}
   if(this.gas>.49&&!this.mask){this.mask=true;this.emit('mask')}
-  if(this.saved)return;
   if(this.reset&&t>=this.reset){this.power=true;this.reset=0;this.nextPower=Math.max(this.nextPower,t+20);
     // Дать терминалу загрузиться перед пролётом на схеме.
     if(this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null)
       this.nextAttack=Math.max(this.nextAttack,t+9);
     this.emit('reset')}
-  if(t>this.nextPower&&!this.episode&&this.nextAttack-t>12&&this.power){
+  if(!this.saved&&t>this.nextPower&&!this.episode&&this.nextAttack-t>12&&this.power){
     this.trip();this.nextPower=t+r(110,155)
   }
-  if(t>=this.nextFault){
+  if(!this.saved&&t>=this.nextFault){
    const available=[0,1,2,3].filter(i=>!this.faults[i]);
    if(available.length){
      this.faults[available[Math.floor(r(0,available.length))]]=1;
@@ -130,7 +128,7 @@ class Mission {
    if(e.type==='yang'&&!this.door){this.ringTime=r(30,40);this.ringUntil=t+this.ringTime}
    this.emit(e.type);
    if(!this.door){
-    if(e.type==='yin')return this.finish('yin');
+    if(e.type==='yin')return this.finish(this.saved?'savedYin':'yin');
     this.emit('blinded')
    }else {this.blocks++;if(e.type==='yin'){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
   }
@@ -182,11 +180,11 @@ const lastWords27={
 };
 
 function endShift27(outcome,motion,makeFlash,cutPower){
- const won=outcome==='saved',blast=outcome!=='yin';
+ const won=outcome==='saved'||outcome==='savedYin',blast=outcome==='blast'||outcome==='saved';
  const screen=document.createElement('dialog');
  screen.id='end27';screen.oncancel=e=>e.preventDefault();
  document.body.append(screen);screen.showModal();
- const stopBlast=sfx.finale(blast);
+ const stopBlast=won&&!blast?sfx.stop():sfx.finale(blast);
  function black(){
   if(blast){stopBlast?.();if(!won)sfx.finale(false)}
   screen.replaceChildren();screen.className='black';

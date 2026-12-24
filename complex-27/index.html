@@ -2926,7 +2926,7 @@ document.addEventListener('keydown',e=>{
   };
   b.onclick=e=>{if(!dragged||!e.detail)flip(b.getAttribute('aria-checked')!=='true');dragged=false};
   function flip(on){
-   if(mission27?.saved||busy07||bank07.inert||anomaly||zRun&&!zRun.tripped||on===(b.getAttribute('aria-checked')==='true'))return;
+   if(busy07||bank07.inert||anomaly||zRun&&!zRun.tripped||on===(b.getAttribute('aria-checked')==='true'))return;
    noise07(false);set07(b,on);
    // Второй автомат переключается без повторного броска. Питание проверяем один раз.
    if(Math.random()<.1){
@@ -3367,6 +3367,7 @@ document.addEventListener('start27',()=>{
   if(name==='door'||name==='open'){playDoorMotion(name==='door');return}
   if(name==='scout')return map.passYang(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
   if(name==='approach'){
+   map.officeAttack(m.episode);
    if(m.warning==='yang'){clearTimeout(resetPin);lcd.textContent='ERROR';lcd.classList.add('yang27')}
    document.dispatchEvent(new CustomEvent('sif-z336',{detail:m.warning==='yin'?'336-1':'336-2'}));return
   }
@@ -3397,9 +3398,7 @@ document.addEventListener('start27',()=>{
   if(name==='radio'){radioEnd=m.t+10.1;radio.textContent='РАЦИЯ  /  Всем постам! Всем постам! На минус четвёртом рванула ёмкость с газом! Газ ядовитый! Ускорить эвакуацию! Живо!'}
   if(name==='explosion'&&motion())document.body.animate([{transform:'none'},{transform:'translateY(1.3vh)'},{transform:'translateY(-.8vh)'},{transform:'none'}],350);
   if(name==='done'){
-   switches07.forEach(b=>set07(b,true));sfx.fadeScore();zClearRing();zReset();zOffline.fill(0);
-   lcd.classList.remove('yang27');lcd.textContent=digits.padEnd(3,'-');
-   if(document.getElementById('powerControl').getAttribute('aria-pressed')!=='true')document.getElementById('powerControl').click();
+   sfx.fadeScore();
    drop.classList.remove('busy');drop.classList.add('secured');
    drop.innerHTML='<strong>Задача выполнена, файлы СИФ перекачены в безопасный глобальный архив, спасибо за службу</strong>';
    render();return
@@ -3483,9 +3482,9 @@ document.addEventListener('start27',()=>{
   if(padOn32&&inspect.open&&inspect.classList.contains('tablet32')&&padReading41!==reading41())padUpdate32();
   if(!m.end&&!document.hidden&&m.power&&!host.hidden&&!opened&&!busy07&&!facing07&&!turning){
    const second=Math.ceil(m.life);
-   if(m.evac<1||second!==lastSecond){
-    map.draw(evacCanvas,m.evac,m.life,m.t);
-    lastSecond=m.evac<1?-1:second;
+   if(m.episode||m.evac<1||second!==lastSecond){
+    map.draw(evacCanvas,m.evac,m.life,m.t,m.episode);
+    lastSecond=m.episode||m.evac<1?-1:second;
    }
   }
   if(!busy07&&now-lastPaint>95){render();lastPaint=now}
@@ -3701,4 +3700,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><script src="mission.js?v=48"></script><script src="evac.js?v=64"></script><script src="sound.js?v=45"></script></body></html>
+</style><script src="mission.js?v=49"></script><script src="evac.js?v=65"></script><script src="sound.js?v=45"></script></body></html>
