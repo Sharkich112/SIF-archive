@@ -782,6 +782,38 @@
       this.total=nextId;
       this.finalCount=squad.length;
     }
+    meeting(progress,now,secondsPerFloor){
+      const p=clamp(progress)*8,k=Math.floor(p),t=p-k;
+      // Не переносим столкновение через лестницу на другой этаж.
+      const window=2/secondsPerFloor;
+      if(k<8&&(t+window>=1||this.levels[k].waves.some(a=>a.t<t+window&&a.t+.09>t)))return null;
+      if(this.pass?.k===k&&now-this.pass.now<1.6)return null;
+      const lanes=k===8?[[[108,315],[815,315]].map(([x,y])=>[5+x*.313,32+y*.313])]:layout[k].aisles;
+      let best=null,width=0;
+      // Ищем свободный отрезок коридора с учётом движения людей до встречи.
+      const people=[];
+      if(k<8)for(const r of this.levels[k]){
+        if(r.end<t||r.dead<=t||r.start>t+window)continue;
+        for(let i=0;i<=6;i++){
+          const at=t+i*window/6;
+          if(at>=r.start&&at<r.end&&at<r.dead)people.push(locate(r,at));
+        }
+      }
+      for(const [[a,y],[b]] of lanes){
+        const lo=Math.min(a,b)+9,hi=Math.max(a,b)-9;
+        const occupied=people.filter(q=>Math.abs(q[1]-y)<28).map(q=>q[0]).sort((a,b)=>a-b);
+        let x=lo;
+        for(const stop of [...occupied,hi+28]){
+          const end=Math.min(stop-28,hi);
+          if(end-x>width){width=end-x;best=[x,end,y]}
+          x=Math.max(x,stop+28);
+          if(x>=hi)break;
+        }
+      }
+      if(width<100)return null;
+      const [x0,x1,y]=best,center=[(x0+x1)/2,y];
+      return {k,left:track([[x0,y],center]),right:track([[x1,y],center])};
+    }
     passYang(progress,now,secondsPerFloor){
       if(this.hideYang)return;
       const p=clamp(progress)*8,k=Math.floor(p),t=p-k;
@@ -809,7 +841,7 @@
       this.officeRoute=options[Math.floor(this.random()*options.length)];
       this.officeEpisode=e;
     }
-    draw(canvas,progress,remaining,now,episode=null,backdrop=null){
+    draw(canvas,progress,remaining,now,episode=null,backdrop=null,fusion=null){
       const c=canvas.getContext('2d');
       const p=clamp(Number(progress)||0)*8;
       const k=Math.floor(p),t=p-k,final=k===8,floor=final?-7:k-6;
@@ -893,6 +925,15 @@
           drawPass(c,this.pass.route,age/.58,false,this.rush);
           event='ЯН • ПРОЛЁТ';alarm=yellow;
         }
+      }
+      if(fusion&&fusion.path.k===k&&fusion.deadline===null){
+        const q=clamp((now-fusion.since)/(fusion.contact-fusion.since));
+        const {left,right}=fusion.path;
+        const [x,y]=pointAt(left,left.length);
+        haze(c,x,y,18+q*45,'255,42,18',q*.58);
+        drawPass(c,left,q,true,true);
+        drawPass(c,right,q,false,true);
+        event='Z-336 • СБЛИЖЕНИЕ';alarm=red;
       }
       const alive=registered-lost-escaped;
       Object.assign(this.stats,{floor,office:final?1:0,escaped,lost,alive,total:registered,event});

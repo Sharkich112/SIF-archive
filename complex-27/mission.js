@@ -7,6 +7,7 @@ class Mission {
   this.faultInterval=o.rare?3:o.rush?2:1;
   this.doorLimit=o.rush?3:o.spring?5:0;
   this.openAt=Infinity;this.readyAt=0;this.shield=!!o.rush;
+  this.meetingAt=Infinity;this.fusion=null;
   this.yinTrip=!o.fuses;
   this.scouts=!o.stealth&&!o.noYang;
   this.emit=emit;this.rand=(a,b)=>a+(b-a)*rnd();
@@ -64,7 +65,9 @@ class Mission {
  get evac(){return Math.min(1,(this.total-this.life)/(this.total-this.reserve))}
  get gas(){return this.gasAt?Math.min(1,Math.max(0,(this.t-this.gasAt-this.gasDelay)/8)):0}
  get ring(){return Math.min(1,Math.max(0,(this.ringUntil-this.t)/this.ringTime||0))}
- start(){if(this.end||!this.power||this.running||!this.active)return;this.running=true;this.emit('start')}
+ start(){if(this.end||!this.power||this.running||!this.active)return;this.running=true;
+  if(this.mods.rush&&this.current===2)this.meetingAt=this.t+this.rand(12,22);
+  this.emit('start')}
  respond(which){
   if(this.end||!this.power||!this.dialog||!this.running)return;
   if(this.dialog===1&&which==='ok'){this.dialog=2;this.emit('click')}
@@ -73,7 +76,13 @@ class Mission {
    else if(which==='no'){this.dialog=1;this.emit('deny')}
   }
  }
- trip(){if(this.end||!this.power)return;this.power=false;this.blackouts++;this.emit('blackout')}
+ trip(manual=false){
+  if(this.end||!this.power||this.fusion&&!manual)return;
+  if(this.fusion){
+    this.fusion=null;this.emit('disarmed');
+  }
+  this.power=false;this.blackouts++;this.emit('blackout')
+ }
  breaker(){if(!this.power&&!this.reset&&!this.end){this.reset=this.t+2.6;this.emit('click')}}
  restorePower(){
   if(this.end||this.power)return;
@@ -137,7 +146,7 @@ class Mission {
   if(this.gasAt&&!this.radio&&t-this.gasAt>=2){this.radio=true;this.emit('radio')}
   if(this.gas>.49&&!this.mask){this.mask=true;this.emit('mask')}
   if(this.reset&&t>=this.reset)this.restorePower();
-  if(!this.saved&&t>this.nextPower&&!this.episode&&(this.mods.rush||this.nextAttack-t>12)&&this.power){
+  if(!this.fusion&&!this.saved&&t>this.nextPower&&!this.episode&&(this.mods.rush||this.nextAttack-t>12)&&this.power){
     this.trip();this.nextPower=t+r(110,155)*(this.mods.rush?2:1)
   }
   if(!this.saved&&t>=this.nextFault){
@@ -151,6 +160,26 @@ class Mission {
   this.faults.forEach((v,i)=>{if(v>1&&t>=v){
     this.faults[i]=0;this.repairs++;if(this.power)this.emit('fixed')
   }});
+  // Слияние возможно только во время передачи третьей папки «Часа пик».
+  if(!this.fusion&&this.mods.rush&&this.current===2&&this.running&&
+     t>=this.meetingAt&&!this.episode&&this.power&&this.life>15){
+    const path=this.emit('meet');
+    if(path&&path.left&&path.right){
+      this.fusion={path,since:t,contact:t+1.6,deadline:null};
+      this.meetingAt=Infinity;this.scoutAt=null;
+    }else this.meetingAt=t+.25;
+  }
+  if(this.fusion){
+    const a=this.fusion;
+    if(a.deadline===null&&t>=a.contact){
+      a.deadline=t+r(7,9);
+      this.emit('united');
+    }
+    if(a.deadline!==null&&t>=a.deadline)return this.finish('fusion');
+    // Не выдаём запрос администратора поверх тревоги и не завершаем
+    // передачу в середине проверки питания.
+    return;
+  }
   // Отсчёт начинается только при наличии питания карты.
   if(this.scouts&&this.power&&(this.mods.rush||!this.episode)&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
    // Если карта занята Инь, повторить попытку до запуска отсчёта.
@@ -203,6 +232,9 @@ class Mission {
 window.Mission=Mission;
 
 const lastWords27={
+ fusion:['Z-336 восстановил целостность. Сигнал оператора потерян.',
+  'Между светом и тьмой оставался один выключатель.',
+  'Протокол при слиянии Z-336 — обесточить офис. Дверь бесполезна.'],
  yang:['Свет в конце тоннеля оказался встречным.','Последний кадр был снят с передержкой.','СИФ напоминает: дверь также защищает от света.'],
  yin:[
   'Сотрудник снят с учёта. Основание — отсутствие сотрудника.',

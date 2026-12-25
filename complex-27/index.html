@@ -2980,7 +2980,7 @@ document.addEventListener('keydown',e=>{
     if(mission27)mission27.restorePower();
     else restore07();
    }else if(!all&&!zRun){
-    if(mission27)mission27.trip();
+    if(mission27)mission27.trip(true);
     else zStrike(zRun={yin:true,closed:true,randomTrip:true,nodes:[]})
    }
   };
@@ -3351,6 +3351,51 @@ document.addEventListener('keydown',e=>{
   else resumeView44();
  });
 
+// Сигнал слияния в окне эвакуации. Статика запекается один раз.
+function fusionDial72(canvas){
+ const c=canvas.getContext('2d'),size=canvas.width,mid=size/2;
+ const plate=document.createElement('canvas');plate.width=plate.height=size;
+ const g=plate.getContext('2d');
+ const red='#ff5441';
+ function label(ctx,msg,y,px,ink){
+  ctx.fillStyle=ink;ctx.font='bold '+px+'px "DejaVu Sans Mono",monospace';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,mid,y)
+ }
+ const shade=g.createRadialGradient(mid,217,58,mid,217,262);
+ shade.addColorStop(0,'#611813');shade.addColorStop(.64,'#260b0e');shade.addColorStop(1,'#0e0608');
+ g.fillStyle=shade;g.fillRect(0,0,size,size);
+ for(let y=0;y<size;y+=5){g.fillStyle='#ff674009';g.fillRect(0,y,size,2)}
+ for(const y of [0,size-11]){
+  g.fillStyle='#8c251e';
+  for(let x=-15;x<size;x+=24){g.beginPath();g.moveTo(x,y);g.lineTo(x+12,y);g.lineTo(x+22,y+11);g.lineTo(x+10,y+11);g.fill()}
+ }
+ label(g,'Z-336  /  СЛИЯНИЕ',40,27,red);
+ g.save();g.translate(mid,197);
+ for(let i=0;i<80;i++){
+  const major=i%5===0;
+  g.fillStyle=major?'#ff5743':'#9d362f';g.fillRect(-1.5,-131,3,major?13:5);
+  g.rotate(Math.PI/40)
+ }
+ g.strokeStyle='#e93629';g.lineWidth=2;g.beginPath();g.arc(0,0,112,0,Math.PI*2);g.stroke();
+ g.restore();
+ label(g,'ОТКЛЮЧИ ПИТАНИЕ',365,38,'#fff2dc');
+ label(g,'ЩИТОК СЛЕВА',400,24,'#ff8366');
+ const orb=document.createElement('canvas');orb.width=orb.height=226;
+ const o=orb.getContext('2d');o.translate(113,113);
+ function disk(x,y,r,ink){o.fillStyle=ink;o.beginPath();o.arc(x,y,r,0,Math.PI*2);o.fill()}
+ disk(0,0,102,'#ff7254');disk(0,0,99,'#070405');
+ const white='#fff2dd';
+ o.beginPath();o.arc(0,0,99,-Math.PI/2,Math.PI/2);o.arc(0,49.5,49.5,Math.PI/2,-Math.PI/2);o.arc(0,-49.5,49.5,Math.PI/2,-Math.PI/2,true);o.fillStyle=white;o.fill();
+ disk(0,-49.5,14,white);disk(0,49.5,14,'#070405');
+ return (time,left,motion)=>{
+  c.drawImage(plate,0,0);
+  c.save();c.translate(mid,197);
+  if(motion)c.rotate(time*2.7+.23*time*time);
+  c.drawImage(orb,-113,-113);c.restore();
+  label(c,Math.max(0,Math.ceil(left*10)/10).toFixed(1).replace('.',',')+' С',441,42,'#ff5942');
+ };
+}
+
 function syncDoor27(){
  const m=mission27;if(!m)return;
  zDoor.disabled=!m.power||!!m.attack||!!m.cooldown;showDoor(m.door);
@@ -3370,7 +3415,7 @@ document.addEventListener('start27',()=>{
  <div class="workspace27"><div class="sources27">${m.files.map((f,i)=>`<button data-folder="${i}">${folder}<span>${f.label}</span></button>`).join('')}</div>
  <div class="inbox27"><h3>Глобальная база</h3><div id="drop27"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M24 33V5m-11 11L24 5l11 11M6 29v12h36V29"/></svg><strong>Перетащи папку сюда</strong><small>или нажми на папку</small></div>
  <div class="meter27"><div></div></div><div id="info27"></div></div>
- <aside><h3>Эвакуация</h3><div style="position:relative;isolation:isolate"><canvas id="floor71" aria-hidden="true" width="640" height="420"></canvas><canvas id="agents71" width="640" height="420" style="position:absolute;inset:0;background:transparent"></canvas></div><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div></aside></div>
+ <aside style="position:relative"><h3>Эвакуация</h3><div style="position:relative;isolation:isolate"><canvas id="floor71" aria-hidden="true" width="640" height="420"></canvas><canvas id="agents71" width="640" height="420" style="position:absolute;inset:0;background:transparent"></canvas></div><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div><canvas id="fusion72" width="480" height="480" aria-label="Слияние Z-336. Отключи питание в щитке слева" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e0608;z-index:2;display:none"></canvas></aside></div>
  <footer><span id="sum27"></span><span id="door27" role="status"><svg viewBox="0 0 28 30" aria-hidden="true"><path class="openBolt" d="M5 15V9a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="3.5"/><path class="shutBolt" d="M5 15V9a6 6 0 0 1 12 0v6" fill="none" stroke="currentColor" stroke-width="3.5"/><path fill-rule="evenodd" d="M1 13h20v15H1zM9 18v5h4v-5z"/><path class="openBolt" d="M19 4l5-3 1 2-5 3zm2 4h6v2h-6z"/></svg><span style="color:inherit!important;text-shadow:none"></span></span><span>ЭТАЖ −07</span><time id="clock27"></time></footer>
  <div id="ask27" hidden><div role="dialog"><h3></h3><p></p><code></code><div><button data-a="no">Нет</button><button data-a="ok">ОК</button><button data-a="yes">Да</button></div></div></div>`;
  const fx=document.createElement('div');fx.id='gas27';document.body.append(fx);
@@ -3409,6 +3454,23 @@ document.addEventListener('start27',()=>{
  ask.onclick=e=>{if(e.target.dataset.a){m.respond(e.target.dataset.a);render()}};
  function event(name){
   if(name==='door'||name==='open'){if(zRun)zRun.closed=m.door;syncDoor27();playDoorMotion(name==='door');return}
+  if(name==='meet'){
+   if(host.hidden||opened||busy07||facing07||turning||inspect.open||zRun||m.dialog||!mainOn())return null;
+   const path=map.meeting(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
+   if(path)panel.classList.add('evacuated');
+   return path;
+  }
+  if(name==='united'){
+   alarm72.style.display='block';
+   dial72??=fusionDial72(alarm72);
+   dial72(0,m.fusion.deadline-m.t,motion());
+   return
+  }
+  if(name==='disarmed'){
+   alarm72.style.display='none';lastSecond=-1;
+   panel.classList.toggle('evacuated',m.evac>=1);
+   return
+  }
   if(name==='scout')return map.passYang(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
   if(name==='approach'){
    if(m.warning==='yang'){clearTimeout(resetPin);lcd.textContent='ERROR';lcd.classList.add('yang27')}
@@ -3483,7 +3545,7 @@ document.addEventListener('start27',()=>{
   $('#door27').classList.toggle('closed',m.door);
   const hm=new Date().toTimeString().slice(0,5);
   if(clock27.textContent!==hm)clock27.textContent=hm;
-  panel.classList.toggle('evacuated',m.evac>=1);
+  panel.classList.toggle('evacuated',m.evac>=1||!!m.fusion);
   const load=m.load,indicator=$('#power27'),value=indicator.querySelector('strong');
   if(options.blind){indicator.style.display='none';$('#alert27').style.display='none'}
   const label=(load>0?'+':load<0?'−':'')+Math.abs(load)+'%';
@@ -3517,6 +3579,9 @@ document.addEventListener('start27',()=>{
   sfx.update({radioPan,power:m.power,mask:m.mask,door:m.door,danger:m.evac,ring:m.ring,reduced:!motion()});
  }
  const evacCanvas=$('#agents71'),floorCanvas=$('#floor71'),clock27=$('#clock27');
+ const alarm72=$('#fusion72');
+ let dial72,lastAlarm72=-Infinity;
+ alarm72.addEventListener('contextrestored',()=>{dial72=null});
  let lastSecond=-1,lastMap71=-Infinity;
  function restoreMap44(){
   map.invalidateGraphics();lastSecond=-1;
@@ -3532,10 +3597,16 @@ document.addEventListener('start27',()=>{
   if(padOn32&&inspect.open&&inspect.classList.contains('tablet32')&&padReading41!==reading41())padUpdate32();
   if(!m.end&&!document.hidden&&m.power&&!host.hidden&&!opened&&!busy07&&!facing07&&!turning){
    const second=Math.ceil(m.life);
-   const animateMap=m.evac<1||m.episode?.flying;
-   if(animateMap?now-lastMap71>=15.5:second!==lastSecond){
+   const animateMap=m.evac<1||m.episode?.flying||m.fusion;
+   if(m.fusion?.deadline!=null){
+    if(now-lastAlarm72>=31){
+     dial72??=fusionDial72(alarm72);
+     dial72(m.t-m.fusion.contact,m.fusion.deadline-m.t,motion());
+     lastAlarm72=now
+    }
+   }else if(animateMap?now-lastMap71>=15.5:second!==lastSecond){
     lastMap71=now;
-    map.draw(evacCanvas,m.evac,m.life,m.t,m.episode,floorCanvas);
+    map.draw(evacCanvas,m.evac,m.life,m.t,m.episode,floorCanvas,m.fusion);
     lastSecond=animateMap?-1:second;
    }
   }
@@ -3752,4 +3823,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=71"></script><script src="evac.js?v=71"></script><script src="sound.js?v=70"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=72"></script><script src="evac.js?v=72"></script><script src="sound.js?v=70"></script></body></html>
