@@ -69,10 +69,14 @@ class Mission {
  get ring(){return Math.min(1,Math.max(0,(this.ringUntil-this.t)/this.ringTime||0))}
  start(){if(this.end||!this.power||this.running||!this.active)return;this.running=true;
   if(this.mods.rush)this.phase=this.current+1;
+  if(this.phase===2){
+    this.repeats={yin:2,yang:this.rand(0,1)<.5?2:3};
+    this.previousSpecial=null;
+  }
   if(this.phase===3){
-    this.finaleQueue=['relay','cross','double','eclipse'];
+    this.finaleQueue=['relay','cross','double','eclipse','cross'];
     this.meetingAt=this.t+this.rand(12,22);
-    this.nextAttack=Math.min(this.nextAttack,this.t+4);
+    this.nextAttack=Math.max(this.t+4,Math.min(this.nextAttack,this.t+6));
     this.scoutAt=null;
   }
   this.emit('start')}
@@ -100,6 +104,7 @@ class Mission {
    // затем полное время реакции, даже если прошлый срок уже истёк.
    this.setDoor(false);this.readyAt=0;this.scoutAt=null;
    this.nextAttack=Math.max(this.nextAttack,this.t+5);
+   this.meetingAt=Math.max(this.meetingAt,this.t+5);
   }else if(this.scouts&&this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null){
    this.nextAttack=Math.max(this.nextAttack,this.t+9);
   }
@@ -203,9 +208,18 @@ class Mission {
    const combo=this.finaleQueue.shift();
    const type=combo?(combo==='relay'||combo==='double'?'yang':'yin'):this.attacks.shift();
    if(type){
-    const warning=combo?Math.max(combo==='cross'?9:8,this.readyAt-t+4):(type==='yin'?r(10,12):r(7,8))-(this.mods.rush?1.5:0);
-    const special=combo||(this.phase===2?this.specials[type]:null);
-    if(special&&!combo)this.specials[type]=null;
+    let warning=combo?Math.max(combo==='eclipse'?14:combo==='cross'?9:8,this.readyAt-t+4):(type==='yin'?r(10,12):r(7,8))-(this.mods.rush?1.5:0);
+    if(this.mods.rush){
+      const availableAt=this.door?this.openAt+5:this.readyAt;
+      warning=Math.max(warning,availableAt-t+(combo==='cross'?4:3));
+    }
+    let special=combo||null;
+    if(this.phase===2){
+      if(this.repeats[type]>0&&this.previousSpecial!==type){
+        special=this.specials[type];this.repeats[type]--;
+      }
+      this.previousSpecial=special?type:null;
+    }
     this.episode={type,due:t+warning,since:t,strike:false,special};
     if(combo){
       this.episode.combo=combo;
@@ -217,7 +231,7 @@ class Mission {
       t+Math.max(warning+1,(r(32,47)+warning+1+1.5)/this.pace):Infinity;
     if(this.mods.rush){
       if(this.phase<=1)this.nextAttack+=5;
-      if(combo)this.nextAttack=t+warning+5;
+      if(combo)this.nextAttack=t+warning+6;
       else if(special)this.nextAttack=Math.max(this.nextAttack,t+warning+7);
     }
     this.emit('approach');
@@ -236,15 +250,22 @@ class Mission {
   if(e&&!e.flying&&t>=e.due-1){e.flying=true;this.emit('fly')}
   if(e&&t>=e.due&&!e.strike){
    e.strike=true;this.hitAt=t;
-   if(e.type==='yang'&&!this.door){this.ringTime=r(30,40)*(this.mods.rush?.5:1);this.ringUntil=t+this.ringTime}
-   if(!this.door&&e.type==='yin'&&this.shield){this.shield=false;e.absorbed=true}
+   // Состояние комнаты фиксируется один раз в момент пересечения двери.
+   e.blocked=e.special==='relayBack'?!this.power:
+     e.special==='eclipse'||e.special==='doubleBack'?this.emit('cover')===true:this.door;
+   if(e.type==='yang'&&!e.blocked){this.ringTime=r(30,40)*(this.mods.rush?.5:1);this.ringUntil=t+this.ringTime}
+   if(!e.blocked&&e.type==='yin'&&this.shield){this.shield=false;e.absorbed=true}
    this.emit(e.type);
-   if(!this.door){
+   if(!e.blocked){
     if(e.absorbed){this.emit('shield')}
     else if(e.type==='yin'||this.mods.lethal)return this.finish(this.saved?'savedYin':e.type);
-    else
-    this.emit('blinded')
-   }else {this.blocks++;if(e.type==='yin'&&this.yinTrip&&e.special!=='bounce'){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
+    else this.emit('blinded')
+   }else{
+    this.blocks++;
+    if(this.power&&e.type==='yin'&&this.yinTrip&&e.special!=='bounce'){
+      this.offline=this.offline.map(()=>t+r(5,15));this.trip()
+    }
+   }
   }
   if(e&&t>=e.due+1){
    this.episode=null;
@@ -257,7 +278,7 @@ class Mission {
    if((e.special==='relay'||e.special==='double')&&!this.end){
      const due=Math.max(e.due+10,this.readyAt+2.5);
      this.episode={type:e.special==='relay'?'yin':'yang',special:e.special+'Back',combo:e.combo,since:t,due,strike:false,back:true};
-     this.nextAttack=due+5;
+     this.nextAttack=Math.max(due+6,this.nextAttack);
      this.emit('approach');
    }
    if(e.special==='bounce'&&!this.end){
