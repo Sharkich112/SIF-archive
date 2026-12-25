@@ -809,13 +809,15 @@
       this.officeRoute=options[Math.floor(this.random()*options.length)];
       this.officeEpisode=e;
     }
-    draw(canvas,progress,remaining,now,episode=null){
+    draw(canvas,progress,remaining,now,episode=null,backdrop=null){
       const c=canvas.getContext('2d');
       const p=clamp(Number(progress)||0)*8;
       const k=Math.floor(p),t=p-k,final=k===8,floor=final?-7:k-6;
       if(k!==this.cacheIndex){
         this.cache=layer(k);
         this.cacheIndex=k;
+        // План этажа меняется только при переходе и при восстановлении контекста.
+        if(backdrop&&this.cache)backdrop.getContext('2d').drawImage(this.cache,0,0);
         const plate=this.cache;
         const drop=()=>{if(this.cache===plate)this.invalidateGraphics()};
         plate?.addEventListener?.('contextlost',drop);
@@ -823,7 +825,8 @@
       }
       c.save();
       c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
-      if(this.cache)c.drawImage(this.cache,0,0);
+      if(backdrop&&this.cache)c.clearRect(0,0,W,H);
+      else if(this.cache)c.drawImage(this.cache,0,0);
       else plan(c,k);
       const registered=final?this.total:this.levels[k].registered;
       let escaped=0,lost=0,event='',alarm=yellow,injured=0;

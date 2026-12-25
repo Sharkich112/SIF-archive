@@ -75,6 +75,19 @@ class Mission {
  }
  trip(){if(this.end||!this.power)return;this.power=false;this.blackouts++;this.emit('blackout')}
  breaker(){if(!this.power&&!this.reset&&!this.end){this.reset=this.t+2.6;this.emit('click')}}
+ restorePower(){
+  if(this.end||this.power)return;
+  this.power=true;this.reset=0;this.nextPower=Math.max(this.nextPower,this.t+20);
+  if(this.mods.rush){
+   // После ремонта привод готов. Пять секунд до нового предупреждения,
+   // затем полное время реакции, даже если прошлый срок уже истёк.
+   this.setDoor(false);this.readyAt=0;this.scoutAt=null;
+   this.nextAttack=Math.max(this.nextAttack,this.t+5);
+  }else if(this.scouts&&this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null){
+   this.nextAttack=Math.max(this.nextAttack,this.t+9);
+  }
+  this.emit('reset')
+ }
  setDoor(closed){
   if(this.door===closed)return;
   this.door=closed;
@@ -123,11 +136,7 @@ class Mission {
   }
   if(this.gasAt&&!this.radio&&t-this.gasAt>=2){this.radio=true;this.emit('radio')}
   if(this.gas>.49&&!this.mask){this.mask=true;this.emit('mask')}
-  if(this.reset&&t>=this.reset){this.power=true;this.reset=0;this.nextPower=Math.max(this.nextPower,t+20);
-    // Дать терминалу загрузиться перед пролётом на схеме.
-    if(!this.mods.rush&&this.scouts&&this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null)
-      this.nextAttack=Math.max(this.nextAttack,t+9);
-    this.emit('reset')}
+  if(this.reset&&t>=this.reset)this.restorePower();
   if(!this.saved&&t>this.nextPower&&!this.episode&&(this.mods.rush||this.nextAttack-t>12)&&this.power){
     this.trip();this.nextPower=t+r(110,155)*(this.mods.rush?2:1)
   }

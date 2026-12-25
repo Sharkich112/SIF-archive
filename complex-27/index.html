@@ -1610,7 +1610,7 @@ function breakerDoor(power){
   if(doorBeforeTrip!==null)return;
   doorBeforeTrip=closed;
  }
- const next=power && doorBeforeTrip && !mission27?.cooldown;
+ const next=power && doorBeforeTrip && !mission27?.mods.rush && !mission27?.cooldown;
  if(power)doorBeforeTrip=null;
  if(mission27)mission27.setDoor(next);
  standbyDoor=next;
@@ -1688,7 +1688,9 @@ function zFadeLamp(a,out){
  function update(){
   if(zRun!==a)return;
   const t=Math.min(1,(performance.now()-start)/(out?1000:3300));
-  const mix=t*t*(3-2*t);
+  const mix=Math.round(t*t*(3-2*t)*60)/60;
+  if(t<1&&mix===a.lampStep){a.lightFrame=requestAnimationFrame(update);return}
+  a.lampStep=mix;
   a.light=from+(to-from)*mix;
   a.boost=out?1-mix:mix;
   frontWarm.style.opacity=String(Math.min(1,a.light));
@@ -1802,9 +1804,9 @@ function zVeil70(full){
  zField.after(veil);
  const strength=full?1:.24;
  const fade=veil.animate([
-  {opacity:.41*strength,backdropFilter:full?'blur(2px)':'none'},
-  {offset:.22,opacity:.27*strength,backdropFilter:full?'blur(1.3px)':'none'},
-  {opacity:0,backdropFilter:'blur(0px)'}
+  {opacity:.41*strength},
+  {offset:.22,opacity:.27*strength},
+  {opacity:0}
  ],{duration:5000,fill:'forwards'});
  fade.onfinish=fade.oncancel=()=>veil.remove();
 }
@@ -2124,6 +2126,22 @@ function zStrike(a){
   zRing.nodes.push(zTone(2450,2260,zRing.sec,.032,'sine',.008));
  }
 }
+// Одни и те же буферы используются повторно, источники у каждого пролёта свои.
+const soundBank71=new Map();
+function attackBuffers71(yin){
+ const key=ac.sampleRate+':'+yin;
+ if(soundBank71.has(key))return soundBank71.get(key);
+ const a={};
+ if(yin&&ac){a.crackle=zElectrical(false);a.breaker=zElectrical(true)}
+
+ if(ac)a.sounds=[false,true].map(closed=>{
+  const [left,right]=zImpactPCM(ac.sampleRate,yin,closed);
+  const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
+  buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);return buffer;
+ });
+ soundBank71.set(key,a);
+ return a
+}
 document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
@@ -2151,13 +2169,8 @@ document.addEventListener('sif-z336',e=>{
   }
   if(!mission27?.mods.steady&&cameraMotion())a.flicker=setTimeout(dip,95);
  }
- if(yin&&ac){a.crackle=zElectrical(false);a.breaker=zElectrical(true)}
  if(!mission27)a.timer=setTimeout(()=>zApproach(a),(sec-1)*1000);
- if(ac)a.sounds=[false,true].map(closed=>{
-  const [left,right]=zImpactPCM(ac.sampleRate,yin,closed);
-  const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
-  buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);return buffer;
- });
+ if(ac)Object.assign(a,attackBuffers71(yin));
 });
 function zCamera(i,x,y,w,h,now){
  const lost=zOffline[channel(i)]>now;
@@ -2964,7 +2977,7 @@ document.addEventListener('keydown',e=>{
    }
    const all=switches07.every(k=>k.getAttribute('aria-checked')==='true');
    if(all&&zRun?.tripped){
-    if(mission27){mission27.power=true;mission27.reset=0;mission27.nextPower=Math.max(mission27.nextPower,mission27.t+20);mission27.emit('reset')}
+    if(mission27)mission27.restorePower();
     else restore07();
    }else if(!all&&!zRun){
     if(mission27)mission27.trip();
@@ -3342,7 +3355,7 @@ function syncDoor27(){
  const m=mission27;if(!m)return;
  zDoor.disabled=!m.power||!!m.attack||!!m.cooldown;showDoor(m.door);
  const hint=m.cooldown?'Остывает · '+m.cooldown+' с':m.doorSeconds?'Закрыто · '+m.doorSeconds+' с':'';
- if(hint)zDoor.dataset.seconds=hint;else delete zDoor.dataset.seconds;
+ if(hint!== (zDoor.dataset.seconds||'')){if(hint)zDoor.dataset.seconds=hint;else delete zDoor.dataset.seconds}
 }
 document.addEventListener('start27',()=>{
  if(mission27)return;
@@ -3357,7 +3370,7 @@ document.addEventListener('start27',()=>{
  <div class="workspace27"><div class="sources27">${m.files.map((f,i)=>`<button data-folder="${i}">${folder}<span>${f.label}</span></button>`).join('')}</div>
  <div class="inbox27"><h3>Глобальная база</h3><div id="drop27"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M24 33V5m-11 11L24 5l11 11M6 29v12h36V29"/></svg><strong>Перетащи папку сюда</strong><small>или нажми на папку</small></div>
  <div class="meter27"><div></div></div><div id="info27"></div></div>
- <aside><h3>Эвакуация</h3><canvas width="640" height="420"></canvas><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div></aside></div>
+ <aside><h3>Эвакуация</h3><div style="position:relative;isolation:isolate"><canvas id="floor71" aria-hidden="true" width="640" height="420"></canvas><canvas id="agents71" width="640" height="420" style="position:absolute;inset:0;background:transparent"></canvas></div><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div></aside></div>
  <footer><span id="sum27"></span><span id="door27" role="status"><svg viewBox="0 0 28 30" aria-hidden="true"><path class="openBolt" d="M5 15V9a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="3.5"/><path class="shutBolt" d="M5 15V9a6 6 0 0 1 12 0v6" fill="none" stroke="currentColor" stroke-width="3.5"/><path fill-rule="evenodd" d="M1 13h20v15H1zM9 18v5h4v-5z"/><path class="openBolt" d="M19 4l5-3 1 2-5 3zm2 4h6v2h-6z"/></svg><span style="color:inherit!important;text-shadow:none"></span></span><span>ЭТАЖ −07</span><time id="clock27"></time></footer>
  <div id="ask27" hidden><div role="dialog"><h3></h3><p></p><code></code><div><button data-a="no">Нет</button><button data-a="ok">ОК</button><button data-a="yes">Да</button></div></div></div>`;
  const fx=document.createElement('div');fx.id='gas27';document.body.append(fx);
@@ -3449,23 +3462,24 @@ document.addEventListener('start27',()=>{
    document.dispatchEvent(new Event('sif-breaker-trip'));
   });
  }
+ function setText71(element,text){if(element.textContent!==text)element.textContent=text}
  function render(){
   const f=m.active;if(m.end)return;
   syncDoor27();
   folders.forEach((b,i)=>{
    const item=sources[i];b.disabled=m.running||item.p===100;
    b.classList.toggle('done',item.p===100);
-   b.querySelector('span').textContent=(item.p===100?'✓ ':'')+item.label;
+   setText71(b.querySelector('span'),(item.p===100?'✓ ':'')+item.label);
   });
   if(!m.saved){
   drop.classList.toggle('busy',m.running);
-  drop.querySelector('strong').textContent=m.running?f.label:'Перетащи папку сюда';
-  drop.querySelector('small').textContent=m.running?Math.floor(f.p)+' %  ·  '+Math.floor(f.p*f.count/100)+' / '+f.count:'или нажми на папку';
+  setText71(drop.querySelector('strong'),m.running?f.label:'Перетащи папку сюда');
+  setText71(drop.querySelector('small'),m.running?Math.floor(f.p)+' %  ·  '+Math.floor(f.p*f.count/100)+' / '+f.count:'или нажми на папку');
   }
   $('.meter27 div').style.width=m.completion+'%';
-  $('#info27').textContent=m.saved?'Передача завершена':m.dialog?'Нужно разрешение':m.running?'Идёт передача…':'Готово к приёму';
-  $('#sum27').textContent='Передано '+m.current+' / 3   ·   '+Math.floor(m.completion)+' %';
-  const doorLabel=$('#door27 span'),status=m.cooldown?'Открыта · '+m.cooldown+' с':m.doorSeconds?'Закрыта · '+m.doorSeconds+' с':m.door?'Дверь закрыта':'Дверь открыта';if(doorLabel.textContent!==status)doorLabel.textContent=status;
+  setText71($('#info27'),m.saved?'Передача завершена':m.dialog?'Нужно разрешение':m.running?'Идёт передача…':'Готово к приёму');
+  setText71($('#sum27'),'Передано '+m.current+' / 3   ·   '+Math.floor(m.completion)+' %');
+  const doorLabel=$('#door27 span'),status=m.cooldown?'Открыта · '+m.cooldown+' с':m.doorSeconds?'Закрыта · '+m.doorSeconds+' с':m.door?'Дверь закрыта':'Дверь открыта';if(doorLabel.textContent!==status)setText71(doorLabel,status);
   $('#door27').classList.toggle('closed',m.door);
   const hm=new Date().toTimeString().slice(0,5);
   if(clock27.textContent!==hm)clock27.textContent=hm;
@@ -3473,16 +3487,18 @@ document.addEventListener('start27',()=>{
   const load=m.load,indicator=$('#power27'),value=indicator.querySelector('strong');
   if(options.blind){indicator.style.display='none';$('#alert27').style.display='none'}
   const label=(load>0?'+':load<0?'−':'')+Math.abs(load)+'%';
-  if(value.textContent!==label)value.textContent=label;
+  if(value.textContent!==label)setText71(value,label);
   indicator.classList.toggle('hot',load>=30);
   indicator.classList.toggle('cool',load<0);
   const alarms=m.faults.filter(Boolean).length;
-  $('#alert27').textContent=alarms?'Аварии: '+alarms+' → к камерам':'Системы в норме';$('#alert27').classList.toggle('hot',!!alarms);
+  setText71($('#alert27'),alarms?'Аварии: '+alarms+' → к камерам':'Системы в норме');$('#alert27').classList.toggle('hot',!!alarms);
   repairBtns.forEach((b,i)=>{
-   b.hidden=!m.power||!m.faults[i]||rearMode!=='side'||turning;
+   const hidden=!m.power||!m.faults[i]||rearMode!=='side'||turning;
+   if(b.hidden!==hidden)b.hidden=hidden;
+   if(hidden)return;
    const off=zOffline[channel(i)]>performance.now();
    b.disabled=!states[i]||off||m.faults[i]>1;
-   b.textContent='CAM 0'+(channel(i)+1)+' · +'+m.scaled(m.faultLoad[i])+'% · '+(!states[i]?'Включить монитор':off?'Нет сигнала':m.faults[i]>1?'Ремонт…':'Устранить аварию');
+   setText71(b,'CAM 0'+(channel(i)+1)+' · +'+m.scaled(m.faultLoad[i])+'% · '+(!states[i]?'Включить монитор':off?'Нет сигнала':m.faults[i]>1?'Ремонт…':'Устранить аварию'));
   });
   if(lastModal!==m.dialog){
    lastModal=m.dialog;ask.hidden=!m.dialog;const first=m.dialog===1;
@@ -3492,7 +3508,7 @@ document.addEventListener('start27',()=>{
    ask.querySelectorAll('button').forEach(b=>b.hidden=first?b.dataset.a!=='ok':b.dataset.a==='ok');
   }
 
-  fx.style.opacity=m.gas;fx.classList.toggle('mask',m.mask);radio.hidden=m.t>=radioEnd;
+  fx.style.opacity=m.gas;fx.classList.toggle('mask',m.mask);if(radio.hidden!==(m.t>=radioEnd))radio.hidden=m.t>=radioEnd;
 
   const volume=document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false'?0:.66;
   if(volume!==volume27){volume27=volume;sfx.setVolume(volume)}
@@ -3500,12 +3516,13 @@ document.addEventListener('start27',()=>{
   const radioPan=facing07?-.55:!opened?.55:rearMode==='back'?-.55:.55;
   sfx.update({radioPan,power:m.power,mask:m.mask,door:m.door,danger:m.evac,ring:m.ring,reduced:!motion()});
  }
- const evacCanvas=$('canvas'),clock27=$('#clock27');
- let lastSecond=-1;
+ const evacCanvas=$('#agents71'),floorCanvas=$('#floor71'),clock27=$('#clock27');
+ let lastSecond=-1,lastMap71=-Infinity;
  function restoreMap44(){
   map.invalidateGraphics();lastSecond=-1;
  }
  evacCanvas.addEventListener('contextrestored',restoreMap44);
+ floorCanvas.addEventListener('contextrestored',restoreMap44);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreMap44()});
  window.addEventListener('pageshow',e=>{if(e.persisted)restoreMap44()});
  function tick27(now){
@@ -3516,8 +3533,9 @@ document.addEventListener('start27',()=>{
   if(!m.end&&!document.hidden&&m.power&&!host.hidden&&!opened&&!busy07&&!facing07&&!turning){
    const second=Math.ceil(m.life);
    const animateMap=m.evac<1||m.episode?.flying;
-   if(animateMap||second!==lastSecond){
-    map.draw(evacCanvas,m.evac,m.life,m.t,m.episode);
+   if(animateMap?now-lastMap71>=15.5:second!==lastSecond){
+    lastMap71=now;
+    map.draw(evacCanvas,m.evac,m.life,m.t,m.episode,floorCanvas);
     lastSecond=animateMap?-1:second;
    }
   }
@@ -3734,4 +3752,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=70"></script><script src="evac.js?v=70"></script><script src="sound.js?v=70"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=71"></script><script src="evac.js?v=71"></script><script src="sound.js?v=70"></script></body></html>
