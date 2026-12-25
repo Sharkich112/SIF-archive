@@ -52,6 +52,42 @@
     const s=ctx.createBufferSource();s.buffer=noise;s.loop=loop;s.connect(to);return s;
   }
   function bed(node) {node.start();listeners.push(node);return node}
+  const fusionBuffers=[];
+  let fusionBus=null;
+  function preloadFusion(){
+    ['impact73.mp3','surge73.mp3'].forEach((name,i)=>{
+      fetch(file(name)).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
+        .then(b=>fusionBuffers[i]=b).catch(()=>console.warn('Z-336 audio unavailable:',name));
+    });
+  }
+  function cutFusion(){
+    if(!fusionBus)return;
+    const {bus,sources}=fusionBus,t=now();
+    fusionBus=null;
+    // 4 мс убирают цифровой щелчок, без слышимого хвоста.
+    bus.gain.setValueAtTime(1,t);
+    bus.gain.linearRampToValueAtTime(0,t+.004);
+    sources.forEach(s=>s.stop(t+.005));
+    mix(true);
+  }
+  function fusion(seconds){
+    if(!ctx||!active||paused||seconds<=0)return;
+    cutFusion();
+    const t=now(),bus=gain(1,master),sources=[];
+    fusionBus={bus,sources};
+    fusionBuffers.forEach((buffer,i)=>{
+      const s=ctx.createBufferSource();
+      s.buffer=buffer;
+      const level=gain(i ? .66 : 1.28,bus);
+      if(i){
+        s.playbackRate.value=buffer.duration/seconds;
+        level.gain.setValueAtTime(.66,t);
+        level.gain.linearRampToValueAtTime(1.48,t+seconds);
+      }
+      s.connect(level);sources.push(s);s.start(t);
+    });
+    mix(true);
+  }
   function setup() {
     room=gain(0,master);ease(room.gain,1,.28);
     roomFilter=filter('lowpass',17500,.6,room);
@@ -109,7 +145,7 @@
     if(ctx&&!force&&t-lastMix<.045)return;
     lastMix=t;
     const ring=clamp(state.ring), hum=clamp(state.hum), soft=state.reduced ? .65:1;
-    const a=(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(radioPending ? .21 : t<duckUntil ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
+    const a=(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(radioPending ? .21 : fusionBus ? .46 : t<duckUntil ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
     if(musicBus) ease(musicBus.gain,a,.1);
     else music.volume=clamp(a*volume);
     if(radioPan)ease(radioPan.pan,state.radioPan??.55,.14);
@@ -212,6 +248,7 @@
     }
   }
   function stop() {
+    cutFusion();
     active=false;paused=false;generation++;
     if(music){music.pause();music.currentTime=0}
     stopSpeech();
@@ -225,6 +262,7 @@
   function start(rush=false) {
     if(active)stop();
     if(!music)init(rush);
+    if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
     active=true;paused=false;generation++;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
     if(ctx){ctx.resume().catch(()=>{});setup()}
@@ -276,5 +314,5 @@
     }
     return ()=>{limiter.disconnect();out.disconnect()}
   }
-  window.sfx={fadeScore,finale,start,stop,pause,play,setVolume,update};
+  window.sfx={fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
 })();
