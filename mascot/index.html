@@ -1,21 +1,110 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Шарк</title>
+<title>Шарк · Мимика</title>
 <style>
-html,body{height:100%;margin:0;background:#000;overflow:hidden}
-body{display:grid;place-items:center}
-button{color:white;background:none;border:0;padding:0;width:min(95vw,78vh,78dvh);aspect-ratio:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f6f5fa;font:15px system-ui,sans-serif;--accent:#c5b5ff;--border:#2c2c34;display:grid;grid-template-columns:1fr clamp(335px,30vw,410px);min-height:100dvh}
+button{color:inherit;background:transparent;font:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+button:hover{background:#24232b}
+button:active{transform:scale(.97)}
 svg{display:block}
+main{position:sticky;top:0;height:100dvh;display:grid;place-items:center;min-width:0}
+#head{background:none;transform:none;width:min(100%,79dvh);aspect-ratio:1}
+#head svg{width:100%;height:auto}
+#toggle,#repeat{position:absolute;color:#babac5;font-size:13px;padding:10px 13px;background:#101014;border:1px solid #25252c}
+#toggle{top:18px;left:18px}
+#repeat{bottom:22px}
+aside{background:#101014;border-left:1px solid #212129;padding:24px;display:flex;flex-direction:column;gap:22px;justify-content:center}
+header,h2{display:flex;align-items:center;justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:21px;letter-spacing:-.6px}
+h2{font-size:14px;font-weight:600;margin-bottom:10px}
+#reset{font-size:13px;color:var(--accent);padding:6px 8px}
+#direction{font-weight:400;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid button{border:1px solid var(--border);background:#19191f;min-width:0;font-size:clamp(11px,.96vw,13px);color:#c7c7d1;transition:background .15s}
+.grid button:hover{background:#292833}
+.grid button[aria-pressed=true]{color:#e0d7ff;background:#302947;border-color:#a28bfb}
+#moods button{flex-direction:column;gap:4px;height:clamp(57px,8.6vh,76px)}
+#moods svg{width:46px;color:inherit}
+#looks button{height:clamp(36px,5.3vh,50px)}
+#looks svg{width:20px;height:20px}
+footer{border-top:1px solid var(--border);padding-top:16px}
+#note{font-size:14px;line-height:1.55;min-height:3.1em;color:#e3e1ef;user-select:all}
+#copy{margin-top:10px;width:100%;height:44px;background:var(--accent);color:#19122e;font-weight:600;font-size:14px}
+#copy:hover{background:#d7ccff}
+body.clean{display:block}
+.clean aside,.clean #repeat{display:none}
+.clean #toggle{opacity:0}
+.clean #toggle:hover,.clean #toggle:focus-visible{opacity:.55}
+@media(max-width:720px) and (orientation:portrait){
+ body{display:block}main{height:40dvh;position:relative}#head{width:min(97vw,43dvh)}
+ aside{padding:14px 16px 24px;gap:14px;border:0;border-top:1px solid var(--border)}
+ #repeat,#toggle{font-size:0;gap:0;top:10px;bottom:auto;padding:10px}#repeat{right:10px}#toggle{left:10px}
+ #moods button{height:54px;font-size:11px}
+ #looks button{height:36px}
+ .clean main{height:100dvh}.clean #head{width:100%}
+}
+@media(max-height:590px) and (orientation:landscape){
+ body{grid-template-columns:1fr 300px}aside{padding:12px;gap:12px}#repeat,#toggle{font-size:0;gap:0;padding:9px;left:10px}
+ #moods button{height:46px}#moods svg{width:34px}
+}
 </style></head>
-<body><button aria-label="Повторить появление Шарка"></button>
-<script src="head.js?v=82"></script>
+<body>
+<main>
+<button id="head" aria-label="Повторить появление Шарка"></button>
+<button id="toggle" aria-label="Скрыть панель" title="Панель · H"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M12 3v14"/></svg>Панель</button>
+<button id="repeat" aria-label="Повторить появление" title="Пробел"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/></svg>Повторить появление</button>
+</main>
+<aside>
+<header><h1>Мимика Шарка</h1><button id="reset">Сбросить</button></header>
+<section><h2>Эмоция</h2><div class="grid" id="moods"></div></section>
+<section><h2>Взгляд <span id="direction"></span></h2><div class="grid" id="looks"></div></section>
+<footer><p id="note" aria-live="polite"></p><button id="copy">Скопировать ремарку</button></footer>
+</aside>
+<script src="studio.js?v=83"></script>
 <script>
-const box=document.querySelector('button'),actor=sharkHead(box);
-const replay=()=>actor.play();
-box.onclick=replay;
-document.addEventListener('keydown',e=>{
- if(e.code==='Space'){e.preventDefault();if(!e.repeat)replay()}
+const $=id=>document.getElementById(id),actor=sharkHead($('head'));
+const dirs=['вверх и влево','вверх','вверх и вправо','влево','на Егиона','вправо','вниз и влево','вниз','вниз и вправо'];
+let mood=1,gaze=4,feedback;
+function choice(group,label,html,fn){
+ const b=document.createElement('button');b.innerHTML=html;b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;$(group).append(b);
+}
+actor.moods.forEach(([label,,left,right=left],i)=>{
+ const art=[left,right].map((pose,j)=>`<g transform="translate(${j?154:54} 52) scale(${j?-1:1} 1)"><path d="${actor.curve(pose)}" fill="none" stroke="currentColor" stroke-width="6"/>${pose[35]?'':'<circle cy="'+(pose[33]+6)+'" cx="4" r="'+(i===7?8:14)+'" fill="none" stroke="currentColor" stroke-width="5"/>'}</g>`).join('');
+ choice('moods',label,`<svg viewBox="0 0 208 104" aria-hidden="true">${art}</svg>${label}`,()=>{mood=i;update()});
 });
-replay();
+dirs.forEach((name,i)=>{
+ const angle=[-45,0,45,-90,0,90,-135,180,135][i];
+ choice('looks',name,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">${i===4?'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="currentColor"/>':'<path d="M12 20V4m-7 7 7-7 7 7" transform="rotate('+angle+' 12 12)"/>'}</svg>`,()=>{gaze=i;update()});
+});
+function update(move=true){
+ for(const [id,index] of [['moods',mood],['looks',gaze]])Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ $('direction').textContent=dirs[gaze];
+ $('note').textContent='[Шарк '+actor.moods[mood][1]+'. Взгляд '+dirs[gaze]+'.]';
+ clearTimeout(feedback);$('copy').textContent='Скопировать ремарку';
+ if(move)actor.set(mood,gaze%3-1,Math.floor(gaze/3)-1);
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('note').textContent);$('copy').textContent='Скопировано'}
+ catch{const r=document.createRange();r.selectNodeContents($('note'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Скопируй выделенный текст'}
+ feedback=setTimeout(()=>{$('copy').textContent='Скопировать ремарку'},1800);
+};
+$('reset').onclick=()=>{mood=1;gaze=4;update()};
+$('head').onclick=$('repeat').onclick=()=>actor.play();
+$('toggle').onclick=()=>{
+ const hidden=document.body.classList.toggle('clean');
+ $('toggle').setAttribute('aria-label',hidden?'Показать панель':'Скрыть панель');
+};
+document.querySelector('main').addEventListener('click',e=>{if(e.target===e.currentTarget&&document.body.classList.contains('clean'))$('toggle').click()});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.code==='KeyH'||(e.key==='Escape'&&document.body.classList.contains('clean'))){$('toggle').click();return}
+ if(e.code==='Space'&&(e.target===document.body||document.body.classList.contains('clean'))){e.preventDefault();if(!e.repeat)actor.play()}
+ if(/^Digit[1-9]$/.test(e.code)){mood=Number(e.code.slice(-1))-1;update()}
+ if(e.code.startsWith('Numpad')&&/[1-9]$/.test(e.code)){const n=Number(e.code.slice(-1))-1;gaze=6-3*Math.floor(n/3)+n%3;update()}
+});
+update(false);actor.play();
 </script></body></html>
