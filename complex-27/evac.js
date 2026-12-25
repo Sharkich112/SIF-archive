@@ -700,9 +700,10 @@
     return route;
   });
   function officeFlight(c,route,e,now,rush){
-    const reverse=e.special==='return',t=(now-e.due)*(reverse?-1:1),dark=e.type==='yin';
+    const reverse=e.special==='return'||e.special==='doubleBack',t=(now-e.due)*(reverse?-1:1),dark=e.type==='yin';
     // Последняя секунда подлёта и секунда после двери совпадают со звуком.
-    const d=t<0?route.door*clamp(1+t):
+    const from=e.entry||0;
+    const d=t<0?from+(route.door-from)*clamp(1+t):
       route.door+(route.length-route.door)*clamp(t);
     const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':rush?'255,255,255':'255,239,153';
     c.save();c.lineCap='round';
@@ -830,12 +831,25 @@
       }
     }
     invalidateGraphics(){
+      this.inset75=null;
       // Сбрасываем только графику. Люди, маршруты и потери остаются прежними.
       this.cacheIndex=-1;
       this.cache=null;
       markers.clear();
     }
     officeAttack(e){
+      if(e.combo){
+        // Подходы с разных сторон двери. При развороте сохраняем тот же коридор.
+        this.officeEpisode=e;
+        this.officeRoute=routes7[e.combo==='double'?1:2];
+        if(e.whiteAt){
+          // На лестнице оба маркера видны, затем расходятся на развилке.
+          this.darkFlight={...e,entry:169};
+          this.whiteFlight={type:'yang',due:e.whiteAt,entry:219};
+        }
+        this.whiteRoute=routes7[0];
+        return;
+      }
       if(e.special==='return'&&this.officeEpisode?.special==='bounce'){
         this.officeEpisode=e;return;
       }
@@ -843,6 +857,37 @@
       const options=routes7.filter(p=>p!==this.officeRoute);
       this.officeRoute=options[Math.floor(this.random()*options.length)];
       this.officeEpisode=e;
+    }
+    comboPlan(c,e,now,final){
+      if(this.officeEpisode!==e)this.officeAttack(e);
+      c.save();
+      if(!final){
+        // Врезка не меняет этаж толпы или счётчики эвакуации.
+        this.inset75??=layer(8);
+        c.translate(324,136);c.scale(.66,.66);
+        box(c,0,0,470,326,'#061819','#ffbb77',4);
+        if(this.inset75)c.drawImage(this.inset75,0,40,466,321,2,2,466,321);
+        text(c,'−07 / ОФИС',458,303,21,'#ffce87','right');
+      }
+      const show=(route,flight)=>{
+        const rev=flight.special==='doubleBack';
+        const dark=flight.type==='yin';
+        const dt=now-flight.due;
+        if(dt>=-1&&dt<1){officeFlight(c,route,flight,now,true);return}
+        if(dt>=1)return;
+        const initial=dark?2:34;
+        const end=rev?route.length:e.whiteAt?initial+(flight.entry-initial)*clamp((now-e.since)/(flight.due-1-e.since)):0;
+        const [x,y]=pointAt(route,end);
+        c.save();c.setLineDash([6,7]);c.beginPath();
+        for(const [u,v] of route.nodes)c.lineTo(u,v);
+        c.lineWidth=2;c.strokeStyle=dark?'#85bbcf':'#fff4ce';c.stroke();c.restore();
+        haze(c,x,y,23,dark?'0,0,0':'255,255,255',.87);
+        circle(c,x,y,9,dark?'#020407':'#fff',dark?'#90b8ce':'#f9d776',2);
+        if(rev)text(c,'↶',x+23,y+8,30,'#ffe394','center');
+      };
+      show(this.officeRoute,e.whiteAt?this.darkFlight:e);
+      if(e.whiteAt)show(this.whiteRoute,this.whiteFlight);
+      c.restore();
     }
     draw(canvas,progress,remaining,now,episode=null,backdrop=null,fusion=null){
       const c=canvas.getContext('2d');
@@ -868,7 +913,7 @@
       if(final){
         escaped=this.finalCount;
         lost=this.total-escaped;
-        if(episode&&!(this.hideYang&&episode.type==='yang')&&now>=episode.due-1&&now<episode.due+1){
+        if(episode&&!episode.combo&&!(this.hideYang&&episode.type==='yang')&&now>=episode.due-1&&now<episode.due+1){
           if(this.officeEpisode!==episode)this.officeAttack(episode);
           officeFlight(c,this.officeRoute,episode,now,this.rush);
           const dark=episode.type==='yin';
@@ -928,6 +973,11 @@
           drawPass(c,this.pass.route,age/.58,false,this.rush);
           event='ЯН • ПРОЛЁТ';alarm=yellow;
         }
+      }
+      if(episode?.combo){
+        this.comboPlan(c,episode,now,final);
+        event=episode.combo==='cross'?'ЯН → ИНЬ  /  1 С':episode.combo==='eclipse'?'ЗАТМЕНИЕ':episode.combo==='relay'?'ЭСТАФЕТА':episode.back?'ЯН • ВОЗВРАТ':'ЯН • ДВА ЗАХОДА';
+        alarm=yellow;
       }
       if(fusion&&fusion.path.k===k&&fusion.deadline===null){
         const q=clamp((now-fusion.since)/(fusion.contact-fusion.since));

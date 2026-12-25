@@ -1678,7 +1678,7 @@ function restore07(){
 };
 const zOffline=[0,0,0,0,0];
 function zLamp(on){
- if(zRun?.yin){frontWarm.style.removeProperty('opacity');pad.classList.remove('dip42')}
+ if(zRun?.yin){frontWarm.style.removeProperty('opacity');frontWarm.style.removeProperty('filter');pad.classList.remove('dip42')}
  deskLampOn=on;root.classList.toggle('sif-desk-lamp-on',on);
  lampSwitch.setAttribute('aria-pressed',String(on));last=0;rearDirty=true;
 }
@@ -1808,7 +1808,7 @@ function zVeil70(full){
   {opacity:.41*strength},
   {offset:.22,opacity:.27*strength},
   {opacity:0}
- ],{duration:5000,fill:'forwards'});
+ ],{duration:mission27?.episode?.special==='relay'?11200:5000,fill:'forwards'});
  fade.onfinish=fade.oncancel=()=>veil.remove();
 }
 function zFlash(full){
@@ -2075,6 +2075,14 @@ function zStrike(a){
  }
  if(a.yin&&a.closed){
   if(!mission27)breakerDoor(false);
+  if(a.eclipse){
+    a.light=0;zClearRing();
+    const flash=document.createElement('div');
+    flash.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483646;background:white';
+    document.body.append(flash);
+    const pulse=flash.animate([{opacity:motion()?1:.12},{opacity:motion()?1:.12,offset:.21},{background:'#000',opacity:1,offset:.22},{background:'#000',opacity:1}],{duration:540});
+    pulse.onfinish=pulse.oncancel=()=>flash.remove();
+  }
   a.tripped=true;a.oldLamp=mission27?(a.oldLamp??deskLampOn):false;
   states.forEach((on,i)=>{if(on)toggle(i)});
   night=false;nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');
@@ -2105,6 +2113,9 @@ function zStrike(a){
   return;
  }
  if(!mission27)a.timer=setTimeout(()=>zAfter(a),1000);
+ yangPass75(a);
+}
+function yangPass75(a){
  const full=motion();
  root.dataset.z336='strike';
  zFadeLamp(a,true);
@@ -2147,18 +2158,22 @@ document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
  const yin=e.detail==='336-1',sec=mission27?mission27.episode.due-mission27.t:yin?10+Math.random()*2:7+Math.random();
- const a=zRun={yin,nova:mission27?.episode?.special==='nova',oldLamp:deskLampOn,closed:mission27?.door??standbyDoor,hit:false,nodes:[]};
+ const a=zRun={yin,eclipse:mission27?.episode?.combo==='eclipse',nova:mission27?.episode?.special==='nova',oldLamp:deskLampOn,closed:mission27?.door??standbyDoor,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
- if(!yin&&motion()&&!zShafts)idle07(zPrepareShafts);
+ if((!yin||mission27?.episode?.whiteAt)&&motion()&&!zShafts)idle07(zPrepareShafts);
  zDoor.disabled=false;zDoorLabel();if(!yin||!mission27?.mods.steady)zLamp(true);
  zState('');
  if(!yin)zFadeLamp(a,false);
+ if(a.eclipse&&cameraMotion()){
+   a.light=2;frontWarm.style.filter='brightness(2)';
+ }
  if(yin){
   a.nodes.push(zTone(43,70,sec-.7,.12,'triangle',sec-1),zTone(84,101,sec-.7,.046,'sine',sec-1));
   function dip(){
    if(zRun!==a||a.hit)return;
    // Во время треска меняем только свет, без смены класса всего документа.
    deskLampOn=!deskLampOn;
+   if(a.eclipse)a.light=deskLampOn?2:0;
    frontWarm.style.opacity=deskLampOn?'1':'0';
    pad.classList.toggle('dip42',!deskLampOn);
    lampSwitch.setAttribute('aria-pressed',String(deskLampOn));
@@ -2166,7 +2181,7 @@ document.addEventListener('sif-z336',e=>{
    if(deskLampOn){
     zImpactSound(a,a.crackle,.65+Math.random()*.35);
    }
-   a.flicker=setTimeout(dip,deskLampOn?72+Math.random()*82:48+Math.random()*65);
+   a.flicker=setTimeout(dip,a.eclipse?65+Math.random()*65:deskLampOn?72+Math.random()*82:48+Math.random()*65);
   }
   if(!mission27?.mods.steady&&cameraMotion())a.flicker=setTimeout(dip,95);
  }
@@ -2996,7 +3011,7 @@ document.addEventListener('keydown',e=>{
   // При ручном отключении уже есть опущенный автомат.
   if(switches07.some(b=>b.getAttribute('aria-checked')==='false'))return;
   const pool=switches07.slice(),roll=3+Math.floor(Math.random()*8);
-  const count=mission27?.mods.allOff&&!zRun?.randomTrip?10:mission27?.mods.rush?6+Math.floor(Math.random()*5):roll;
+  const count=zRun?.eclipse?10:mission27?.mods.allOff&&!zRun?.randomTrip?10:mission27?.mods.rush?6+Math.floor(Math.random()*5):roll;
   for(let i=0;i<count;i++)set07(pool.splice(Math.floor(Math.random()*pool.length),1)[0],false);
  }
  function edge07(side,name){
@@ -3486,12 +3501,29 @@ document.addEventListener('start27',()=>{
   if(name==='scout')return map.passYang(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
   if(name==='approach'){
    const special=m.episode.special;
-   if(special){
+   if(m.episode.combo){
+    cue.hidden=false;cue.textContent=comboCue75(m.episode,m.t);
+   }else if(special){
     cue.hidden=false;
     cue.textContent=special==='bounce'?'ИНЬ  /  РИКОШЕТ   •   ДВА ПРОЛЁТА':special==='return'?'ИНЬ  /  ОБРАТНЫЙ ПРОЛЁТ':'ЯН  /  СВЕРХНОВАЯ   •   УСИЛЕННАЯ ВСПЫШКА';
    }
-   if(m.warning==='yang'){clearTimeout(resetPin);lcd.textContent='ERROR';lcd.classList.add('yang27')}
+   if(m.warning==='yang'||m.episode.whiteAt){clearTimeout(resetPin);lcd.textContent='ERROR';lcd.classList.add('yang27')}
    document.dispatchEvent(new CustomEvent('sif-z336',{detail:m.warning==='yin'?'336-1':'336-2'}));return
+  }
+  if(name==='whiteFly'&&zRun){
+   const white=zRun.white={yin:false,oldLamp:zRun.oldLamp,nodes:zRun.nodes,closed:m.door};
+   if(ac)Object.assign(white,attackBuffers71(false));
+   white.passGain=zImpactSound(white,white.sounds?.[1],.72);
+   return
+  }
+  if(name==='whiteHit'){
+   const white=zRun?.white;
+   if(white&&m.episode.combo==='cross'){
+     white.closed=m.door;white.hit=true;
+     if(!white.closed&&white.passGain)white.passGain.setTargetAtTime(0,ac.currentTime,.003);
+     yangPass75(white);
+   }
+   return
   }
   if(name==='fly'){if(zRun)zApproach(zRun);return}
   if(name==='yin'||name==='yang'){
@@ -3501,7 +3533,7 @@ document.addEventListener('start27',()=>{
   }
   if(name==='shield'){radioEnd=m.t+3;radio.textContent='ЧАС ПИК  /  Страховка израсходована';return}
   if(name==='blackout'){
-   breakerDoor(false);
+   cue.hidden=true;breakerDoor(false);
    if(!zRun){
     const a=zRun={yin:true,closed:true,randomTrip:true,nodes:[]};zStrike(a);sfx.play('blackout')
    }
@@ -3542,9 +3574,16 @@ document.addEventListener('start27',()=>{
    document.dispatchEvent(new Event('sif-breaker-trip'));
   });
  }
+ function comboCue75(e,now){
+   const left=(e.whiteAt||e.due)-now;
+   const labels={relay:'ЭСТАФЕТА  /  ЯН → ИНЬ',relayBack:'ЭСТАФЕТА  /  ИНЬ',cross:'ВСТРЕЧНОЕ ДВИЖЕНИЕ  /  ЯН → ИНЬ',double:'ДВОЙНОЙ ЗАХОД  /  ЯН ×2',doubleBack:'ДВОЙНОЙ ЗАХОД  /  ВОЗВРАТ ЯНА',eclipse:'ЗАТМЕНИЕ  /  ИНЬ + ЯН'};
+   const hint=left<=0?(e.due>now?'ДЕРЖИ ДВЕРЬ':'ПРОЛЁТ'):left<=(e.combo==='cross'?1.8:2.5)?'ЗАКРОЙ ДВЕРЬ':'ДО УДАРА '+Math.ceil(left)+' С';
+   return labels[e.special]+'  •  '+hint;
+ }
  function setText71(element,text){if(element.textContent!==text)element.textContent=text}
  function render(){
   const f=m.active;if(m.end)return;
+  if(m.episode?.combo&&!cue.hidden)setText71(cue,comboCue75(m.episode,m.t));
   if(m.episode?.special==='return'){
    const sec=m.episode.due-m.t;
    const hint=sec<=0?'ПРОЛЁТ':sec<=2.5?'ЗАКРОЙ ДВЕРЬ':'ДО УДАРА '+Math.ceil(sec)+' С';
@@ -3569,7 +3608,7 @@ document.addEventListener('start27',()=>{
   $('#door27').classList.toggle('closed',m.door);
   const hm=new Date().toTimeString().slice(0,5);
   if(clock27.textContent!==hm)clock27.textContent=hm;
-  panel.classList.toggle('evacuated',m.evac>=1||!!m.fusion);
+  panel.classList.toggle('evacuated',m.evac>=1||!!m.fusion||!!m.episode?.combo);
   const load=m.load,indicator=$('#power27'),value=indicator.querySelector('strong');
   if(options.blind){indicator.style.display='none';$('#alert27').style.display='none'}
   const label=(load>0?'+':load<0?'−':'')+Math.abs(load)+'%';
@@ -3622,7 +3661,7 @@ document.addEventListener('start27',()=>{
   if(padOn32&&inspect.open&&inspect.classList.contains('tablet32')&&padReading41!==reading41())padUpdate32();
   if(!m.end&&!document.hidden&&m.power&&!host.hidden&&!opened&&!busy07&&!facing07&&!turning){
    const second=Math.ceil(m.life);
-   const animateMap=m.evac<1||m.episode?.flying||m.fusion;
+   const animateMap=m.evac<1||m.episode?.combo||m.episode?.flying||m.fusion;
    if(m.fusion?.deadline!=null){
     if(now-lastAlarm72>=31){
      dial72??=fusionDial72(alarm72);
@@ -3848,4 +3887,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=74"></script><script src="evac.js?v=74"></script><script src="sound.js?v=74"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=75"></script><script src="evac.js?v=75"></script><script src="sound.js?v=74"></script></body></html>
