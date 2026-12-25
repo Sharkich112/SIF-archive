@@ -3645,13 +3645,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionNext svg{width:1.35em;height:1em;filter:drop-shadow(0 0 3px #fff);transition:transform .25s}
 #egionNext:hover svg{transform:translateX(.18em)}
 #egionGlass #egionNext:disabled{pointer-events:none}
+#egionHead{position:absolute;height:92%;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#egionHead svg{display:block}
+#egionText.diana:not(.dots){color:#ffc3df;-webkit-text-stroke:.016em currentColor;text-shadow:0 0 .28cqw #ffaacfaa,0 0 1.2cqw #ff90cb82,0 0 3cqw #ff69ac55}
+#egionText.radio:not(.dots){font-size:3.4cqw;font-style:italic;letter-spacing:.045em}
 #egionGlass .visible{opacity:1!important}
 </style>
 <dialog id="egionStage" aria-label="Egion"><div id="egionGlass">
 <video muted playsinline disablepictureinpicture preload="none" src="./egion-intro.mp4"></video>
+<div id="egionHead" hidden></div>
 <div id="egionText" aria-live="polite"></div>
 <button type="button" disabled id="egionNext">Далее <svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 10H30M21 1L30 10L21 19"/></svg></button>
 </div></dialog>
+<script src="mascot/head.js?v=80"></script>
 <script>
 (()=>{
  const stage=document.getElementById('egionStage'),video=stage.querySelector('video'),line=document.getElementById('egionText'),next=document.getElementById('egionNext'),root=document.documentElement;
@@ -3662,7 +3668,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    'Если захочешь погрузиться ещё больше, нажми F11...',
    'Ну... или какая там кнопка делает полноэкранный режим в браузере.'],
   ['Это твоё поздравление на твой прекрасный день рождения.',
-   'И я тут буду не один.']
+   'И я тут буду не один.'],
+  ['Привет, Егион, узнаёшь меня?'],
+  ['Да, Диана тоже будет здесь...', 'Но не только она!'],
+  ['Ну а моё поздравление будет в кон...'],
+  ['Диан, отойди, пожалуйста, от пуль...'],
+  ['Так... воооот.... О, есть идея, секунду.']
  ];
  const phraseDelay=3000;
  const mapTrack=new Audio(),beam=new Audio(),cut=new Audio(),blip=new Audio();
@@ -3693,9 +3704,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function syncScene(){
   if(!stage.open)return;
+  if(pa)pa.volume.gain.value=audible() ? .78 : 0;
   if(!audible()){tracks.forEach(a=>a.pause());return}
   if(mapStarted&&mapTrack.paused)mapTrack.play().catch(()=>{});
-  if(!ending&&beam.paused)beam.play().catch(()=>{});
+  if((!ending||drawing)&&beam.paused)beam.play().catch(()=>{});
  }
  function score(now){
   if(!stage.open)return;
@@ -3705,7 +3717,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const energy=trace(.49,3.98)*.25+trace(4.25,7.44)*.23+trace(7.65,8.52)*.48;
   const rate=t<3.98 ? .93 : t<7.6 ? 1.12 : 1.55;
   if(!ending&&beam.playbackRate!==rate)beam.playbackRate=rate;
-  level(beam,ending||video.paused||fadeAt?0:energy);
+  if(!drawing)level(beam,ending||video.paused||fadeAt?0:energy);
   if(!mapStarted&&started&&!fadeAt&&t>=firstDot&&audible()){
    mapStarted=true;
    cue(mapTrack,.21);
@@ -3722,7 +3734,85 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  document.addEventListener('egion-end',()=>{cancelAnimationFrame(raf);tracks.forEach(a=>{a.pause();a.currentTime=0})});
  let page=0,session=0,ending=false,started=false;
  const later=(fn,ms)=>{const s=session;setTimeout(()=>{if(s===session&&stage.open)fn()},ms)};
+ // Intercom in the corridor. The dry channel and two early reflections share the same bandpass.
+ let pa,actor=null,drawing=false;
+ const clips=[null,null]; // Set to local, trimmed audio files when supplied.
+ function speaker(){
+  if(pa)return pa;
+  const input=ctx.createBiquadFilter();input.type='bandpass';input.frequency.value=1260;input.Q.value=.74;
+  const volume=ctx.createGain();volume.gain.value=.78;
+  input.connect(volume);
+  for(const [ms,n] of [[.066,.33],[.137,.16],[.208,.08]]){
+   const d=ctx.createDelay(),g=ctx.createGain();d.delayTime.value=ms;g.gain.value=n;
+   input.connect(d).connect(g).connect(volume);
+  }
+  if(ctx.createStereoPanner){
+   const p=ctx.createStereoPanner();p.pan.value=-.36;volume.connect(p).connect(ctx.destination)
+  }else volume.connect(ctx.destination);
+  return pa={input,volume};
+ }
+ function intercom(chime=false){
+  if(!ctx||!audible())return;
+  const t=ctx.currentTime,output=speaker().input;
+  const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.12),ctx.sampleRate);
+  const a=b.getChannelData(0);
+  for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(.034+.44*Math.exp(-i/(ctx.sampleRate*.005)))*(1-i/a.length);
+  const src=ctx.createBufferSource();src.buffer=b;src.connect(output);src.start(t);
+  if(!chime)return;
+  for(const [i,hz] of [784,1046.5,1318.5].entries()){
+   const start=t+.09+i*.158,o=ctx.createOscillator(),g=ctx.createGain();
+   o.frequency.value=hz;g.gain.setValueAtTime(0,start);
+   g.gain.linearRampToValueAtTime(.17,start+.009);
+   g.gain.exponentialRampToValueAtTime(.0001,start+.6);
+   o.connect(g).connect(output);o.start(start);o.stop(start+.61)
+  }
+ }
+ function lower(on){
+  if(mapStarted)level(mapTrack,on ? .046 : .21)
+ }
+ function ready(){next.classList.add('visible');next.disabled=false}
+ function replace(text,role){
+  const row=document.createElement('span');row.textContent=text;
+  line.className='visible greeting '+role;
+  line.replaceChildren(row);
+  later(()=>row.classList.add('shown'),30);
+ }
+ function interruption(index,reply){
+  lower(true);intercom();
+  const audio=clips[index];
+  const length=index===0?4000:5500;
+  replace(index===0?'♪ Барбарики — С днём рождения ♪':'НЕ ДОЛГО ЖИВЕТ ШТУРМОВАЯ ПЕХОТА','radio');
+  if(index===1)later(()=>replace('ВОТ ТОЛЬКО МНЕ НРАВИТСЯ ЭТА РАБОТА...','radio'),2750);
+  if(audio&&audible()){audio.currentTime=0;audio.play().catch(()=>{})}
+  later(()=>{
+   audio?.pause();line.replaceChildren();
+   if(index===0&&mapStarted)level(mapTrack,0);
+   later(()=>{
+    lower(false);replace(reply,'diana');
+    if(index===0)later(ready,620);
+    else later(()=>{line.classList.remove('visible');later(()=>{page++;show()},590)},phraseDelay)
+   },index===0?500:0);
+  },length)
+ }
+ function animateHead(){
+  line.classList.remove('visible');
+  later(()=>{
+   if(!window.sharkHead){ready();return}
+   actor??=sharkHead(document.getElementById('egionHead'));
+   const stamp=session;
+   drawing=true;beam.playbackRate=.93;cue(beam,.24);
+   later(()=>{drawing=false;level(beam,0);later(()=>beam.pause(),160)},3200);
+   actor.play(()=>{if(session===stamp&&stage.open)ready()});
+  },590)
+ }
+
  function show(){
+  if(page===4){
+   lower(true);intercom(true);
+   later(()=>{replace(lines[4][0],'diana');lower(false);later(ready,700)},1030);
+   return
+  }
+  line.classList.remove('diana','radio');
   const group=lines[page];
   line.classList.toggle('dots',page===0);
   line.classList.toggle('long',group.length>2);
@@ -3738,7 +3828,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function reveal(i){
    rows[i].classList.add('shown');
    if(i+1<rows.length)later(()=>reveal(i+1),phraseDelay);
-   else later(()=>{next.classList.add('visible');next.disabled=false},450);
+   else if(page===6)later(()=>interruption(0,'Оооо май гад, май бед, май бед, сорри гайс.'),phraseDelay);
+   else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),phraseDelay);
+   else if(page===8)later(animateHead,phraseDelay);
+   else later(ready,450);
   }
   reveal(0);
  }
@@ -3749,9 +3842,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function leave(){
   if(!stage.open)return;
+  drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
+  clips.forEach(a=>a?.pause());
   fadeAt=performance.now();session++;stage.classList.remove('lit');next.disabled=true;
   later(()=>{
-   video.pause();video.currentTime=0;stage.close();delete root.dataset.egion;
+   actor?.stop();video.pause();video.currentTime=0;stage.close();delete root.dataset.egion;
    document.dispatchEvent(new Event('egion-end'));
    document.getElementById('sifKeyInput').focus({preventScroll:true});
   },560)
@@ -3766,7 +3861,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  video.onerror=()=>{if(started)dialogue()};
  document.addEventListener('egion-start',()=>{
   if(stage.open)return;
-  session++;page=0;ending=false;started=false;
+  session++;page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
   root.dataset.egion='blackout';stage.classList.remove('lit');
   next.disabled=true;next.classList.remove('visible');line.classList.remove('visible');line.textContent='';
   video.muted=true;video.style.transitionDuration='.35s';video.style.opacity='0';stage.showModal();startAudio();

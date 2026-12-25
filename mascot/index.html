@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шарк</title>
+<style>
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{display:grid;place-items:center}
+button{color:white;background:none;border:0;padding:0;width:min(95vw,78vh,78dvh);aspect-ratio:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+svg{display:block}
+</style></head>
+<body><button aria-label="Повторить появление Шарка"></button>
+<script src="head.js?v=80"></script>
+<script>
+const box=document.querySelector('button'),actor=sharkHead(box);
+const replay=()=>actor.play();
+box.onclick=replay;
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)replay()}
+});
+replay();
+</script></body></html>
