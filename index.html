@@ -3705,6 +3705,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function syncScene(){
   if(!stage.open)return;
   if(pa)pa.volume.gain.value=audible() ? .78 : 0;
+  if(liveClip){
+   if(!audible())liveClip.pause();
+   else if(!liveClip.ended)liveClip.play().catch(()=>{});
+  }
   if(!audible()){tracks.forEach(a=>a.pause());return}
   if(mapStarted&&mapTrack.paused)mapTrack.play().catch(()=>{});
   if((!ending||drawing)&&beam.paused)beam.play().catch(()=>{});
@@ -3726,8 +3730,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   raf=requestAnimationFrame(score);
  }
  function startAudio(){
-  mapStarted=false;fadeAt=0;
-  if(audible()){try{connect()}catch{}cue(cut,.94);mapTrack.preload='auto';mapTrack.load();cue(beam,0)}
+  mapStarted=false;fadeAt=0;clips.forEach(a=>{a.preload='auto';a.load()});
+  if(audible()){try{connect();connectClips()}catch{}cue(cut,.94);mapTrack.preload='auto';mapTrack.load();cue(beam,0)}
   raf=requestAnimationFrame(score);
  }
  document.addEventListener('visibilitychange',syncScene);
@@ -3736,7 +3740,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  const later=(fn,ms)=>{const s=session;setTimeout(()=>{if(s===session&&stage.open)fn()},ms)};
  // Intercom in the corridor. The dry channel and two early reflections share the same bandpass.
  let pa,actor=null,drawing=false;
- const clips=[null,null]; // Set to local, trimmed audio files when supplied.
+ const clips=[new Audio('egion59/pa1.mp3'),new Audio('egion59/pa2.mp3')];
+ let liveClip=null,clipWired=false;
+ function connectClips(){
+  if(!ctx||clipWired)return;
+  for(const clip of clips){
+   const gain=ctx.createGain();gain.gain.value=1.48;
+   ctx.createMediaElementSource(clip).connect(gain).connect(speaker().input);
+  }
+  clipWired=true;
+ }
+ function silenceClip(){
+  liveClip?.pause();liveClip=null;
+  if(pa)pa.volume.gain.value=0;
+ }
  function speaker(){
   if(pa)return pa;
   const input=ctx.createBiquadFilter();input.type='bandpass';input.frequency.value=1260;input.Q.value=.74;
@@ -3753,7 +3770,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function intercom(chime=false){
   if(!ctx||!audible())return;
-  const t=ctx.currentTime,output=speaker().input;
+  const t=ctx.currentTime,output=speaker().input;pa.volume.gain.value=.78;
   const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.12),ctx.sampleRate);
   const a=b.getChannelData(0);
   for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(.034+.44*Math.exp(-i/(ctx.sampleRate*.005)))*(1-i/a.length);
@@ -3780,13 +3797,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function interruption(index,reply){
   lower(true);intercom();
   const audio=clips[index];
-  const length=index===0?4000:5500;
+  const length=index===0?4000:6260;
   replace(index===0?'♪ Барбарики — С днём рождения ♪':'НЕ ДОЛГО ЖИВЕТ ШТУРМОВАЯ ПЕХОТА','radio');
-  if(index===1)later(()=>replace('ВОТ ТОЛЬКО МНЕ НРАВИТСЯ ЭТА РАБОТА...','radio'),2750);
-  if(audio&&audible()){audio.currentTime=0;audio.play().catch(()=>{})}
+  if(index===1)later(()=>replace('ВОТ ТОЛЬКО МНЕ НРАВИТСЯ ЭТА РАБОТА...','radio'),3300);
+  if(audible()){
+   liveClip=audio;audio.currentTime=0;
+   audio.play().catch(()=>{});
+  }
   later(()=>{
-   audio?.pause();line.replaceChildren();
-   if(index===0&&mapStarted)level(mapTrack,0);
+   silenceClip();line.replaceChildren();
+   if(index===0&&mapStarted){
+    if(gains){const g=gains[0].gain;g.cancelScheduledValues(ctx.currentTime);g.setValueAtTime(0,ctx.currentTime)}
+    else mapTrack.volume=0;
+   }
    later(()=>{
     lower(false);replace(reply,'diana');
     if(index===0)later(ready,620);
@@ -3843,7 +3866,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function leave(){
   if(!stage.open)return;
   drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
-  clips.forEach(a=>a?.pause());
+  silenceClip();
   fadeAt=performance.now();session++;stage.classList.remove('lit');next.disabled=true;
   later(()=>{
    actor?.stop();video.pause();video.currentTime=0;stage.close();delete root.dataset.egion;
