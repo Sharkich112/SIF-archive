@@ -133,7 +133,7 @@
       document.dispatchEvent(new Event('soundscape77'));
     }
   }
-  function signal(kind,duration){
+  function signal(kind,duration,fullDuration=duration){
     endSignal();
     if(kind==='eclipse'){
       quiet77=true;setVolume(volume);
@@ -145,7 +145,9 @@
       const buffer=white?high77:fusionBuffers[1];
       if(!buffer)return;
       const src=ctx.createBufferSource(),out=gain(0,master);
-      src.buffer=buffer;src.playbackRate.value=buffer.duration/duration;
+      src.buffer=buffer;src.playbackRate.value=buffer.duration/fullDuration;
+      // Preserve the pitch and crescendo when only the last second is audible.
+      const offset=buffer.duration*(1-duration/fullDuration);
       const stereo=pan&&ctx.createStereoPanner?ctx.createStereoPanner():null;
       if(stereo){
         stereo.pan.setValueAtTime(pan,t);stereo.pan.linearRampToValueAtTime(0,t+duration);
@@ -155,14 +157,14 @@
       const steps=Math.ceil(duration*12);
       for(let j=0;j<=steps;j++){
         const p=j/steps,s=p*duration;
-        let v=.38+.62*p;
+        let v=.38+.62*(1-(duration-s)/fullDuration);
         if(mode==='relay')v*=.56+.44*Math.cos(s*4.48)*(white?1:-1);
         if(mode==='echo')v*=[1,.1,.76,.06,.04,.04][Math.floor(s*5)%6];
         if(mode==='nova')v*=.68+.32*Math.cos(s*3.4);
         out.gain.linearRampToValueAtTime(level*v*Math.min(1,(duration-s)*6),t+s)
       }
       src.onended=()=>{src.disconnect();stereo?.disconnect();out.disconnect()};
-      src.start(t);voices77.push(src)
+      src.start(t,offset);voices77.push(src)
     }
     if(kind==='cross'){voice(false,-1);voice(true,1)}
     else if(kind==='relay'){voice(false,0,'relay');voice(true,0,'relay')}

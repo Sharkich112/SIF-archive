@@ -3620,6 +3620,9 @@ document.addEventListener('start27',()=>{
    return
   }
   if(name==='fly'){
+    if(options.rush&&signature77==='yang'&&m.episode.due>m.t){
+      sfx.signal('yang',Math.min(1,m.episode.due-m.t),span78);
+    }
     if(m.episode.combo==='eclipse')return;
     if(zRun&&!zRun.tripped)zApproach(zRun);
     else if(m.episode.special==='relayBack')escape76();
@@ -3770,7 +3773,7 @@ document.addEventListener('start27',()=>{
  function sign77(kind,seconds){
    clearSignal77();signature77=kind;root.dataset.signal77=kind;
    start78=m.t;span78=seconds;
-   if(kind!=='fusion')sfx.signal(kind,seconds);
+   if(kind!=='fusion'&&kind!=='yang')sfx.signal(kind,seconds);
    update77();
  }
  function update77(){
@@ -4102,4 +4105,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=77"></script><script src="evac.js?v=76"></script><script src="sound.js?v=77"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=77"></script><script src="evac.js?v=76"></script><script src="sound.js?v=79"></script></body></html>
