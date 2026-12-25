@@ -4,36 +4,50 @@
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
  window.sharkHead=function(box){
   let frame,timer,blinkFrame,origin;
-  const eye=(id,x,flip)=>`<g transform="translate(${x} 208) scale(${flip} 1)">
+  const eye=(id,x,flip)=>`<g transform="translate(${x} 210) scale(${flip} 1)">
    <clipPath id="lid${id}"><path/></clipPath>
    <g clip-path="url(#lid${id})">
+    <rect x="-48" y="-49" width="96" height="96" fill="#fafcff"/>
     <g class="iris">
-     <ellipse rx="25" ry="29" cx="4" cy="-1" stroke="#fff" stroke-width="2.6" fill="url(#irisLight)"/>
-     <ellipse cx="9" cy="8" rx="8.6" ry="9.5" fill="#fff"/>
-     <circle cx="-6" cy="-7" r="4.7" fill="#fff"/>
-     <circle cx="6" cy="-12" r="1.8" fill="#fff"/>
+     <ellipse rx="34" ry="36" cx="4" cy="-1" fill="#030305"/>
+     <g fill="white" style="filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #fffd)">
+      <circle cx="5" cy="12" r="12.2"/>
+      <circle cx="-14" cy="-2" r="6.1"/>
+      <circle cx="0" cy="-6" r="2.45"/>
+     </g>
     </g>
    </g>
-   <path class="rim" fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="3.3"/>
+   <path class="rim" fill="none" stroke="#f4f8ff" stroke-linejoin="round" stroke-width="1.65"/>
   </g>`;
   box.innerHTML=`<svg viewBox="176.5 -30 360 360" width="100%" height="100%" role="img" aria-label="Шарк" xmlns="http://www.w3.org/2000/svg">
   <defs>
-   <radialGradient id="irisLight" cx=".5" cy=".9" r=".83"><stop stop-color="#b6dfff" stop-opacity=".42"/><stop offset="1" stop-color="#05080e" stop-opacity=".05"/></radialGradient>
    <radialGradient id="tipLight"><stop stop-color="white"/><stop offset=".14" stop-color="white" stop-opacity=".9"/><stop offset=".36" stop-color="#c5e1ff" stop-opacity=".36"/><stop offset="1" stop-color="#80bfff" stop-opacity="0"/></radialGradient>
   </defs>
   <g style="filter:drop-shadow(0 0 2px #e2f1ff99) drop-shadow(0 0 8px #8bc5ff55)">
    <path class="outline" d="${contour}" fill="none" stroke="white" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
-   <g class="eyes">${eye('L',309,1)}${eye('R',404,-1)}</g>
+   <g class="eyes">${eye('L',307,1)}${eye('R',406,-1)}</g>
   </g>
   <path class="tail" d="${contour}" stroke="#c3e3ff" stroke-width="7" stroke-linecap="round" fill="none" style="filter:blur(4px)"/>
   <g class="tip"><circle r="31" fill="url(#tipLight)"/><circle r="4.6" fill="white"/></g></svg>`;
   const el=s=>box.querySelector('.'+s),path=el('outline'),tip=el('tip'),tail=el('tail'),eyes=el('eyes');
   const rims=box.querySelectorAll('.rim,clipPath path'),len=path.getTotalLength();
+  // Upper and lower lids share endpoints. The pupil stays round behind them.
+  const relaxed=[-44,-6, -44,-16,-43,-18,-38,-18, -18,-18,18,-16,38,-16, 43,-16,44,-14,44,-6,
+                 44,20,25,40,0,40, -25,40,-44,20,-44,-6];
+  const happyEyes=[-32,26, -40,20,-44,9,-44,-1, -44,-57,44,-57,44,-1, 44,9,40,20,32,26,
+                   23,24,10,22,0,22, -10,22,-23,24,-32,26];
+  const shut=[-38,11, -32,5,-27,2,-22,0, -9,-5,9,-5,22,0, 27,2,32,5,38,11,
+              26,2,13,0,0,0, -13,0,-26,2,-38,11];
+  const pupils=box.querySelectorAll('.iris');
+  let lastPose='';
   function face(happy,closed){
-   const top=-28-11*happy, bottom=37-26*happy;
-   const mix=v=>v+(5-v)*closed;
-   const d=`M-39 0 C-39 ${mix(top)} 35 ${mix(top-6+happy*6)} 39 0 C34 ${mix(bottom)} -34 ${mix(bottom+3)} -39 0 Z`;
-   for(const p of rims)p.setAttribute('d',d);
+   const key=happy+':'+closed;
+   if(lastPose===key)return;
+   lastPose=key;
+   const v=relaxed.map((n,i)=>((n+(happyEyes[i]-n)*happy)*(1-closed)+shut[i]*closed).toFixed(2));
+   const d='M'+v.slice(0,2).join(' ')+' C'+v.slice(2).join(' ')+' Z';
+   for(const p of rims){p.setAttribute('d',d);if(p.classList?.contains?.('rim'))p.setAttribute('fill','rgba(245,249,255,'+smooth((closed-.78)/.20)+')')}
+   for(const p of pupils)p.setAttribute('transform','translate(0 '+(-8*happy)+') scale('+(1+.125*happy)+')');
   }
   function idle(){
    timer=setTimeout(()=>{
