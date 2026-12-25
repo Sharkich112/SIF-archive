@@ -446,7 +446,7 @@
       const a=pointAt(route,lo),b=pointAt(route,hi);
       const g=c.createLinearGradient(...a,...b);
       for(const [f,d] of [[0,lo],[1,hi]])g.addColorStop(f,'rgba('+rgb+','+((1-(head-d)/tail)*(dark?1:.72))+')');
-      if(rush){c.save();c.shadowColor='rgb('+rgb+')';c.shadowBlur=15;line(c,...a,...b,g,20);c.restore()}
+      if(rush){c.globalAlpha=.09;line(c,...a,...b,g,43);c.globalAlpha=.19;line(c,...a,...b,g,32);c.globalAlpha=1}
       line(c,...a,...b,g,23);line(c,...a,...b,g,10);
     }
     if(q<=1){
@@ -700,14 +700,14 @@
     return route;
   });
   function officeFlight(c,route,e,now,rush){
-    const t=now-e.due,dark=e.type==='yin';
+    const reverse=e.special==='return',t=(now-e.due)*(reverse?-1:1),dark=e.type==='yin';
     // Последняя секунда подлёта и секунда после двери совпадают со звуком.
     const d=t<0?route.door*clamp(1+t):
       route.door+(route.length-route.door)*clamp(t);
     const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':rush?'255,255,255':'255,239,153';
     c.save();c.lineCap='round';
     for(let i=14;i>0;i--){
-      const b=d-3*(i-1);if(b<=0)continue;
+      const b=reverse?d+3*i:d-3*(i-1);if(b<=0)continue;
       const a=Math.max(0,b-3);
       for(let j=1;j<route.nodes.length;j++){
         const lo=Math.max(a,route.nodes[j-1][2]),hi=Math.min(b,route.nodes[j][2]);
@@ -836,6 +836,9 @@
       markers.clear();
     }
     officeAttack(e){
+      if(e.special==='return'&&this.officeEpisode?.special==='bounce'){
+        this.officeEpisode=e;return;
+      }
       // Не повторять предыдущий путь даже при двух разных аномалиях.
       const options=routes7.filter(p=>p!==this.officeRoute);
       this.officeRoute=options[Math.floor(this.random()*options.length)];

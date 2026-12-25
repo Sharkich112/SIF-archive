@@ -8,6 +8,7 @@ class Mission {
   this.doorLimit=o.rush?3:o.spring?5:0;
   this.openAt=Infinity;this.readyAt=0;this.shield=!!o.rush;
   this.meetingAt=Infinity;this.fusion=null;
+  this.phase=0;this.specials={yin:'bounce',yang:'nova'};
   this.yinTrip=!o.fuses;
   this.scouts=!o.stealth&&!o.noYang;
   this.emit=emit;this.rand=(a,b)=>a+(b-a)*rnd();
@@ -32,6 +33,7 @@ class Mission {
   const yin=rate(o.noYin,o.moreYin,o.lessYin),yang=rate(o.noYang,o.moreYang,o.lessYang);
   this.pace=(yin+yang)/2;
   this.nextAttack=this.pace?r(34,45)/this.pace:Infinity;
+  if(o.rush)this.nextAttack+=4;
   this.attacks=[];
   while(this.pace&&this.attacks.length<64){
    if(yin===yang){this.attacks.push(...(rnd()<.5?['yang','yin']:['yin','yang']));continue}
@@ -66,6 +68,7 @@ class Mission {
  get gas(){return this.gasAt?Math.min(1,Math.max(0,(this.t-this.gasAt-this.gasDelay)/8)):0}
  get ring(){return Math.min(1,Math.max(0,(this.ringUntil-this.t)/this.ringTime||0))}
  start(){if(this.end||!this.power||this.running||!this.active)return;this.running=true;
+  if(this.mods.rush)this.phase=this.current+1;
   if(this.mods.rush&&this.current===2)this.meetingAt=this.t+this.rand(12,22);
   this.emit('start')}
  respond(which){
@@ -181,7 +184,7 @@ class Mission {
     return;
   }
   // Отсчёт начинается только при наличии питания карты.
-  if(this.scouts&&this.power&&(this.mods.rush||!this.episode)&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
+  if(!this.episode?.special&&this.scouts&&this.power&&(this.mods.rush||!this.episode)&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
    // Если карта занята Инь, повторить попытку до запуска отсчёта.
    if(this.emit('scout')===false){
      if(!this.mods.rush)this.nextAttack=t+5.1;
@@ -195,11 +198,17 @@ class Mission {
    const type=this.attacks.shift();
    if(type){
     const warning=(type==='yin'?r(10,12):r(7,8))-(this.mods.rush?1.5:0);
-    this.episode={type,due:t+warning,since:t,strike:false};
+    const special=this.phase===2?this.specials[type]:null;
+    if(special)this.specials[type]=null;
+    this.episode={type,due:t+warning,since:t,strike:false,special};
     // Считаем интервал от начала предупреждения. Разведка Яна может
     // попасть в конец предыдущей атаки, но сами атаки не пересекаются.
     if(this.mods.rush)this.nextAttack=this.attacks.length?
       t+Math.max(warning+1,(r(32,47)+warning+1+1.5)/this.pace):Infinity;
+    if(this.mods.rush){
+      if(this.phase<=1)this.nextAttack+=5;
+      if(special)this.nextAttack=Math.max(this.nextAttack,t+warning+7);
+    }
     this.emit('approach');
    }
   }
@@ -215,7 +224,7 @@ class Mission {
     else if(e.type==='yin'||this.mods.lethal)return this.finish(this.saved?'savedYin':e.type);
     else
     this.emit('blinded')
-   }else {this.blocks++;if(e.type==='yin'&&this.yinTrip){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
+   }else {this.blocks++;if(e.type==='yin'&&this.yinTrip&&e.special!=='bounce'){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
   }
   if(e&&t>=e.due+1){
    this.episode=null;
@@ -224,7 +233,13 @@ class Mission {
     this.nextAttack=this.attacks.length?t+Math.max(.15,(r(32,47)+span)/this.pace-span):Infinity;
    }
 
-   this.emit('passed')
+   this.emit('passed');
+   if(e.special==='bounce'&&!this.end){
+     // Even a last-frame block has expired and fully recharged by +8s.
+     this.episode={type:'yin',special:'return',since:t,due:t+9,strike:false};
+     this.nextAttack=Math.max(this.nextAttack,t+15);
+     this.emit('approach');
+   }
   }
   this.progress(dt)
  }

@@ -13,6 +13,74 @@
   function filter(type,f,q,to) {
     const a=ctx.createBiquadFilter();a.type=type;a.frequency.value=f;a.Q.value=q;a.connect(to);return a;
   }
+  // Two streaming players, one shared score bus. Only overlap during a handoff.
+  const sections=[
+    // entry, crossfade trigger, reprise (all in seconds of the eight-minute edit)
+    [0,25.9,9.619], [28.442,148.3,84.913],
+    [150.795,298.9,226.089], [301.383,459,419.031]
+  ];
+  let decks=null,slot=0,phase=0,target=0,cross=null;
+  function setupScore(){
+    const next=new Audio();
+    next.preload='auto';next.src=music.src;
+    decks=[music,next].map((audio,i)=>{
+      let level=null;
+      if(musicBus){
+        level=gain(i?0:1,musicBus);
+        ctx.createMediaElementSource(audio).connect(level);
+      }
+      audio.volume=i&&!level?0:1;
+      return {audio,level};
+    });
+    next.currentTime=sections[1][0];
+  }
+  function section(n){
+    if(!decks||n<=target||n>3)return;
+    target=n;
+    // Finish an in-progress reprise within 100 ms of the folder request.
+    if(cross&&cross.to===phase){
+      cross.finishFrom=cross.ratio;
+      cross.finishAt=decks[1-slot].audio.currentTime;
+    }
+    advanceScore();
+  }
+  function advanceScore(){
+    if(!decks||paused||!active)return;
+    const a=decks[slot],b=decks[1-slot];
+    if(!cross){
+      if(target===phase&&a.audio.currentTime<sections[phase][1])return;
+      const start=sections[target][target===phase?2:0];
+      if(Math.abs(b.audio.currentTime-start)>.03)b.audio.currentTime=start;
+      const change=cross={start,to:target,ratio:0};
+      b.audio.play().catch(()=>{
+        if(cross!==change||paused)return;
+        // A browser may only allow playback on the first, user-activated element.
+        a.audio.currentTime=start;phase=change.to;cross=null;
+        a.audio.play().catch(()=>{});
+      });
+      return;
+    }
+    if(b.audio.seeking||b.audio.readyState<2)return;
+    const p=clamp(Math.max((b.audio.currentTime-cross.start)/2.35,
+      cross.finishAt===undefined?0:cross.finishFrom+(b.audio.currentTime-cross.finishAt)*10));
+    if(p===cross.ratio)return;
+    cross.ratio=p;
+    const down=Math.cos(p*Math.PI/2),up=Math.sin(p*Math.PI/2);
+    if(a.level){
+      ease(a.level.gain,down,.035);ease(b.level.gain,up,.035);
+    }else{
+      a.audio.volume=down*deckVolume;b.audio.volume=up*deckVolume;
+    }
+    if(p<1)return;
+    a.audio.pause();slot=1-slot;phase=cross.to;cross=null;
+    a.audio.currentTime=phase<3?sections[phase+1][0]:sections[3][2];
+  }
+  let deckVolume=0;
+  function playScore(){
+    if(!decks){if(!music.ended)music.play().catch(()=>{});return}
+    decks[slot].audio.play().catch(()=>{});
+    if(cross)decks[1-slot].audio.play().catch(()=>{});
+  }
   let fadeAt=null;
   function init(rush) {
     music=new Audio();radio=new Audio();
@@ -35,7 +103,7 @@
             radioPan=ctx.createStereoPanner();radioPan.pan.value=.55;
             radioPan.connect(master);output=radioPan;
           }
-          const g=gain(0,output);ctx.createMediaElementSource(player).connect(g);
+          const g=gain(0,output);if(player!==music||!rush)ctx.createMediaElementSource(player).connect(g);
           if(player===music)musicBus=g;else radioBus=g;
         }catch{}
       }
@@ -147,6 +215,7 @@
     const ring=clamp(state.ring), hum=clamp(state.hum), soft=state.reduced ? .65:1;
     const a=(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(radioPending ? .21 : fusionBus ? .46 : t<duckUntil ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
     if(musicBus) ease(musicBus.gain,a,.1);
+    else if(decks){deckVolume=clamp(a*volume);if(!cross)decks[slot].audio.volume=deckVolume}
     else music.volume=clamp(a*volume);
     if(radioPan)ease(radioPan.pan,state.radioPan??.55,.14);
     if(radioBus)ease(radioBus.gain,.82,.04);else radio.volume=.82*volume;
@@ -250,6 +319,11 @@
   function stop() {
     cutFusion();
     active=false;paused=false;generation++;
+    if(decks){
+      for(const d of decks)d.audio.pause();
+      cross=null;slot=phase=target=0;
+      if(decks[0].level){ease(decks[0].level.gain,1);ease(decks[1].level.gain,0)}
+    }
     if(music){music.pause();music.currentTime=0}
     stopSpeech();
     if(room){
@@ -261,7 +335,7 @@
   }
   function start(rush=false) {
     if(active)stop();
-    if(!music)init(rush);
+    if(!music){init(rush);if(rush)setupScore()}
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
     active=true;paused=false;generation++;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
@@ -272,9 +346,9 @@
     if(!active||paused===!!flag)return;
     paused=!!flag;
     if(paused){
-      music.pause();radio.pause();ctx?.suspend().catch(()=>{});
+      if(decks)decks.forEach(d=>d.audio.pause());else music.pause();radio.pause();ctx?.suspend().catch(()=>{});
     }else{
-      ctx?.resume().catch(()=>{});if(!music.ended)music.play().catch(()=>{});
+      ctx?.resume().catch(()=>{});playScore();
       if(radioPending)radio.play().catch(()=>{if(!paused)radio.onerror?.()});
     }
   }
@@ -314,5 +388,5 @@
     }
     return ()=>{limiter.disconnect();out.disconnect()}
   }
-  window.sfx={fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
+  window.sfx={section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
 })();
