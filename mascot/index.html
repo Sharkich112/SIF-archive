@@ -12,11 +12,17 @@ button:active{transform:scale(.97)}
 svg{display:block}
 main{position:sticky;top:0;height:100dvh;display:grid;place-items:center;min-width:0}
 #head{background:none;transform:none;width:min(100%,79dvh);aspect-ratio:1}
-#head svg{width:100%;height:auto}
+#head svg{width:100%;height:auto;transform:translate(var(--shift-x,0%),var(--shift-y,0%))}
+@media(prefers-reduced-motion:no-preference){
+ #head{animation:breathe 9.6s ease-in-out infinite}
+ #head svg{transition:transform .61s cubic-bezier(.27,.03,.19,1) .055s}
+}
+@keyframes breathe{0%,100%{transform:translateY(.57%)}24%{transform:translateY(-.58%)}50%{transform:translateY(.47%)}72%{transform:translateY(-.44%)}}
+
 #toggle,#repeat{position:absolute;color:#babac5;font-size:13px;padding:10px 13px;background:#101014;border:1px solid #25252c}
 #toggle{top:18px;left:18px}
 #repeat{bottom:22px}
-aside{background:#101014;border-left:1px solid #212129;padding:24px;display:flex;flex-direction:column;gap:22px;justify-content:center}
+aside{background:#101014;border-left:1px solid #212129;padding:24px;display:flex;flex-direction:column;gap:16px;justify-content:center}
 header,h2{display:flex;align-items:center;justify-content:space-between}
 h1,h2,p{margin:0}
 h1{font-size:21px;letter-spacing:-.6px}
@@ -24,11 +30,11 @@ h2{font-size:14px;font-weight:600;margin-bottom:10px}
 #reset{font-size:13px;color:var(--accent);padding:6px 8px}
 #direction{font-weight:400;color:var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.grid button{border:1px solid var(--border);background:#19191f;min-width:0;font-size:clamp(11px,.96vw,13px);color:#c7c7d1;transition:background .15s}
+.grid button{border:1px solid var(--border);background:#19191f;min-width:0;font-size:clamp(11px,.93vw,13px);color:#c7c7d1;transition:background .15s}
 .grid button:hover{background:#292833}
 .grid button[aria-pressed=true]{color:#e0d7ff;background:#302947;border-color:#a28bfb}
-#moods button{flex-direction:column;gap:4px;height:clamp(57px,8.6vh,76px)}
-#moods svg{width:46px;color:inherit}
+#moods button{flex-direction:column;gap:4px;height:clamp(46px,calc((100dvh - 417px)/6),70px)}
+#moods svg{width:42px;color:inherit}
 #looks button{height:clamp(36px,5.3vh,50px)}
 #looks svg{width:20px;height:20px}
 footer{border-top:1px solid var(--border);padding-top:16px}
@@ -64,7 +70,7 @@ body.clean{display:block}
 <section><h2>Взгляд <span id="direction"></span></h2><div class="grid" id="looks"></div></section>
 <footer><p id="note" aria-live="polite"></p><button id="copy">Скопировать ремарку</button></footer>
 </aside>
-<script src="studio.js?v=83"></script>
+<script src="studio.js?v=84"></script>
 <script>
 const $=id=>document.getElementById(id),actor=sharkHead($('head'));
 const dirs=['вверх и влево','вверх','вверх и вправо','влево','на Егиона','вправо','вниз и влево','вниз','вниз и вправо'];
@@ -73,7 +79,7 @@ function choice(group,label,html,fn){
  const b=document.createElement('button');b.innerHTML=html;b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;$(group).append(b);
 }
 actor.moods.forEach(([label,,left,right=left],i)=>{
- const art=[left,right].map((pose,j)=>`<g transform="translate(${j?154:54} 52) scale(${j?-1:1} 1)"><path d="${actor.curve(pose)}" fill="none" stroke="currentColor" stroke-width="6"/>${pose[35]?'':'<circle cy="'+(pose[33]+6)+'" cx="4" r="'+(i===7?8:14)+'" fill="none" stroke="currentColor" stroke-width="5"/>'}</g>`).join('');
+ const art=[left,right].map((pose,j)=>`<g transform="translate(${j?154:54} 52) scale(${j?-1:1} 1)"><path d="${actor.curve(pose)}" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>${pose[35]?'':'<circle cy="'+(pose[33]+6)+'" cx="4" r="'+(i===7?8:15*pose[32])+'" fill="none" stroke="currentColor" stroke-width="5"/>'}</g>`).join('');
  choice('moods',label,`<svg viewBox="0 0 208 104" aria-hidden="true">${art}</svg>${label}`,()=>{mood=i;update()});
 });
 dirs.forEach((name,i)=>{
