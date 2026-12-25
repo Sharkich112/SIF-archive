@@ -13,7 +13,7 @@ class Mission {
   this.scouts=!o.stealth&&!o.noYang;
   this.emit=emit;this.rand=(a,b)=>a+(b-a)*rnd();
   const r=this.rand;
-  this.water=o.dry?60:o.full?100:84;this.cooled=0;
+  this.water=o.rush?100:o.dry?60:o.full?100:84;this.cooled=0;
   this.total=o.short?480:o.long?720:600;this.life=this.total;
   this.reserve=r(51,60);this.t=0;
   this.files=[['Исследования',4321],['Протоколы содержания',2862],['Архив персонала',1970]].map(([label,count])=>{
@@ -21,7 +21,7 @@ class Mission {
     // Random order statistics then spread so neighbours stay at least 5% apart.
     for(let i=0;i<n;i++)points.push(Math.floor(r(0,97-5*(n-1))));
     points.sort((a,b)=>a-b);
-    return {label,count,duration:r(65,84)+r(10,15)+(o.slow?r(10,15):0),points:points.map((p,i)=>3+p+5*i),p:0,done:0};
+    return {label,count,duration:r(65,84)+(o.rush?0:r(10,15))+(o.slow?r(10,15):0),points:points.map((p,i)=>3+p+5*i),p:0,done:0};
   });
   this.current=0;this.running=false;this.dialog=0;this.power=true;this.door=false;this.reset=0;
   this.episode=null;this.hitAt=-20;this.ringUntil=0;this.gasAt=0;this.mask=false;
@@ -173,7 +173,7 @@ class Mission {
      t>=this.meetingAt&&!this.episode&&this.power&&this.life>15){
     const path=this.emit('meet');
     if(path&&path.left&&path.right){
-      this.fusion={path,since:t,contact:t+1.6,deadline:null};
+      this.fusion={path,since:t,contact:t+1.05,deadline:null};
       this.meetingAt=Infinity;this.scoutAt=null;
     }else this.meetingAt=t+.25;
   }

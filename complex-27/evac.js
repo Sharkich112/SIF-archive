@@ -433,7 +433,7 @@
     return {route:best.route,t:best.t,span:YIN_SPAN};
   }
 
-  function drawPass(c,route,q,dark,rush){
+  function drawPass(c,route,q,dark,rush,narrow=false){
     if(q<0||q>1+TAIL)return;
     const {length,nodes}=route,head=length*q,tail=length*TAIL;
     c.save();c.lineCap='round';c.lineJoin='round';
@@ -446,14 +446,14 @@
       const a=pointAt(route,lo),b=pointAt(route,hi);
       const g=c.createLinearGradient(...a,...b);
       for(const [f,d] of [[0,lo],[1,hi]])g.addColorStop(f,'rgba('+rgb+','+((1-(head-d)/tail)*(dark?1:.72))+')');
-      if(rush){c.globalAlpha=.09;line(c,...a,...b,g,43);c.globalAlpha=.19;line(c,...a,...b,g,32);c.globalAlpha=1}
-      line(c,...a,...b,g,23);line(c,...a,...b,g,10);
+      if(rush&&!narrow){c.globalAlpha=.14;line(c,...a,...b,g,26);c.globalAlpha=1}
+      line(c,...a,...b,g,narrow?5:17);line(c,...a,...b,g,narrow?3:8);
     }
     if(q<=1){
       const [x,y]=pointAt(route,head);
-      if(rush)haze(c,x,y,44,rgb,.95);
-      haze(c,x,y,rush?28:18,rgb,1);
-      circle(c,x,y,10,dark?'#000':rush?'#fff':'#ffffee',dark?'#476463':'#fff7b2',1.5);
+      if(rush)haze(c,x,y,narrow?16:31,rgb,.42);
+      haze(c,x,y,narrow?8:17,rgb,.88);
+      circle(c,x,y,narrow?3.6:8,dark?'#000':rush?'#fff':'#ffffee',dark?'#476463':'#fff7b2',1.5);
     }
     c.restore();
   }
@@ -685,7 +685,7 @@
     c.drawImage(markers.get(kind),x-13,y-13);
   }
   // От двери лестницы до развилок у столовой и комнаты отдыха.
-  const stairs7=[[963,911],[928,911],[928,783],[897,783]];
+  const stairs7=[[945,911],[928,911],[928,783],[897,783]];
   const routes7=[
     [[897,716],[815,716],[815,315]],
     [[897,680],[1355,680],[1355,455],[882,455],[882,544],[815,544],[815,315]],
@@ -703,8 +703,8 @@
     const reverse=e.special==='return'||e.special==='doubleBack',t=(now-e.due)*(reverse?-1:1),dark=e.type==='yin';
     // Последняя секунда подлёта и секунда после двери совпадают со звуком.
     const from=e.entry||0;
-    const d=t<0?from+(route.door-from)*clamp(1+t):
-      route.door+(route.length-route.door)*clamp(t);
+    const d=t<0?from+(route.door-from)*clamp(1+t)**1.55:
+      route.door+(route.length-route.door)*(1-(1-clamp(t))**1.55);
     const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':rush?'255,255,255':'255,239,153';
     c.save();c.lineCap='round';
     for(let i=14;i>0;i--){
@@ -712,13 +712,13 @@
       const a=Math.max(0,b-3);
       for(let j=1;j<route.nodes.length;j++){
         const lo=Math.max(a,route.nodes[j-1][2]),hi=Math.min(b,route.nodes[j][2]);
-        if(hi>lo)line(c,...pointAt(route,lo),...pointAt(route,hi),'rgba('+rgb+','+(1-i/15)+')',10-i*.45);
+        if(hi>lo)line(c,...pointAt(route,lo),...pointAt(route,hi),'rgba('+rgb+','+(1-i/15)+')',5.4-i*.27);
       }
     }
     const pulse=clamp(1-Math.abs(t)*6);
-    if(rush)haze(c,x,y,35+pulse*10,rgb,.9);
-    haze(c,x,y,17+pulse*12,rgb,.95);
-    circle(c,x,y,6+pulse*2,dark?'#000':'#ffffed',dark?'#aabdc5':'#ffe176',1.5);
+    if(rush)haze(c,x,y,19+pulse*6,rgb,.32);
+    haze(c,x,y,8+pulse*3,rgb,.78);
+    circle(c,x,y,3.55+pulse*.45,dark?'#000':'#ffffed',dark?'#aabdc5':'#ffe176',1.5);
     if(pulse)line(c,117,125,125,125,dark?'#abb9c5':'#fff4ae',3);
     c.restore();
   }
@@ -878,11 +878,8 @@
         const initial=dark?2:34;
         const end=rev?route.length:e.whiteAt?initial+(flight.entry-initial)*clamp((now-e.since)/(flight.due-1-e.since)):0;
         const [x,y]=pointAt(route,end);
-        c.save();c.setLineDash([6,7]);c.beginPath();
-        for(const [u,v] of route.nodes)c.lineTo(u,v);
-        c.lineWidth=2;c.strokeStyle=dark?'#85bbcf':'#fff4ce';c.stroke();c.restore();
-        haze(c,x,y,23,dark?'0,0,0':'255,255,255',.87);
-        circle(c,x,y,9,dark?'#020407':'#fff',dark?'#90b8ce':'#f9d776',2);
+        haze(c,x,y,12,dark?'0,0,0':'255,255,255',.87);
+        circle(c,x,y,3.8,dark?'#020407':'#fff',dark?'#90b8ce':'#f9d776',2);
         if(rev)text(c,'↶',x+23,y+8,30,'#ffe394','center');
       };
       show(this.officeRoute,e.whiteAt?this.darkFlight:e);
@@ -976,17 +973,16 @@
       }
       if(episode?.combo){
         this.comboPlan(c,episode,now,final);
-        event=episode.combo==='cross'?'ЯН → ИНЬ  /  1 С':episode.combo==='eclipse'?'ЗАТМЕНИЕ':episode.combo==='relay'?'ЭСТАФЕТА':episode.back?'ЯН • ВОЗВРАТ':'ЯН • ДВА ЗАХОДА';
-        alarm=yellow;
+        event='';
       }
       if(fusion&&fusion.path.k===k&&fusion.deadline===null){
-        const q=clamp((now-fusion.since)/(fusion.contact-fusion.since));
+        const q=clamp((now-fusion.since)/(fusion.contact-fusion.since))**1.75;
         const {left,right}=fusion.path;
         const [x,y]=pointAt(left,left.length);
         haze(c,x,y,18+q*45,'255,42,18',q*.58);
-        drawPass(c,left,q,true,true);
-        drawPass(c,right,q,false,true);
-        event='Z-336 • СБЛИЖЕНИЕ';alarm=red;
+        drawPass(c,left,q,true,true,final);
+        drawPass(c,right,q,false,true,final);
+        event='';
       }
       const alive=registered-lost-escaped;
       Object.assign(this.stats,{floor,office:final?1:0,escaped,lost,alive,total:registered,event});

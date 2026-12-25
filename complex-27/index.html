@@ -2388,11 +2388,11 @@ function padDraw32(){
    }
    c.shadowColor='#00151d';c.shadowBlur=9;
    label(water+'%',225,295,54,ice,'center');c.shadowBlur=0;
-   label(level?level+' × 20%  +  '+tail+'%':small?'Остаток 4%':'Бак пуст',224,393,19,dim,'center');
+   label(level?level+' × 20%'+(tail?'  +  '+tail+'%':''):small?'Остаток 4%':'Бак пуст',224,393,19,dim,'center');
    label('НАГРЕВ СИСТЕМ',365,184,18,dim);
    label('+'+heat+' °C',365,229,37,hot);
    label('20% воды  →  −50 °C',365,266,20);
-   label('Остаток 4%  →  −10 °C',365,294,18,small?amber:dim);
+   label(mission27?.mods.rush?'Сливов осталось: '+level:'Остаток 4%  →  −10 °C',365,294,18,small?amber:dim);
    const ok=water>0&&running;
    round(363,320,361,72,5,ok?'#1e5156':'#162f36',ok?blue:'#385058',2);
    label(!water?'БАК ПУСТ':ok?(small?'СЛИТЬ 4%':'СЛИТЬ 20%'):'НЕТ СВЯЗИ',544,ok?351:365,25,ok?ice:dim,'center');
@@ -3390,8 +3390,8 @@ function fusionDial72(canvas){
   g.fillStyle='#8c251e';
   for(let x=-15;x<size;x+=24){g.beginPath();g.moveTo(x,y);g.lineTo(x+12,y);g.lineTo(x+22,y+11);g.lineTo(x+10,y+11);g.fill()}
  }
- label(g,'Z-336  /  СЛИЯНИЕ',40,27,red);
- g.save();g.translate(mid,197);
+ label(g,'Z-336',40,27,red);
+ g.save();g.translate(mid,222);g.scale(1.23,1.23);
  for(let i=0;i<80;i++){
   const major=i%5===0;
   g.fillStyle=major?'#ff5743':'#9d362f';g.fillRect(-1.5,-131,3,major?13:5);
@@ -3399,8 +3399,8 @@ function fusionDial72(canvas){
  }
  g.strokeStyle='#e93629';g.lineWidth=2;g.beginPath();g.arc(0,0,112,0,Math.PI*2);g.stroke();
  g.restore();
- label(g,'ОТКЛЮЧИ ПИТАНИЕ',365,38,'#fff2dc');
- label(g,'ЩИТОК СЛЕВА',400,24,'#ff8366');
+
+
  const orb=document.createElement('canvas');orb.width=orb.height=226;
  const o=orb.getContext('2d');o.translate(113,113);
  function disk(x,y,r,ink){o.fillStyle=ink;o.beginPath();o.arc(x,y,r,0,Math.PI*2);o.fill()}
@@ -3410,10 +3410,12 @@ function fusionDial72(canvas){
  disk(0,-49.5,14,white);disk(0,49.5,14,'#070405');
  return (time,left,motion)=>{
   c.drawImage(plate,0,0);
-  c.save();c.translate(mid,197);
-  if(motion)c.rotate(time*2.7+.23*time*time);
+  c.save();c.translate(mid,222);
+  const size76=1.23+(motion ? .55*Math.max(0,1-time*3):0);
+  c.scale(size76,size76);
+  if(motion)c.rotate(time*3.5+.48*time*time);
   c.drawImage(orb,-113,-113);c.restore();
-  label(c,Math.max(0,Math.ceil(left*10)/10).toFixed(1).replace('.',',')+' С',441,42,'#ff5942');
+  label(c,Math.max(0,Math.ceil(left*10)/10).toFixed(1).replace('.',',')+' С',425,48,'#ff5942');
  };
 }
 
@@ -3436,14 +3438,12 @@ document.addEventListener('start27',()=>{
  <div class="workspace27"><div class="sources27">${m.files.map((f,i)=>`<button data-folder="${i}">${folder}<span>${f.label}</span></button>`).join('')}</div>
  <div class="inbox27"><h3>Глобальная база</h3><div id="drop27"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M24 33V5m-11 11L24 5l11 11M6 29v12h36V29"/></svg><strong>Перетащи папку сюда</strong><small>или нажми на папку</small></div>
  <div class="meter27"><div></div></div><div id="info27"></div></div>
- <aside style="position:relative"><h3>Эвакуация</h3><div style="position:relative;isolation:isolate"><canvas id="floor71" aria-hidden="true" width="640" height="420"></canvas><canvas id="agents71" width="640" height="420" style="position:absolute;inset:0;background:transparent"></canvas></div><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div><canvas id="fusion72" width="480" height="480" aria-label="Слияние Z-336. Отключи питание в щитке слева" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e0608;z-index:2;display:none"></canvas></aside></div>
+ <aside style="position:relative"><h3>Эвакуация</h3><div style="position:relative;isolation:isolate"><canvas id="floor71" aria-hidden="true" width="640" height="420"></canvas><canvas id="agents71" width="640" height="420" style="position:absolute;inset:0;background:transparent"></canvas></div><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div><canvas id="fusion72" width="480" height="480" aria-label="Z-336" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e0608;z-index:2;display:none"></canvas></aside></div>
  <footer><span id="sum27"></span><span id="door27" role="status"><svg viewBox="0 0 28 30" aria-hidden="true"><path class="openBolt" d="M5 15V9a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="3.5"/><path class="shutBolt" d="M5 15V9a6 6 0 0 1 12 0v6" fill="none" stroke="currentColor" stroke-width="3.5"/><path fill-rule="evenodd" d="M1 13h20v15H1zM9 18v5h4v-5z"/><path class="openBolt" d="M19 4l5-3 1 2-5 3zm2 4h6v2h-6z"/></svg><span style="color:inherit!important;text-shadow:none"></span></span><span>ЭТАЖ −07</span><time id="clock27"></time></footer>
  <div id="ask27" hidden><div role="dialog"><h3></h3><p></p><code></code><div><button data-a="no">Нет</button><button data-a="ok">ОК</button><button data-a="yes">Да</button></div></div></div>`;
  const fx=document.createElement('div');fx.id='gas27';document.body.append(fx);
  const radio=document.createElement('div');radio.id='radio27';radio.hidden=true;document.body.append(radio);
- const cue=document.createElement('div');
- cue.style.cssText='position:fixed;top:3%;left:50%;transform:translateX(-50%);z-index:2147483644;pointer-events:none;padding:.55em .9em;background:#070e12ef;border-left:3px solid currentColor;color:#ffbd7f;text-align:center;font:700 clamp(11px,1.15vw,19px) monospace';
- cue.hidden=true;document.body.append(cue);
+
  const repairs=document.createElement('div');repairs.id='repairs27';view.append(repairs);
  const repairBtns=m.faults.map((_,i)=>{const b=document.createElement('button');b.onclick=()=>{if(states[i]&&zOffline[channel(i)]<=performance.now())m.repair(i)};repairs.append(b);return b});
  const ask=$('#ask27'),drop=$('#drop27'),folders=Array.from(panel.querySelectorAll('[data-folder]'));
@@ -3482,11 +3482,21 @@ document.addEventListener('start27',()=>{
   if(name==='meet'){
    if(host.hidden||opened||busy07||facing07||turning||inspect.open||zRun||m.dialog||!mainOn())return null;
    const path=map.meeting(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
-   if(path)panel.classList.add('evacuated');
+   if(path){
+     panel.classList.add('evacuated');
+     if(ac&&ac.state!=='closed'){
+       const converge={yin:false,closed:true,nodes:[]};
+       for(const yin of [false,true]){
+         const bank=soundBank71.get(ac.sampleRate+':'+yin);
+         if(bank)zImpactSound(converge,bank.sounds[1],.46);
+       }
+     }
+   }
    return path;
   }
   if(name==='united'){
    sfx.fusion(m.fusion.deadline-m.t);
+   collision76(m.fusion.deadline-m.t);
    alarm72.style.display='block';
    dial72??=fusionDial72(alarm72);
    dial72(0,m.fusion.deadline-m.t,motion());
@@ -3494,19 +3504,13 @@ document.addEventListener('start27',()=>{
   }
   if(name==='disarmed'){
    sfx.cutFusion();
+   if(alarm72.style.display==='block'){clear76();escape76()}
    alarm72.style.display='none';lastSecond=-1;
    panel.classList.toggle('evacuated',m.evac>=1);
    return
   }
   if(name==='scout')return map.passYang(m.evac,m.t,(m.total-m.reserve)/(8*m.reactorRate));
   if(name==='approach'){
-   const special=m.episode.special;
-   if(m.episode.combo){
-    cue.hidden=false;cue.textContent=comboCue75(m.episode,m.t);
-   }else if(special){
-    cue.hidden=false;
-    cue.textContent=special==='bounce'?'ИНЬ  /  РИКОШЕТ   •   ДВА ПРОЛЁТА':special==='return'?'ИНЬ  /  ОБРАТНЫЙ ПРОЛЁТ':'ЯН  /  СВЕРХНОВАЯ   •   УСИЛЕННАЯ ВСПЫШКА';
-   }
    if(m.warning==='yang'||m.episode.whiteAt){clearTimeout(resetPin);lcd.textContent='ERROR';lcd.classList.add('yang27')}
    document.dispatchEvent(new CustomEvent('sif-z336',{detail:m.warning==='yin'?'336-1':'336-2'}));return
   }
@@ -3533,7 +3537,7 @@ document.addEventListener('start27',()=>{
   }
   if(name==='shield'){radioEnd=m.t+3;radio.textContent='ЧАС ПИК  /  Страховка израсходована';return}
   if(name==='blackout'){
-   cue.hidden=true;breakerDoor(false);
+   breakerDoor(false);
    if(!zRun){
     const a=zRun={yin:true,closed:true,randomTrip:true,nodes:[]};zStrike(a);sfx.play('blackout')
    }
@@ -3547,7 +3551,7 @@ document.addEventListener('start27',()=>{
    syncDoor27();sfx.play('reset');return
   }
   if(name==='passed'){
-   cue.hidden=true;
+   
    if(lcd.classList.contains('yang27')){
     lcd.classList.remove('yang27');lcd.textContent=digits.padEnd(3,'-');lcd.classList.toggle('entered',!!digits)
    }
@@ -3564,9 +3568,10 @@ document.addEventListener('start27',()=>{
   sfx.play(({start:'confirm',prompt:'click',fixed:'confirm'})[name]||name);
  }
  function finish(){
+  if(pressure76)clear76();
   root.dataset.final27='';
   if(inspect.open)finishInspect35();
-  zClearRing();zReset();radio.hidden=true;cue.hidden=true;
+  zClearRing();zReset();radio.hidden=true;
   document.dispatchEvent(new Event('silence27'));ac?.close().catch(()=>{});
   endShift27(m.end,motion(),()=>shaftPlate27(true),()=>{
    states.forEach((on,i)=>{if(on)toggle(i)});
@@ -3574,22 +3579,9 @@ document.addEventListener('start27',()=>{
    document.dispatchEvent(new Event('sif-breaker-trip'));
   });
  }
- function comboCue75(e,now){
-   const left=(e.whiteAt||e.due)-now;
-   const labels={relay:'ЭСТАФЕТА  /  ЯН → ИНЬ',relayBack:'ЭСТАФЕТА  /  ИНЬ',cross:'ВСТРЕЧНОЕ ДВИЖЕНИЕ  /  ЯН → ИНЬ',double:'ДВОЙНОЙ ЗАХОД  /  ЯН ×2',doubleBack:'ДВОЙНОЙ ЗАХОД  /  ВОЗВРАТ ЯНА',eclipse:'ЗАТМЕНИЕ  /  ИНЬ + ЯН'};
-   const hint=left<=0?(e.due>now?'ДЕРЖИ ДВЕРЬ':'ПРОЛЁТ'):left<=(e.combo==='cross'?1.8:2.5)?'ЗАКРОЙ ДВЕРЬ':'ДО УДАРА '+Math.ceil(left)+' С';
-   return labels[e.special]+'  •  '+hint;
- }
  function setText71(element,text){if(element.textContent!==text)element.textContent=text}
  function render(){
   const f=m.active;if(m.end)return;
-  if(m.episode?.combo&&!cue.hidden)setText71(cue,comboCue75(m.episode,m.t));
-  if(m.episode?.special==='return'){
-   const sec=m.episode.due-m.t;
-   const hint=sec<=0?'ПРОЛЁТ':sec<=2.5?'ЗАКРОЙ ДВЕРЬ':'ДО УДАРА '+Math.ceil(sec)+' С';
-   const label='ИНЬ  /  РИКОШЕТ   •   '+hint;
-   if(cue.textContent!==label)cue.textContent=label;
-  }
   syncDoor27();
   folders.forEach((b,i)=>{
    const item=sources[i];b.disabled=m.running||item.p===100;
@@ -3643,7 +3635,49 @@ document.addEventListener('start27',()=>{
  }
  const evacCanvas=$('#agents71'),floorCanvas=$('#floor71'),clock27=$('#clock27');
  const alarm72=$('#fusion72');
- let dial72,lastAlarm72=-Infinity;
+ let dial72,lastAlarm72=-Infinity,pressure76=null,shock76=null;
+ // Only compositor transforms and opacity while the player turns to the breaker.
+ function collision76(duration){
+   if(!motion())return;
+   const glow=document.createElement('div');
+   glow.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483642;background:radial-gradient(ellipse at 68% 47%,#fff,#ffe6db 36%,#a1271c)';
+   document.body.append(glow);
+   const flash=glow.animate([{opacity:.78},{opacity:.14,offset:.27},{opacity:0}],{duration:380});
+   flash.onfinish=flash.oncancel=()=>glow.remove();
+   const edge=document.createElement('div');
+   edge.style.cssText='position:fixed;inset:0;z-index:2147483641;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,#65100670 74%,#0a0000f0)';
+   document.body.append(edge);
+   pressure76=edge.animate([{opacity:.55},{opacity:.12,offset:.09},{opacity:.43,offset:.7},{opacity:.95}],{duration:duration*1000,fill:'forwards'});
+   pressure76.oncancel=pressure76.onfinish=()=>edge.remove();
+   const frames=[];
+   for(let i=0;i<=Math.ceil(duration*18);i++){
+     const x=i/Math.ceil(duration*18),force=12*Math.exp(-62*x)+.35+4*x*x*x;
+     frames.push({transform:'translate3d('+Math.sin(i*2.45+1)*force+'px,'+Math.sin(i*1.74)*force*.65+'px,0)'});
+   }
+   root.dataset.shaking='';
+   shock76=document.body.animate(frames,{duration:duration*1000});
+ }
+ function clear76(){
+   pressure76?.cancel();shock76?.cancel();pressure76=shock76=null;
+   delete root.dataset.shaking;
+ }
+ function escape76(){
+   const passed={yin:true,closed:true,nodes:[]};
+   // Reuse the two existing flybys. Their stereo sweeps move in opposite directions.
+   if(ac&&ac.state!=='closed'){
+     for(const yin of [true,false]){
+       const bank=soundBank71.get(ac.sampleRate+':'+yin);
+       if(bank)zImpactSound(passed,bank.sounds[1],yin ? .95 : .62);
+     }
+   }
+   if(!motion())return;
+   zShake(passed);
+   const wake=document.createElement('div');
+   wake.style.cssText='position:fixed;inset:-15% -40%;pointer-events:none;z-index:2147483642;background:linear-gradient(98deg,transparent 28%,#000b 43%,#fff6de85 49%,#000d 52%,transparent 68%)';
+   document.body.append(wake);
+   const sweep=wake.animate([{transform:'translate3d(-72%,0,0)',opacity:0},{opacity:1,offset:.46},{transform:'translate3d(72%,0,0)',opacity:0}],{delay:680,duration:640});
+   sweep.onfinish=sweep.oncancel=()=>wake.remove();
+ }
  alarm72.addEventListener('contextrestored',()=>{dial72=null});
  let lastSecond=-1,lastMap71=-Infinity;
  function restoreMap44(){
@@ -3887,4 +3921,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=75"></script><script src="evac.js?v=75"></script><script src="sound.js?v=74"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=70"></script><script src="mission.js?v=76"></script><script src="evac.js?v=76"></script><script src="sound.js?v=76"></script></body></html>
