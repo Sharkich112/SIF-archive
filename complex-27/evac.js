@@ -364,29 +364,37 @@
   const LOSSES=20, TAIL=.21, YIN_SPAN=.0105;
   // Пересекаем весь движущийся след с траекторией человека. Проверка
   // идёт по отрезкам коридора и не зависит от частоты обновления экрана.
-  function yinHits(list,route,start){
+  function yinHits(list,route,start,budget=Infinity,samples=new Map()){
     const hits=[], {length,nodes}=route;
     const steps=48,dt=YIN_SPAN/steps;
+    // Оставляем на каждом шаге только участки внутри тёмного следа.
+    const segments=Array.from({length:Math.ceil((1+TAIL)*steps)},(_,j)=>{
+      const lo=Math.max(0,length*(j/steps-TAIL)),hi=Math.min(length,(j+1)*length/steps),part=[];
+      for(let i=1;i<nodes.length;i++){
+        const [a,b,s]=nodes[i-1],[u,v,e]=nodes[i];
+        if(e>=lo&&s<=hi)part.push({a,b,s,dx:Math.sign(u-a),dy:Math.sign(v-b),start:Math.max(s,lo),end:Math.min(e,hi)});
+      }
+      return part
+    });
     for(const r of list){
+      if(hits.length>budget)return hits; // Весь маршрут будет отброшен.
       if(r.end<=start||r.start>start+YIN_SPAN*(1+TAIL))continue;
+      let positions=samples.get(r);
+      if(!positions)samples.set(r,positions=[]);
       for(let j=0;j<(1+TAIL)*steps;j++){
         const t=start+j*dt;
         if(t>=r.end)break;
         if(t+dt<r.start)continue;
-        const lo=Math.max(0,length*(j/steps-TAIL));
-        const hi=Math.min(length,length*(j+1)/steps);
-        const [x,y]=locate(r,t);
+        const pos=positions[j]??(positions[j]=locate(r,t)),x=pos[0],y=pos[1];
         let hit=false;
-        for(let i=1;i<nodes.length;i++){
-          const [a,b,s]=nodes[i-1],[u,v,e]=nodes[i];
-          if(e<lo||s>hi)continue;
-          const dx=Math.sign(u-a),dy=Math.sign(v-b);
+        for(const piece of segments[j]){
+          const {a,b,s,dx,dy}=piece;
           // Радиус тумана плюс радиус метки сотрудника.
           const along=(x-a)*dx+(y-b)*dy,cross=(x-a)*dy-(y-b)*dx;
           if(Math.abs(cross)>17)continue;
           const half=Math.sqrt(17*17-cross*cross);
-          const contact=Math.max(s,lo,s+along-half);
-          if(contact>Math.min(e,hi,s+along+half))continue;
+          const contact=Math.max(piece.start,s+along-half);
+          if(contact>Math.min(piece.end,s+along+half))continue;
           const at=Math.max(t,start+YIN_SPAN*contact/length,r.start);
           if(at<r.end){hits.push({r,t:at});hit=true;break}
         }
@@ -401,17 +409,19 @@
     let best=null;
     // Подбираем время и коридор до старта смены. Никого из попавших
     // в туман не исключаем, даже если на перекрёстке собралась толпа.
+    let previous, samples=new Map();
     function consider(route,t){
-      const hits=yinHits(list,route,t);
+      if(t!==previous){samples.clear();previous=t}
+      const hits=yinHits(list,route,t,budget,samples);
       if(hits.length<=budget&&(!best||hits.length>best.hits.length))
         best={route,t,hits};
     }
     for(const t of [.34+seed()*.18,.59,.22,.71,.81,.9,.96]){
       for(let i=0;i<routes.length;i++){
         consider(routes[(i+offset)%routes.length],t);
-        if(best&&best.hits.length>=12)break;
+        if(best&&best.hits.length>=Math.min(12,budget))break;
       }
-      if(best&&best.hits.length>=12)break;
+      if(best&&best.hits.length>=Math.min(12,budget))break;
     }
     // Для крайне плотного потока можно пройти между двумя перекрёстками.
     if(!best){
@@ -423,12 +433,12 @@
     return {route:best.route,t:best.t,span:YIN_SPAN};
   }
 
-  function drawPass(c,route,q,dark){
+  function drawPass(c,route,q,dark,rush){
     if(q<0||q>1+TAIL)return;
     const {length,nodes}=route,head=length*q,tail=length*TAIL;
     c.save();c.lineCap='round';c.lineJoin='round';
     if(!dark)c.globalCompositeOperation='lighter';
-    const rgb=dark?'0,0,0':'255,232,144';
+    const rgb=dark?'0,0,0':rush?'255,255,255':'255,232,144';
     // Каждый отрезок следа заканчивается на изгибе маршрута.
     for(let i=1;i<nodes.length;i++){
       const lo=Math.max(head-tail,nodes[i-1][2]),hi=Math.min(head,nodes[i][2]);
@@ -436,12 +446,14 @@
       const a=pointAt(route,lo),b=pointAt(route,hi);
       const g=c.createLinearGradient(...a,...b);
       for(const [f,d] of [[0,lo],[1,hi]])g.addColorStop(f,'rgba('+rgb+','+((1-(head-d)/tail)*(dark?1:.72))+')');
+      if(rush){c.save();c.shadowColor='rgb('+rgb+')';c.shadowBlur=15;line(c,...a,...b,g,20);c.restore()}
       line(c,...a,...b,g,23);line(c,...a,...b,g,10);
     }
     if(q<=1){
       const [x,y]=pointAt(route,head);
-      haze(c,x,y,18,rgb,1);
-      circle(c,x,y,10,dark?'#000':'#ffffee',dark?'#476463':'#fff7b2',1.5);
+      if(rush)haze(c,x,y,44,rgb,.95);
+      haze(c,x,y,rush?28:18,rgb,1);
+      circle(c,x,y,10,dark?'#000':rush?'#fff':'#ffffee',dark?'#476463':'#fff7b2',1.5);
     }
     c.restore();
   }
@@ -687,12 +699,12 @@
     route.door=route.nodes[stairs7.length+path.length][2];
     return route;
   });
-  function officeFlight(c,route,e,now){
+  function officeFlight(c,route,e,now,rush){
     const t=now-e.due,dark=e.type==='yin';
     // Последняя секунда подлёта и секунда после двери совпадают со звуком.
     const d=t<0?route.door*clamp(1+t):
       route.door+(route.length-route.door)*clamp(t);
-    const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':'255,239,153';
+    const [x,y]=pointAt(route,d),rgb=dark?'0,0,0':rush?'255,255,255':'255,239,153';
     c.save();c.lineCap='round';
     for(let i=14;i>0;i--){
       const b=d-3*(i-1);if(b<=0)continue;
@@ -703,6 +715,7 @@
       }
     }
     const pulse=clamp(1-Math.abs(t)*6);
+    if(rush)haze(c,x,y,35+pulse*10,rgb,.9);
     haze(c,x,y,17+pulse*12,rgb,.95);
     circle(c,x,y,6+pulse*2,dark?'#000':'#ffffed',dark?'#aabdc5':'#ffe176',1.5);
     if(pulse)line(c,117,125,125,125,dark?'#abb9c5':'#fff4ae',3);
@@ -710,6 +723,7 @@
   }
   class Evac {
     constructor(seed=Math.random,mods={}){
+      this.rush=!!mods.rush;
       this.hideYang=mods.stealth||mods.noYang;
       const target=147+Math.floor(seed()*7),total=50+Math.floor(seed()*5), squad=Array.from({length:total},(_,i)=>i);
       this.total=total;
@@ -718,6 +732,8 @@
       this.cacheIndex=-1;
       this.random=seed;this.pass=null;
       const yin=mods.noYin?-1:seed()>.5?2:3;
+      // По одному проходу на четырёх разных этажах. Общий счёт потерь прежний.
+      const visits=this.rush?[seed()<.5?0:1,yin,4,5]:[yin];
       let losses=0,nextId=total;
       for(let k=0;k<8;k++){
         const current=squad.map(id=>{
@@ -740,12 +756,13 @@
         current.registered=nextId;
         current.phase=k;
         current.waves=[];
-        if(k===yin){
-          current.waves.push(sweep(current,seed,LOSSES-losses));
+        if(visits.includes(k)){
+          const remaining=visits.length-visits.indexOf(k);
+          current.waves.push(sweep(current,seed,Math.ceil((LOSSES-losses)/remaining)));
           losses+=current.filter(r=>r.missing).length;
         }
         // Оператор не входит в список эвакуируемых.
-        const halt=yin<0?(k?Math.ceil((LOSSES-losses)/(8-k)):0):k<yin?(k===1?1:0):k===yin?0:Math.ceil((LOSSES-losses)/(8-k));
+        const halt=this.rush?(k>=6?Math.ceil((LOSSES-losses)/(8-k)):0):yin<0?(k?Math.ceil((LOSSES-losses)/(8-k)):0):k<yin?(k===1?1:0):k===yin?0:Math.ceil((LOSSES-losses)/(8-k));
         const pool=current.filter(r=>r.dead===Infinity);
         for(let n=0;n<halt;n++){
           const r=pool.splice(Math.floor(seed()*pool.length),1)[0];
@@ -759,7 +776,7 @@
           if(r.dead!==Infinity)squad.splice(i,1);
           else if(!r.partner&&!r.wait&&r.role!=="runner"&&(!last||last.end<r.end))last=r;
         }
-        if(last&&k!==yin)last.end=1;
+        if(last&&!current.waves.length)last.end=1;
         this.levels.push(current);
       }
       this.total=nextId;
@@ -815,7 +832,7 @@
         lost=this.total-escaped;
         if(episode&&!(this.hideYang&&episode.type==='yang')&&now>=episode.due-1&&now<episode.due+1){
           if(this.officeEpisode!==episode)this.officeAttack(episode);
-          officeFlight(c,this.officeRoute,episode,now);
+          officeFlight(c,this.officeRoute,episode,now,this.rush);
           const dark=episode.type==='yin';
           event=(dark?'ИНЬ':'ЯН')+(Math.abs(now-episode.due)<.2?' • У ДВЕРИ':' • ПРОЛЁТ');
           alarm=dark?red:yellow;
@@ -830,7 +847,7 @@
           const elapsed=t-a.t;
           if(elapsed<0||elapsed>.09)continue;
           event='ИНЬ • НЕТ СВЯЗИ';alarm=red;
-          drawPass(c,a.route,elapsed/a.span,true);
+          drawPass(c,a.route,elapsed/a.span,true,this.rush);
         }
         if(k===7)for(const r of list)if(t>=r.end&&r.dead===Infinity)escaped++;
         const icons=[],trails=new Map();
@@ -870,7 +887,7 @@
         if(injured&&!event)event='ЯН • ДЕЗОРИЕНТАЦИЯ';
         const age=this.pass?.k===k?now-this.pass.now:Infinity;
         if(age>=0&&age<1.6&&alarm!==red){
-          drawPass(c,this.pass.route,age/.58,false);
+          drawPass(c,this.pass.route,age/.58,false,this.rush);
           event='ЯН • ПРОЛЁТ';alarm=yellow;
         }
       }

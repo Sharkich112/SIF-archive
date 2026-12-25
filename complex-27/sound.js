@@ -14,11 +14,11 @@
     const a=ctx.createBiquadFilter();a.type=type;a.frequency.value=f;a.Q.value=q;a.connect(to);return a;
   }
   let fadeAt=null;
-  function init() {
+  function init(rush) {
     music=new Audio();radio=new Audio();
     music.preload='auto';radio.preload='auto';
-    music.loop=true;
-    music.src=file('stormbound.mp3');radio.src=file('corner43.mp3');
+    music.loop=!rush;
+    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('corner43.mp3');
     const AC=window.AudioContext||window.webkitAudioContext;
     if (!AC) return;
     try {ctx=new AC({latencyHint:'interactive'})} catch {return}
@@ -222,9 +222,9 @@
       setTimeout(()=>retiring.disconnect(),300);room=null;
     }
   }
-  function start() {
+  function start(rush=false) {
     if(active)stop();
-    if(!music)init();
+    if(!music)init(rush);
     active=true;paused=false;generation++;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
     if(ctx){ctx.resume().catch(()=>{});setup()}
@@ -236,7 +236,7 @@
     if(paused){
       music.pause();radio.pause();ctx?.suspend().catch(()=>{});
     }else{
-      ctx?.resume().catch(()=>{});music.play().catch(()=>{});
+      ctx?.resume().catch(()=>{});if(!music.ended)music.play().catch(()=>{});
       if(radioPending)radio.play().catch(()=>{if(!paused)radio.onerror?.()});
     }
   }

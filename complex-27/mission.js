@@ -27,7 +27,7 @@ class Mission {
   this.faults=[0,0,0,0];this.offline=[0,0,0,0];
   this.scoutAt=null;this.nextPower=o.stable?Infinity:r(73,110)*(o.rush?2:1);this.nextFault=r(19,26)*this.faultInterval;
   // Частота каждого вида задаёт и долю в очереди, и общий темп.
-  const rate=(off,up,down)=>off?0:o.rush?3:o.duo||up?1.5:down?.5:1;
+  const rate=(off,up,down)=>off?0:o.rush?4:o.duo||up?1.5:down?.5:1;
   const yin=rate(o.noYin,o.moreYin,o.lessYin),yang=rate(o.noYang,o.moreYang,o.lessYang);
   this.pace=(yin+yang)/2;
   this.nextAttack=this.pace?r(34,45)/this.pace:Infinity;
@@ -79,7 +79,7 @@ class Mission {
   if(this.door===closed)return;
   this.door=closed;
   this.openAt=closed&&this.doorLimit?this.t+this.doorLimit:Infinity;
-  if(!closed&&this.mods.spring)this.readyAt=this.t+10;
+  if(!closed&&(this.mods.spring||this.mods.rush))this.readyAt=this.t+(this.mods.rush?5:10);
  }
  get cooldown(){return Math.max(0,Math.ceil(this.readyAt-this.t-1e-8))}
  get doorSeconds(){return this.door&&this.doorLimit?Math.ceil(this.openAt-this.t):0}
@@ -125,10 +125,10 @@ class Mission {
   if(this.gas>.49&&!this.mask){this.mask=true;this.emit('mask')}
   if(this.reset&&t>=this.reset){this.power=true;this.reset=0;this.nextPower=Math.max(this.nextPower,t+20);
     // Дать терминалу загрузиться перед пролётом на схеме.
-    if(this.scouts&&this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null)
+    if(!this.mods.rush&&this.scouts&&this.attacks[0]==='yang'&&!this.episode&&this.evac<1&&this.scoutAt===null)
       this.nextAttack=Math.max(this.nextAttack,t+9);
     this.emit('reset')}
-  if(!this.saved&&t>this.nextPower&&!this.episode&&this.nextAttack-t>12&&this.power){
+  if(!this.saved&&t>this.nextPower&&!this.episode&&(this.mods.rush||this.nextAttack-t>12)&&this.power){
     this.trip();this.nextPower=t+r(110,155)*(this.mods.rush?2:1)
   }
   if(!this.saved&&t>=this.nextFault){
@@ -143,15 +143,27 @@ class Mission {
     this.faults[i]=0;this.repairs++;if(this.power)this.emit('fixed')
   }});
   // Отсчёт начинается только при наличии питания карты.
-  if(this.scouts&&this.power&&!this.episode&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
+  if(this.scouts&&this.power&&(this.mods.rush||!this.episode)&&this.attacks[0]==='yang'&&this.scoutAt===null&&t>=this.nextAttack-5&&this.evac<1){
    // Если карта занята Инь, повторить попытку до запуска отсчёта.
-   if(this.emit('scout')===false)this.nextAttack=t+5.1;
-   else {this.scoutAt=t;this.nextAttack=t+5}
+   if(this.emit('scout')===false){
+     if(!this.mods.rush)this.nextAttack=t+5.1;
+   }else {
+     this.scoutAt=t;
+     if(!this.mods.rush)this.nextAttack=t+5
+   }
   }
   if(this.power&&!this.episode&&t+1e-8>=this.nextAttack){
    this.scoutAt=null;
    const type=this.attacks.shift();
-   if(type)this.episode={type,due:t+(type==='yin'?r(10,12):r(7,8)),since:t,strike:false};if(type)this.emit('approach');
+   if(type){
+    const warning=(type==='yin'?r(10,12):r(7,8))-(this.mods.rush?1.5:0);
+    this.episode={type,due:t+warning,since:t,strike:false};
+    // Считаем интервал от начала предупреждения. Разведка Яна может
+    // попасть в конец предыдущей атаки, но сами атаки не пересекаются.
+    if(this.mods.rush)this.nextAttack=this.attacks.length?
+      t+Math.max(warning+1,(r(32,47)+warning+1+1.5)/this.pace):Infinity;
+    this.emit('approach');
+   }
   }
   const e=this.episode;
   if(e&&!e.flying&&t>=e.due-1){e.flying=true;this.emit('fly')}
@@ -168,9 +180,11 @@ class Mission {
    }else {this.blocks++;if(e.type==='yin'&&this.yinTrip){this.offline=this.offline.map(()=>t+r(5,15));this.trip()}}
   }
   if(e&&t>=e.due+1){
-   this.episode=null;// Время самого пролёта и предупреждения остаётся прежним.
-   const span=e.due+1-e.since;
-   this.nextAttack=this.attacks.length?t+Math.max(.15,(r(32,47)+span)/this.pace-span):Infinity;
+   this.episode=null;
+   if(!this.mods.rush){
+    const span=e.due+1-e.since;
+    this.nextAttack=this.attacks.length?t+Math.max(.15,(r(32,47)+span)/this.pace-span):Infinity;
+   }
 
    this.emit('passed')
   }
