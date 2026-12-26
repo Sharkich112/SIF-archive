@@ -157,7 +157,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck button[data-open]{color:var(--neon)}
 #egionDeck button[data-open] svg{filter:drop-shadow(0 0 .3cqw currentColor)}
 #egionDeck button[data-open]:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 .65cqw currentColor) brightness(1.3)}
-#egionDeck button.flipping{transform:perspective(45cqw) rotateY(90deg);transition:transform .26s ease-in}
+#egionDeck button.spotlight{
+ z-index:4;transform:translate(var(--liftX),var(--liftY)) scale(2.42);
+ transition:transform .63s cubic-bezier(.22,.7,.21,1)
+}
+#egionDeck button.spotlight svg{filter:drop-shadow(0 0 .28cqw var(--neon,#cceaff))}
+#egionDeck button.spotlight rect:first-child,#egionDeck button.spotlight .cardLight{
+ fill:#040810;fill-opacity:1;opacity:1
+}
+#egionDeck button.flipping svg{animation:egTurnAway .26s ease-in forwards}
+@keyframes egTurnAway{to{transform:perspective(45cqw) rotateY(90deg)}}
+#egionDeck.descending button{animation-play-state:paused}
+#egionGlass.dealing #egionText{transition:opacity .28s ease}
+#egionGlass.dealing #egionText.visible.dimmed{opacity:0!important}
 #egionDeck button.revealing svg{animation:egFace .45s ease-out}
 @keyframes egFace{from{transform:perspective(45cqw) rotateY(-90deg)}65%{transform:perspective(45cqw) rotateY(6deg) scale(1.07)}to{transform:none}}
 #egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
@@ -213,6 +225,33 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
   ['Диана','Дианы','#ff77bd',null,'./mascot/diana.webp']
  ];
  let playingCard=false;
+ const falls=[];
+ function resetFall(){
+  for(const a of falls){a.onfinish=null;a.cancel()}
+  falls.length=0;deck.classList.remove('descending');line.classList.remove('dimmed');
+ }
+ function dropDeck(cards,selected,done){
+  const stamp=session;
+  deck.classList.add('descending');
+  // Shared acceleration, with individual lateral momentum and tumble.
+  const duration=760;
+  for(const {b} of cards){
+   const tilt=(Math.random()-.5)*(b===selected?24:60);
+   const dx=(Math.random()-.5)*(b===selected?26:76);
+   const dy=Math.random()*32-16;
+   const frames=Array.from({length:17},(_,j)=>{
+    const t=j/16;
+    return {transform:'translate('+dx*t+'%,'+dy*t*t+'%) rotate('+tilt*t+'deg) rotateX('+Math.sin(t*3.1)*tilt+'deg)'};
+   });
+   falls.push(b.querySelector('svg').animate(frames,{duration,fill:'forwards'}));
+  }
+  const fall=deck.animate([
+   {transform:'translate3d(-50%,0%,0)'},
+   {transform:'translate3d(-50%,148%,0)'}
+  ],{duration,easing:'cubic-bezier(.333,0,.667,.333)',fill:'forwards'});
+  falls.push(fall);
+  fall.onfinish=()=>{if(session===stamp&&stage.open)done()};
+ }
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
@@ -223,7 +262,12 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
   cards.forEach(c=>c.b.disabled=true);
   next.disabled=true;next.classList.remove('visible');
   cue(blip,.52);
-  if(first&&!reduced)b.classList.add('flipping');
+  if(!reduced){
+   b.style.setProperty('--liftX',((1-i%3)*100)+'%');
+   b.style.setProperty('--liftY',((1-Math.floor(i/3))*100)+'%');
+   b.classList.add('spotlight');line.classList.add('dimmed');
+   if(first)b.classList.add('flipping');
+  }
   later(()=>{
    if(first){
     b.dataset.open='1';b.style.setProperty('--neon',color);
@@ -236,12 +280,12 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
    }
    b.classList.remove('flipping');
    if(first&&!reduced)b.classList.add('revealing');
-   later(()=>{
-    b.classList.remove('revealing');
+   function greet(){
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image href="${art}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
     if(from)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
     glass.classList.add('watching');
+    if(!reduced)later(()=>{b.classList.remove('spotlight');resetFall()},520);
     later(()=>{
      glass.classList.remove('watching');
      later(()=>{
@@ -251,10 +295,16 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
       if(cards.every(c=>c.b.dataset.open))ready();
      },reduced?0:450);
     },from?4600:3000);
-   },first&&!reduced?670:120);
+   }
+   if(reduced)greet();
+   else later(()=>{
+    b.classList.remove('revealing');
+    dropDeck(cards,b,greet);
+   },first?750:930);
   },first&&!reduced?260:0);
  }
  function clearCards(){
+  resetFall();
   playingCard=false;glass.classList.remove('watching');guest.replaceChildren();
   cancelAnimationFrame(dealFrame);deck.hidden=true;deck.replaceChildren();
   glass.classList.remove('dealing');
