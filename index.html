@@ -1696,21 +1696,24 @@ document.body.append(zField,zResult);
 let zRun=null,zRing=null;const mission27=null;
 function restore07(){
  if(!zRun?.tripped)return;
+ if(zRun.story)doorBeforeTrip=false;
  breakerDoor(true);
  zRun.shake=null;zRun.nodes=[];
  zReset();
+ if(egionPower)document.dispatchEvent(new Event('egion-repaired'));
  zTone(540,115,.064,.085,'triangle',.002);
 };
 const zOffline=[0,0,0,0,0];
 let egionPower;
 document.addEventListener('egion-start',()=>{
  if(egionPower)return;
- egionPower={lamp:deskLampOn,cams:states.slice()};
+ egionPower={door:standbyDoor,lamp:deskLampOn,cams:states.slice()};
  states.forEach((v,i)=>{if(v)toggle(i)});
  zLamp(false);
 });
 document.addEventListener('egion-end',()=>{
  if(!egionPower)return;
+ standbyDoor=egionPower.door;showDoor(standbyDoor);
  egionPower.cams.forEach((v,i)=>{if(v!==states[i])toggle(i)});
  zLamp(egionPower.lamp);egionPower=null;
 });
@@ -1785,6 +1788,7 @@ document.addEventListener('silence27',stopDoorMotion);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDoorMotion()});
 document.getElementById('soundToggle')?.addEventListener('click',()=>{if(document.getElementById('soundToggle').getAttribute('aria-pressed')==='false')stopDoorMotion()});
 zDoor.onclick=()=>{
+ if(egionPower&&root.dataset.interlude!=='door')return;
  if(zRun?.hit||turning||rearMode!=='side'||root.hasAttribute('data-tripped')||anomaly)return;
  standbyDoor=!(zRun?.closed??standbyDoor);
  if(zRun)zRun.closed=standbyDoor;
@@ -2087,7 +2091,10 @@ function zStrike(a){
   paintRear(performance.now(),true);
   enlarge(false);
   for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
-  trip07();
+  if(a.story){
+   switches07.forEach(b=>set07(b,false));
+   document.dispatchEvent(new Event('egion-trip'));
+  }else trip07();
   // A fast breaker reset must not truncate the retreat.
   zImpactSound(a,a.breaker,.53);
   return;
@@ -2129,8 +2136,10 @@ function zStrike(a){
 document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
- const yin=e.detail==='336-1',sec=yin?10+Math.random()*2:7+Math.random();
- const a=zRun={yin,oldLamp:deskLampOn,closed:standbyDoor,hit:false,nodes:[]};
+ const story=!!egionPower&&root.dataset.interlude==='strike';
+ if(egionPower&&!story)return;
+ const yin=e.detail==='336-1',sec=story?(yin?2.35:1.15):yin?10+Math.random()*2:7+Math.random();
+ const a=zRun={story,yin,oldLamp:deskLampOn,closed:standbyDoor,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
  if(!yin&&motion()&&!zShafts)idle07(zPrepareShafts);
  zDoor.disabled=false;zDoorLabel();zLamp(true);
@@ -2942,6 +2951,7 @@ document.addEventListener('keydown',e=>{
   };
   b.onclick=e=>{if(!dragged||!e.detail)flip(b.getAttribute('aria-checked')!=='true');dragged=false};
   function flip(on){
+   if(egionPower&&!zRun?.tripped)return;
    if(busy07||bank07.inert||anomaly||zRun&&!zRun.tripped||on===(b.getAttribute('aria-checked')==='true'))return;
    noise07(false);set07(b,on);
    const all=switches07.every(k=>k.getAttribute('aria-checked')==='true');
@@ -2965,6 +2975,13 @@ document.addEventListener('keydown',e=>{
   const b=document.createElement('button');b.className='sif-edge edge07';b.dataset.edge=side;b.type='button';b.setAttribute('aria-label',name);document.body.append(b);return b
  }
  const front07=edge07('left','К щитку от монитора'),back07=edge07('right','К щитку от стола'),toDesk07=edge07('left','К заднему столу'),toMonitor07=edge07('right','К основному монитору');
+ // A cutscene can only resume on the settled front view.
+ document.addEventListener('egion-office',e=>{
+  if(!egionPower)return;
+  if(e.detail.seal){standbyDoor=true;showDoor(true)}
+  e.detail.front=!(busy07||facing07||opened||turning||waiting||rearWaiting||inspect.open);
+  e.detail.closed=standbyDoor;
+ });
  function nav07(){
   front07.hidden=busy07||facing07||opened||waiting;
   back07.hidden=busy07||facing07||!isBack07();
@@ -3526,8 +3543,16 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
 </style><style>
-html[data-egion] :is(#officeDust,#sifWarmFront,#loginScreen,#powerControl,#sifPwaControls,#sifMobileFull,.sif-edge,#sifTurnRight,#monitor){visibility:hidden!important}
+html[data-egion] :is(#officeDust,#sifWarmFront,#loginScreen,#powerControl,#sifPwaControls,#sifMobileFull,#monitor){visibility:hidden!important}
 html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:brightness(.44) saturate(.65)!important}
+html[data-egion]:not([data-interlude=walk]):not([data-interlude=door]) :is(.sif-edge,#sifTurnRight){visibility:hidden!important}
+html[data-interlude] #egionStage{pointer-events:none;z-index:2147483640}
+html[data-interlude]:is(.sif-room-projection,.at07,.yaw07,[data-tripped]) #egionStage{visibility:hidden!important}
+html[data-interlude][data-egion=blackout] :is(#officeScene,#coffee27){filter:brightness(.105) saturate(.5)!important}
+html[data-interlude] :is(.lamp-switch,.wall-power,.wall-tools,.pinbox,.pinZoom,.inspectHit){visibility:hidden!important}
+html[data-interlude=strike] #sifWarmFront{visibility:visible!important}
+html[data-preview]:not([data-interlude]) #egionStage{background:#010306;--ex:50%;--ey:50%;--screenW:min(100vw,176dvh);--screenH:min(56.82vw,100dvh)}
+html[data-preview] #egionGuest p{font-size:3.5cqw;color:white;margin:0;text-shadow:0 0 1cqw #fff9}
 #egionStage{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:none;outline:0;box-shadow:none;background:transparent;overflow:hidden;transform:none;animation:none;color:white;--ex:calc(50% + var(--camX,0px));--ey:calc(50% + var(--camY,0px))}
 #egionStage::backdrop{background:transparent}
 #egionStage::before,#egionStage::after{content:'';position:absolute;inset:0;pointer-events:none}
@@ -3785,6 +3810,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    else if(!liveClip.ended)liveClip.play().catch(()=>{});
   }
   if(!audible()){tracks.forEach(a=>a.pause());return}
+  if(root.dataset.egion==='blackout')return;
   if(mapStarted&&mapTrack.paused)mapTrack.play().catch(()=>{});
   if((!ending||drawing)&&beam.paused)beam.play().catch(()=>{});
  }
@@ -3934,6 +3960,86 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   falls.push(fall);
   fall.onfinish=()=>{if(session===stamp&&stage.open)done()};
  }
+ const preview=['cards','skip','restart'].find(mode=>new URLSearchParams(location.search).get('egionPreview')===mode);
+ function office(seal=false){
+  const detail={seal};
+  document.dispatchEvent(new CustomEvent('egion-office',{detail}));
+  return detail;
+ }
+ function pairScene(resume){
+  deck.hidden=true;line.classList.remove('visible');
+  glass.classList.remove('dealing');
+  actor?.cue({emotion:'Спокойствие',gaze:[0,0]});
+  stage.close();stage.show();
+  function pass(code){
+   root.dataset.interlude='strike';
+   document.dispatchEvent(new CustomEvent('sif-z336',{detail:code}));
+  }
+  function waitFront(door,fn){
+   const state=office();
+   if(!state.front||document.hidden||(door&&!state.closed)){later(()=>waitFront(door,fn),90);return}
+   root.dataset.interlude='talk';
+   fn();
+  }
+  function say(text,x=0,y=0,emotion='Спокойствие'){
+   actor?.cue({emotion,gaze:[x,y]});
+   replace(text,'');
+  }
+  function talk(i){
+   const rows=[
+    ['Так... Это был Z-663-1, его зовут Инь.'],
+    ['Пролетая мимо, он выбивает пробки.',-1],
+    ['Тебе повезло, дверь была закрыта.'],
+    ['Чтобы в случае его следующего пролёта ты не увидел экран гейм овера...',1,1,'Усталость'],
+    ['Предлагаю снова закрыть дверь.'],
+    ['Кнопка двери справа.',1]
+   ];
+   say(...rows[i]);
+   if(i+1<rows.length){
+    later(()=>line.classList.remove('visible'),phraseDelay-300);
+    later(()=>talk(i+1),phraseDelay);
+    return;
+   }
+   root.dataset.interlude='door';
+   later(()=>{if(root.dataset.interlude==='door')actor?.cue({gaze:[0,0]})},5000);
+   waitFront(true,()=>{
+    line.classList.remove('visible');
+    later(()=>say('Так, отлично, теперь...'),360);
+    later(()=>{
+     pass('336-2');
+     actor?.cue({emotion:'Испуг',gaze:[0,0]});
+     line.classList.remove('visible');
+    },1950);
+    later(()=>say('Таааак....',-1,1,'Испуг'),4370);
+    later(()=>line.classList.remove('visible'),7050);
+    later(()=>{
+     stage.close();delete root.dataset.interlude;stage.showModal();
+     say('Выбирай карту.');
+     glass.classList.add('dealing');
+     later(()=>{
+      deck.hidden=false;
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+       deck.animate([{opacity:0,transform:'translate(-50%,6%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
+      resume();
+     },840);
+    },7400);
+   });
+  }
+  document.addEventListener('egion-trip',()=>{
+   root.dataset.interlude='walk';root.dataset.egion='blackout';
+   stage.classList.remove('lit');mapTrack.pause();cue(cut,.94);
+   document.dispatchEvent(new Event('egion-monitor-on'));
+   document.addEventListener('egion-repaired',()=>{
+    later(()=>{
+     root.dataset.egion='on';stage.classList.add('lit');
+     document.dispatchEvent(new Event('egion-monitor-on'));
+     syncScene();
+     waitFront(false,()=>later(()=>talk(0),450));
+    },2200);
+   },{once:true});
+  },{once:true});
+  office(true);pass('336-1');
+ }
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
@@ -3970,17 +4076,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    function greet(){
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image href="${art}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
+    if(preview&&from)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
     glass.classList.add('watching');
     if(!reduced)later(()=>{b.classList.remove('spotlight');resetFall()},520);
     later(()=>{
+     const second=cards.filter(c=>c.b.dataset.open).length===2;
+     if(second){deck.hidden=true;line.classList.remove('visible')}
      glass.classList.remove('watching');
      later(()=>{
-      guest.replaceChildren();playingCard=false;
+      guest.replaceChildren();
+      function resume(){
+      playingCard=false;
       cards.forEach(c=>c.b.disabled=false);
       b.focus({preventScroll:true});
       if(cards.every(c=>c.b.dataset.open))ready();
+      }
+      if(second)pairScene(resume);else resume();
      },reduced?0:450);
-    },3000);
+    },preview?4600:3000);
    }
    if(reduced)greet();
    else later(()=>{
@@ -4093,10 +4206,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    return {x:pt.x+140*(id%3),y:pt.y+180*Math.floor(id/3)};
   }
   const start=performance.now(),stamp=session;
-  if(!reduced){drawing=true;beam.playbackRate=1.15;cue(beam,.19)}
+  if(!reduced&&preview!=='skip'){drawing=true;beam.playbackRate=1.15;cue(beam,.19)}
   function tick(now){
    if(stamp!==session||!stage.open)return;
-   const t=reduced?4000:now-start;
+   const t=reduced||preview==='skip'?4000:now-start;
    // Finish skipped strokes in chronological order even after a stalled frame.
    for(let k=0;k<12;k++)for(const route of routes){
     const j=route[k];
@@ -4205,6 +4318,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   later(()=>{video.pause();show()},1220);
  }
  function leave(){
+  if(preview){location.reload();return}
   if(!stage.open)return;
   cancelAnimationFrame(dealFrame);drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
   silenceClip();
@@ -4215,7 +4329,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    document.getElementById('sifKeyInput').focus({preventScroll:true});
   },560)
  }
- stage.oncancel=e=>{e.preventDefault();leave()};
+ stage.oncancel=e=>{e.preventDefault();if(!root.dataset.interlude)leave()};
  next.onclick=()=>{
   if(next.disabled)return;
   cue(blip,.65);next.disabled=true;line.classList.remove('visible');next.classList.remove('visible');
@@ -4228,7 +4342,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   session++;page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
   root.dataset.egion='blackout';stage.classList.remove('lit');
   next.disabled=true;next.classList.remove('visible');line.classList.remove('visible');line.textContent='';
-  video.muted=true;video.style.transitionDuration='.35s';video.style.opacity='0';stage.showModal();startAudio();
+  video.muted=true;video.style.transitionDuration='.35s';video.style.opacity='0';stage.showModal();
+  if(preview){
+   root.dataset.egion='on';stage.classList.add('lit');
+   ending=true;page=preview==='skip'?11:10;
+   actor=sharkHead(document.getElementById('egionHead'));actor.play();
+   actor.cue({emotion:'Радость',gaze:[0,0]});
+   if(page===11){glass.classList.add('dealing');actor.cue({emotion:'Спокойствие',gaze:[-1,0]})}
+   later(show,page===11?0:750);return;
+  }
+  startAudio();
   later(()=>{
    root.dataset.egion='on';
    stage.classList.add('lit');
@@ -4241,5 +4364,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    },890);
   },5000);
  });
+ if(preview){
+  root.dataset.preview='';root.classList.add('sif-powered');
+  document.dispatchEvent(new Event('egion-start'));
+ }
 })();
 </script></body></html>
