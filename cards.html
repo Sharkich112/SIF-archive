@@ -307,59 +307,92 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
    path.style.strokeDasharray=len+' '+(len+2);
    path.style.strokeDashoffset=len*(1-p);
   }
-  function fill(c,p){
-   ink(c.edge,edgeLen,ease(p/.56));c.details.style.opacity=ease((p-.32)/.34);
-   ink(c.question,qLen,ease((p-.65)/.18));c.period.style.opacity=ease((p-.83)/.04)
-  }
-  // Shuffle destinations, keeping all six flights short enough to follow.
-  const order=cards.map((_,i)=>i);
-  const x0=i=>140*(i%3),y0=i=>180*Math.floor(i/3);
-  const distance=(i,j)=>Math.hypot(x0(i)-x0(j),y0(i)-y0(j));
-  for(let attempt=0;attempt<64;attempt++){
-   for(let i=8;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [order[i],order[j]]=[order[j],order[i]];
+  // Each pen draws a fragment, then leaves it for another pass.
+  const routes=[[],[],[]],left=cards.map(()=>4);
+  const cuts=cards.map(()=>[0,.25+.12*Math.random(),.61+.13*Math.random(),1]);
+  const shuffle=a=>{
+   for(let j=a.length-1;j>0;j--){
+    const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]];
    }
-   if(order.every((id,i)=>i%3===0||distance(order[i-1],id)<=290))break;
+   return a
+  };
+  for(let turn=0;turn<12;turn++){
+   // Reserve any card that needs every remaining turn.
+   const pool=shuffle(cards.map((_,i)=>i).filter(i=>left[i]));
+   const jobs=pool.sort((a,b)=>Number(left[b]===12-turn)-Number(left[a]===12-turn)).slice(0,3);
+   let best=Infinity,assignment;
+   for(const [a,b,c] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+    const ids=[jobs[a],jobs[b],jobs[c]];
+    let cost=Math.random();
+    ids.forEach((id,r)=>{
+     const route=routes[r],last=route[turn-1]?.id;
+     if(id===last)cost+=100;
+     if(route.some(s=>s.id===id))cost+=.65;
+     if(turn>1){
+      const prev=route[turn-2].id;
+      if((id%3-last%3)*(last%3-prev%3)+(Math.floor(id/3)-Math.floor(last/3))*(Math.floor(last/3)-Math.floor(prev/3))>=0)cost+=1.3;
+     }
+    });
+    if(cost<best){best=cost;assignment=ids}
+   }
+   assignment.forEach((id,r)=>{
+    const part=4-left[id],seq=cuts[id];
+    left[id]--;
+    const at=turn*420+Math.random()*(turn===11?95:185);
+    routes[r].push({id,part,lo:seq[part],hi:seq[part+1],at,
+     end:at+145+Math.random()*62,bend:(Math.random()<.5?-1:1)*(28+Math.random()*62)});
+   });
   }
-  const routes=pens.map((_,r)=>{
-   const ids=order.slice(3*r,3*r+3);
-   const times=[r*85+Math.random()*65,1580+Math.random()*240,3150+Math.random()*300,5000-r*55];
-   return ids.map((id,k)=>({id,next:ids[k+1],start:times[k],end:times[k+1],
-    bend:(Math.random()<.5?-1:1)*(16+Math.random()*22)}));
-  });
+  function stroke(job,p){
+   const {id,part,lo,hi}=job,c=cards[id];
+   let pt;
+   if(part<3){
+    const u=lo+(hi-lo)*p;
+    ink(c.edge,edgeLen,u);c.details.style.opacity=ease((u-.35)/.65);
+    pt=c.edge.getPointAtLength(edgeLen*u);
+   }else{
+    ink(c.question,qLen,clamp(p/.8));c.period.style.opacity=ease((p-.84)/.16);
+    pt=p<.8?c.question.getPointAtLength(qLen*p/.8):{x:70,y:102+11*(p-.8)/.2};
+   }
+   return {x:pt.x+140*(id%3),y:pt.y+180*Math.floor(id/3)};
+  }
   const start=performance.now(),stamp=session;
   if(!instant&&!reduced){drawing=true;beam.playbackRate=1.15;cue(beam,.19)}
   function tick(now){
    if(stamp!==session||!stage.open)return;
    const t=reduced||instant?5000:now-start;
+   // Finish skipped strokes in chronological order even after a stalled frame.
+   for(let k=0;k<12;k++)for(const route of routes){
+    const j=route[k];
+    if(!j.done&&t>=j.end){stroke(j,1);j.done=true}
+   }
    pens.forEach(({g,trail,tip,points},r)=>{
     const route=routes[r];
-    const k=t>=route[2].start?2:t>=route[1].start?1:0;
-    for(let n=0;n<k;n++){
-     const prev=cards[route[n].id];
-     if(!prev.done){fill(prev,1);prev.done=true}
-    }
-    const {id,next:dest,start:at,end,bend}=route[k];
-    const travel=k===2?160:175+distance(id,dest)*.57;
-    const p=.87*clamp((t-at)/(end-at-travel));
-    const c=cards[id];fill(c,p);
+    if(t<route[0].at){g.style.opacity=0;return}
+    let k=0;
+    while(k<11&&t>=route[k+1].at)k++;
+    const j=route[k],next=route[k+1];
     let x,y;
-    if(p<.56)({x,y}=c.edge.getPointAtLength(edgeLen*ease(p/.56)));
-    else if(p<.65){const f=ease((p-.56)/.09);x=70-14*f;y=12+68*f}
-    else if(p<.83)({x,y}=c.question.getPointAtLength(qLen*ease((p-.65)/.18)));
-    else if(p<.87){x=70;y=102+11*ease((p-.83)/.04)}
-    else{
-     const f=dest===undefined?0:ease((t-end+travel)/travel);
-     const dx=x0(dest??id)-x0(id),dy=y0(dest??id)-y0(id)-101;
-     const arc=4*f*(1-f)*bend/Math.hypot(dx,dy);
-     x=70+dx*f-dy*arc;y=113+dy*f+dx*arc;
+    if(!j.done){
+     const u=clamp((t-j.at)/(j.end-j.at));
+     ({x,y}=stroke(j,.52*u+.48*ease(u)));
+    }else{
+     const id=j.id;
+     x=140*(id%3);y=180*Math.floor(id/3);
+     const pt=j.part===3?{x:70,y:113}:cards[id].edge.getPointAtLength(edgeLen*j.hi);
+     x+=pt.x;y+=pt.y;
+     if(next){
+      const target=next.part===3?{x:56,y:80}:cards[next.id].edge.getPointAtLength(edgeLen*next.lo);
+      const dx=target.x+140*(next.id%3)-x,dy=target.y+180*Math.floor(next.id/3)-y;
+      const u=(t-j.end)/(next.at-j.end),f=.42*u+.58*ease(u);
+      const arc=4*f*(1-f)*j.bend/Math.max(1,Math.hypot(dx,dy));
+      x+=dx*f-dy*arc;y+=dy*f+dx*arc;
+     }else{y+=.12*(t-j.end);x+=j.bend*(t-j.end)/200}
     }
-    x+=x0(id);y+=y0(id);
-    points.push({x,y,t});while(points.length>1&&t-points[0].t>78)points.shift();
+    points.push({x,y,t});while(points.length>1&&t-points[0].t>70)points.shift();
     trail.setAttribute('d','M'+points.map(pt=>pt.x+' '+pt.y).join(' L'));
     tip.setAttribute('transform','translate('+x+' '+y+')');
-    g.style.opacity=ease((t-route[0].start)/100)*ease((route[2].end-t)/160);
+    g.style.opacity=ease((t-route[0].at)/70)*ease((5000-t)/110);
    });
    if(t<5000){dealFrame=requestAnimationFrame(tick);return}
    overlay.remove();cards.forEach(c=>{
