@@ -7,15 +7,27 @@
   const eye=(id,x,flip)=>`<g transform="translate(${x} 210) scale(${flip} 1)">
    <clipPath id="lid${id}" class="socket"><path/></clipPath>
    <g clip-path="url(#lid${id})">
-    <ellipse class="iris" fill="none" stroke="#eff5ff" stroke-width="2.15" rx="29" ry="31" cx="3" cy="0"/>
+    <g class="iris">
+     <ellipse fill="none" stroke="#eff5ff" stroke-width="2.15" rx="29" ry="31" cx="3" cy="0"/>
+     <g fill="#fff" filter="url(#catchlight)">
+      <circle cx="6" cy="9" r="10.4"/>
+      <circle cx="-10" cy="-6" r="4.6"/>
+      <circle cx="-1" cy="-10" r="1.85"/>
+     </g>
+    </g>
    </g>
    <path class="rim" fill="none" stroke="#f4f8ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.85"/>
   </g>`;
   box.innerHTML=`<svg viewBox="176.5 -30 360 360" width="100%" height="100%" role="img" aria-label="Шарк" xmlns="http://www.w3.org/2000/svg">
   <defs>
+   <filter id="catchlight" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
+    <feGaussianBlur stdDeviation="5.6" result="halo"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="1.65" result="core"/>
+    <feMerge><feMergeNode in="halo"/><feMergeNode in="core"/><feMergeNode in="SourceGraphic"/></feMerge>
+   </filter>
    <radialGradient id="tipLight"><stop stop-color="white"/><stop offset=".14" stop-color="white" stop-opacity=".9"/><stop offset=".36" stop-color="#c5e1ff" stop-opacity=".36"/><stop offset="1" stop-color="#80bfff" stop-opacity="0"/></radialGradient>
   </defs>
-  <g style="filter:drop-shadow(0 0 2px #e2f1ff99) drop-shadow(0 0 8px #8bc5ff55)">
+  <g style="filter:drop-shadow(0 0 1.65px #eaf6ffcc) drop-shadow(0 0 7px #88caff80)">
    <path class="outline" d="${contour}" fill="none" stroke="white" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
    <g class="eyes">${eye('L',307,1)}${eye('R',406,-1)}</g>
   </g>
