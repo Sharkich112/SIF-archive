@@ -3648,7 +3648,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionHead{position:absolute;height:92%;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 #egionHead svg{display:block;transform:translate(var(--shift-x,0%),var(--shift-y,0%))}
 #egionHead[hidden]{display:none}
-#egionHead{transition:height .5s ease,top .5s ease}
+#egionHead{transition:height .65s ease,top .65s ease,left .77s cubic-bezier(.36,.02,.15,1)}
 #egionGlass.speaking #egionHead{height:65%;top:32%}
 #egionGlass.speaking #egionText{inset:61% 8% 12%;font-size:3.3cqw}
 @media(prefers-reduced-motion:no-preference){
@@ -3658,10 +3658,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @keyframes egionBreathe{0%,100%{translate:0 .57%}24%{translate:0 -.58%}50%{translate:0 .47%}72%{translate:0 -.44%}}
 #egionText.diana:not(.dots){color:#ffc3df;-webkit-text-stroke:.016em currentColor;text-shadow:0 0 .28cqw #ffaacfaa,0 0 1.2cqw #ff90cb82,0 0 3cqw #ff69ac55}
 #egionText.radio:not(.dots){font-size:3.4cqw;font-style:italic;letter-spacing:.045em}
+#egionGlass.speaking.dealing #egionHead{left:73%;top:40%;height:72%}
+#egionGlass.speaking.dealing #egionText{inset:67% 5% 13% 51%;font-size:3.72cqw;pointer-events:none}
+#egionDeck{position:absolute;height:90%;aspect-ratio:420/540;top:5%;left:26%;transform:translateX(-50%);isolation:isolate}
+#egionDeck[hidden]{display:none}
+#egionDeck button{
+ all:unset;display:block;position:absolute;box-sizing:border-box;width:33.3333%;height:33.3333%;
+ color:#e6f4ff;touch-action:manipulation;cursor:pointer;transition:transform .28s cubic-bezier(.16,.76,.25,1.35),color .2s;
+}
+#egionDeck button:disabled{pointer-events:none}
+#egionDeck svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+#egionDeck .back{filter:drop-shadow(0 0 3px #8acbff88)}
+#egionDeck .cardLight{opacity:0;transition:opacity .24s}
+#egionDeck button:is(:hover,:focus-visible,[aria-pressed=true]){
+ transform:translateY(-4%) rotate(var(--tip)) scale(1.055);color:white;z-index:1
+}
+#egionDeck button:is(:hover,:focus-visible,[aria-pressed=true]) .cardLight{opacity:1}
+#egionDeck button:is(:hover,:focus-visible,[aria-pressed=true]) .back{filter:drop-shadow(0 0 5px #99deff)}
+#egionDeck button[aria-pressed=true]{color:#ffe3a2;transform:translateY(-4%) scale(1.05)}
+#egionDeck button[aria-pressed=true] .back{filter:drop-shadow(0 0 6px #ffbd52)}
+#egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
+@media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionGlass .visible{opacity:1!important}
 </style>
 <dialog id="egionStage" aria-label="Egion"><div id="egionGlass">
 <video muted playsinline disablepictureinpicture preload="none" src="./egion-intro.mp4"></video>
+<div id="egionDeck" hidden role="group" aria-label="Выбор карты"></div>
 <div id="egionHead" hidden></div>
 <div id="egionText" aria-live="polite"></div>
 <button type="button" disabled id="egionNext">Далее <svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 10H30M21 1L30 10L21 19"/></svg></button>
@@ -3682,7 +3704,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   ['Да, Диана тоже будет здесь...', 'Но не только она!'],
   ['Ну а моё поздравление будет в кон...'],
   ['Диан, отойди, пожалуйста, от пуль...'],
-  ['Так... воооот.... О, есть идея, секунду.']
+  ['Так... воооот.... О, есть идея, секунду.'],
+  [{text:'Ну как? Прикольно, да?',emotion:'Радость',gaze:[0,0]}],
+  [{text:'Так вот...',emotion:'Спокойствие',gaze:[-1,0]}],
+  ['Выбирай карту.']
  ];
  const phraseDelay=3000;
  const mapTrack=new Audio(),beam=new Audio(),cut=new Audio(),blip=new Audio();
@@ -3826,15 +3851,99 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    },index===0?500:0);
   },length)
  }
+ const glass=document.getElementById('egionGlass'),deck=document.getElementById('egionDeck');
+ let dealFrame=0;
+ function clearCards(){
+  cancelAnimationFrame(dealFrame);deck.hidden=true;deck.replaceChildren();
+  glass.classList.remove('dealing');delete deck.dataset.choice;
+ }
+ function deal(){
+  clearCards();glass.classList.add('dealing');deck.hidden=false;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const border='M70 12 H114 Q124 12 124 22 V158 Q124 168 114 168 H26 Q16 168 16 158 V22 Q16 12 26 12 Z';
+  const mark='M56 80 C56 61 85 61 85 78 C85 91 70 88 70 102';
+  const corners=[0,90,180,270].map((angle,i)=>'<path transform="translate('+[26,114,114,26][i]+' '+[22,22,158,158][i]+') rotate('+angle+')" d="M0 22V0H22 M0 12L12 0 M7 16L11 11L16 7L12 12Z"/>').join('');
+  const cards=Array.from({length:9},(_,i)=>{
+   const b=document.createElement('button');
+   b.type='button';b.disabled=true;b.setAttribute('aria-label','Карта '+(i+1));b.setAttribute('aria-pressed','false');
+   b.style.left=(i%3*100/3)+'%';b.style.top=(Math.floor(i/3)*100/3)+'%';b.style.setProperty('--tip',(i%2?2:-2)+'deg');
+   b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <g class="back">
+     <rect class="cardLight" x="16" y="12" width="108" height="156" rx="10" stroke="none" fill="currentColor" fill-opacity=".17"/>
+     <path class="edge" d="${border}" stroke-width="2.8" opacity="0"/>
+     <g class="filigree" opacity="0" stroke-width="1.8">${corners}
+      <path d="M50 24H62L70 18L78 24H90 M50 156H62L70 162L78 156H90 M26 55V125 M114 55V125"/>
+      <path opacity=".74" d="M70 40Q78 55 96 62Q97 80 108 90Q97 100 96 118Q78 125 70 140Q62 125 44 118Q43 100 32 90Q43 80 44 62Q62 55 70 40Z"/>
+      <path fill="currentColor" stroke="none" d="M70 28L73 33L70 38L67 33Z M70 142L73 147L70 152L67 147Z"/>
+     </g>
+     <path class="question" d="${mark}" stroke-width="5.6" opacity="0"/>
+     <circle class="period" cx="70" cy="113" r="3.6" fill="currentColor" stroke="none" opacity="0"/>
+    </g></svg>`;
+   deck.append(b);
+   b.onclick=()=>{
+    if(b.disabled)return;
+    for(const c of cards)c.b.setAttribute('aria-pressed',String(c.b===b));
+    deck.dataset.choice=String(i+1);cue(blip,.52);ready();
+   };
+   const find=name=>b.querySelector('.'+name);
+   return {b,edge:find('edge'),question:find('question'),period:find('period'),details:find('filigree')};
+  });
+  const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');
+  overlay.setAttribute('viewBox','0 0 420 540');overlay.setAttribute('class','pens');overlay.setAttribute('aria-hidden','true');
+  overlay.innerHTML='<defs><radialGradient id="cardAura"><stop stop-color="#fff"/><stop offset=".27" stop-color="#bdecff" stop-opacity=".68"/><stop offset="1" stop-color="#68acff" stop-opacity="0"/></radialGradient></defs>';
+  deck.append(overlay);
+  const pens=[0,1,2].map(()=>{
+   const g=document.createElementNS(ns,'g');
+   g.innerHTML='<path fill="none" stroke="#bcf1ff" stroke-width="6" stroke-linecap="round" style="filter:blur(4px)"/><g><circle r="30" fill="url(#cardAura)"/><circle r="5" fill="#fff"/></g>';
+   overlay.append(g);return {g,trail:g.firstChild,tip:g.lastChild,points:[]}
+  });
+  const edgeLen=cards[0].edge.getTotalLength(),qLen=cards[0].question.getTotalLength();
+  const clamp=x=>Math.max(0,Math.min(x,1)),ease=x=>clamp(x)**2*(3-2*clamp(x));
+  function ink(path,len,p){
+   path.style.opacity=p>0?1:0;
+   path.style.strokeDasharray=len+' '+(len+2);
+   path.style.strokeDashoffset=len*(1-p);
+  }
+  function fill(c,p){
+   ink(c.edge,edgeLen,ease(p/.56));c.details.style.opacity=ease((p-.32)/.34);
+   ink(c.question,qLen,ease((p-.65)/.18));c.period.style.opacity=ease((p-.83)/.04)
+  }
+  const start=performance.now(),stamp=session;
+  if(!reduced){drawing=true;beam.playbackRate=1.15;cue(beam,.19)}
+  function tick(now){
+   if(stamp!==session||!stage.open)return;
+   const t=reduced?5000:now-start;
+   pens.forEach(({g,trail,tip,points},r)=>{
+    const u=clamp((t-r*95)/4810)*3,col=Math.min(2,Math.floor(u)),p=u-col;
+    for(let i=0;i<col;i++)if(!cards[r*3+i].done){fill(cards[r*3+i],1);cards[r*3+i].done=true}
+    const c=cards[r*3+col];fill(c,p);
+    let x,y;
+    if(p<.56)({x,y}=c.edge.getPointAtLength(edgeLen*ease(p/.56)));
+    else if(p<.65){const f=ease((p-.56)/.09);x=70-14*f;y=12+68*f}
+    else if(p<.83)({x,y}=c.question.getPointAtLength(qLen*ease((p-.65)/.18)));
+    else if(p<.87){x=70;y=102+11*ease((p-.83)/.04)}
+    else{const f=col===2?0:ease((p-.87)/.13);x=70+140*f;y=113-101*f+18*Math.sin(f*Math.PI)}
+    x+=140*col;y+=180*r;
+    points.push({x,y,t});while(points.length>1&&t-points[0].t>78)points.shift();
+    trail.setAttribute('d','M'+points.map(pt=>pt.x+' '+pt.y).join(' L'));
+    tip.setAttribute('transform','translate('+x+' '+y+')');
+    g.style.opacity=ease(u/.06)*(1-ease((u-2.88)/.12));
+   });
+   if(t<5000){dealFrame=requestAnimationFrame(tick);return}
+   overlay.remove();cards.forEach(c=>c.b.disabled=false);
+   drawing=false;level(beam,0);later(()=>beam.pause(),160);
+  }
+  tick(start);
+ }
  function animateHead(){
   line.classList.remove('visible');
   later(()=>{
-   if(!window.sharkHead){ready();return}
+   if(!window.sharkHead){page++;show();return}
    actor??=sharkHead(document.getElementById('egionHead'));
    const stamp=session;
    drawing=true;beam.playbackRate=.93;cue(beam,.24);
    later(()=>{drawing=false;level(beam,0);later(()=>beam.pause(),160)},3200);
-   actor.play(()=>{if(session===stamp&&stage.open)ready()});
+   actor.play(()=>{if(session===stamp&&stage.open){page++;show()}});
   },590)
  }
 
@@ -3861,12 +3970,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   line.replaceChildren(...rows);
   line.classList.add('visible');
   function reveal(i){
+   if(page===10)glass.classList.add('dealing');
    if(page>8&&typeof group[i]==='object')actor?.cue(group[i]);
    rows[i].classList.add('shown');
    if(i+1<rows.length)later(()=>reveal(i+1),phraseDelay);
    else if(page===6)later(()=>interruption(0,'Оооо май гад, май бед, май бед, сорри гайс.'),phraseDelay);
    else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),phraseDelay);
    else if(page===8)later(animateHead,phraseDelay);
+   else if(page===10)later(()=>{
+    line.classList.remove('visible');later(()=>{page++;show()},500);
+   },phraseDelay);
+   else if(page===11)later(deal,380);
    else later(ready,450);
   }
   reveal(0);
@@ -3878,11 +3992,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function leave(){
   if(!stage.open)return;
-  drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
+  cancelAnimationFrame(dealFrame);drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
   silenceClip();
   fadeAt=performance.now();session++;stage.classList.remove('lit');next.disabled=true;
   later(()=>{
-   actor?.stop();stage.querySelector('#egionGlass').classList.remove('speaking');video.pause();video.currentTime=0;stage.close();delete root.dataset.egion;
+   clearCards();actor?.stop();stage.querySelector('#egionGlass').classList.remove('speaking');video.pause();video.currentTime=0;stage.close();delete root.dataset.egion;
    document.dispatchEvent(new Event('egion-end'));
    document.getElementById('sifKeyInput').focus({preventScroll:true});
   },560)
