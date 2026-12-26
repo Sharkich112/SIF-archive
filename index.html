@@ -3687,6 +3687,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
 #egionGuest svg{width:19cqw;filter:drop-shadow(0 0 .8cqw currentColor);transform:scale(.82);transition:transform .65s ease-out}
 #egionGuest svg:has(image){filter:none;mix-blend-mode:screen;width:25cqw}
+#egionGuest svg:has(image[href="./mascot/meme.webp"]){mix-blend-mode:normal}
 #egionGlass.watching #egionGuest{opacity:1}
 #egionGlass.watching #egionGuest svg{transform:none}
 @media(prefers-reduced-motion:reduce){#egionGuest,#egionGuest svg{transition:none;transform:none}}
@@ -3872,7 +3873,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   ['Хейзи','Хейзи','#c39aff','M42 101L87 56M51 92Q46 57 94 46Q98 67 83 77L73 77L77 82Q67 91 51 92 M61 82V69'],
   ['Василий','Василия','#71cfff',null,'./mascot/vasiliy.webp'],
   ['Стив','Стива','#43caff',null,'./mascot/steve.webp'],
-  ['Мем',null,'#d7ff70','M41 54Q70 42 99 54L96 79Q91 95 70 103Q49 95 44 79Z M50 64L61 68L52 71M90 64L79 68L88 71M54 78Q70 84 86 78Q70 106 54 78Z'],
+  ['Мем',null,'#d7ff70',null,'./mascot/meme.webp'],
   ['Джестерик','Джестерика','#ff97e0','M51 88Q50 68 39 61Q52 56 62 70Q60 57 70 47Q80 57 78 70Q88 56 101 61Q90 68 89 88ZM51 88V97H89V88 M38 55a3 3 0 1 0 .1 0M70 40a3 3 0 1 0 .1 0M102 55a3 3 0 1 0 .1 0'],
   ['Салют','Салют','#ffda7c',null,'./mascot/salut.webp'],
   ['Диана','Дианы','#ffc3df','M76 46A29 29 0 1 0 97 86A28 28 0 0 1 76 46Z M86 49L89 59L99 62L89 65L86 75L83 65L73 62L83 59Z']
@@ -3896,7 +3897,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
      <rect x="16" y="12" width="108" height="156" rx="10" stroke-width="2.8" fill="currentColor" fill-opacity=".08"/>
      <path stroke-width="1.6" d="M25 51V32L36 21H104L115 32V51 M25 129V148L36 159H104L115 148V129 M43 141H61L70 148L79 141H97"/>
-     ${art?`<image href="${art}" x="24" y="24" width="92" height="92" style="mix-blend-mode:screen"/>`:`<path d="${icon}" stroke-width="3.6"/>`}
+     ${art?`<image href="${art}" x="24" y="24" width="92" height="92" style="mix-blend-mode:${from?"screen":"normal"}"/>`:`<path d="${icon}" stroke-width="3.6"/>`}
      <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
    }
    b.classList.remove('flipping');
