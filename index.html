@@ -3972,8 +3972,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   deck.append(overlay);
   const pens=[0,1,2].map(()=>{
    const g=document.createElementNS(ns,'g');
-   g.innerHTML='<path fill="none" stroke="#bcf1ff" stroke-width="6" stroke-linecap="round" style="filter:blur(4px)"/><g><circle r="30" fill="url(#cardAura)"/><circle r="5" fill="#fff"/></g>';
-   overlay.append(g);return {g,trail:g.firstChild,tip:g.lastChild,points:[]}
+   g.innerHTML='<g fill="none" stroke="#bcf1ff" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" opacity=".55" style="filter:blur(4px)"/><path stroke-width="2.2" opacity=".52"/><path stroke-width="3" stroke="#fff" opacity=".88"/></g><g><circle r="30" fill="url(#cardAura)"/><circle r="5" fill="#fff"/></g>';
+   overlay.append(g);return {g,trail:g.firstChild.children,tip:g.lastChild,points:[]}
   });
   const edgeLen=cards[0].edge.getTotalLength(),qLen=cards[0].question.getTotalLength();
   const clamp=x=>Math.max(0,Math.min(x,1)),ease=x=>clamp(x)**2*(3-2*clamp(x));
@@ -4013,9 +4013,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    assignment.forEach((id,r)=>{
     const part=4-left[id],seq=cuts[id];
     left[id]--;
-    const at=turn*420+Math.random()*(turn===11?95:185);
+    const at=turn*336+Math.random()*(turn===11?76:148);
     routes[r].push({id,part,lo:seq[part],hi:seq[part+1],at,
-     end:at+145+Math.random()*62,bend:(Math.random()<.5?-1:1)*(28+Math.random()*62)});
+     end:at+116+Math.random()*49.6,bend:(Math.random()<.5?-1:1)*(28+Math.random()*62)});
    });
   }
   function stroke(job,p){
@@ -4035,7 +4035,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(!reduced){drawing=true;beam.playbackRate=1.15;cue(beam,.19)}
   function tick(now){
    if(stamp!==session||!stage.open)return;
-   const t=reduced?5000:now-start;
+   const t=reduced?4000:now-start;
    // Finish skipped strokes in chronological order even after a stalled frame.
    for(let k=0;k<12;k++)for(const route of routes){
     const j=route[k];
@@ -4064,12 +4064,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       x+=dx*f-dy*arc;y+=dy*f+dx*arc;
      }else{y+=.12*(t-j.end);x+=j.bend*(t-j.end)/200}
     }
-    points.push({x,y,t});while(points.length>1&&t-points[0].t>70)points.shift();
-    trail.setAttribute('d','M'+points.map(pt=>pt.x+' '+pt.y).join(' L'));
+    if(points.length&&t-points[points.length-1].t>90)points.length=0;
+    points.push({x,y,t});
+    while(points.length>1&&t-points[0].t>180)points.shift();
+    // Layer a soft afterglow, narrower filament and bright leading edge.
+    let d='M'+x+' '+y,core=d,thread=d;
+    for(let n=points.length-2;n>=0;n--){
+     const pt=points[n],age=t-pt.t;
+     d+=' L'+pt.x+' '+pt.y;
+     if(age<=115)thread=d;
+     if(age<=55)core=d;
+    }
+    trail[0].setAttribute('d',d);trail[1].setAttribute('d',thread);trail[2].setAttribute('d',core);
     tip.setAttribute('transform','translate('+x+' '+y+')');
-    g.style.opacity=ease((t-route[0].at)/70)*ease((5000-t)/110);
+    g.style.opacity=ease((t-route[0].at)/70)*ease((4000-t)/140);
    });
-   if(t<5000){dealFrame=requestAnimationFrame(tick);return}
+   if(t<4000){dealFrame=requestAnimationFrame(tick);return}
    overlay.remove();cards.forEach(c=>{
     c.b.disabled=false;
     if(!reduced)later(()=>c.b.classList.add('drifting'),Math.random()*550);
