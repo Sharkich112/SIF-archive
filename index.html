@@ -3686,6 +3686,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @keyframes egFace{from{transform:perspective(45cqw) rotateY(-90deg)}65%{transform:perspective(45cqw) rotateY(6deg) scale(1.07)}to{transform:none}}
 #egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
 #egionGuest svg{width:19cqw;filter:drop-shadow(0 0 .8cqw currentColor);transform:scale(.82);transition:transform .65s ease-out}
+#egionGuest svg:has(image){filter:none;mix-blend-mode:screen;width:25cqw}
 #egionGlass.watching #egionGuest{opacity:1}
 #egionGlass.watching #egionGuest svg{transform:none}
 @media(prefers-reduced-motion:reduce){#egionGuest,#egionGuest svg{transition:none;transform:none}}
@@ -3866,7 +3867,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  let dealFrame=0;
  const guest=document.getElementById('egionGuest');
  const guests=[
-  ['Абдул','Абдула','#ff9476','M70 45L95 54V73Q94 92 70 105Q46 92 45 73V54Z M70 56L75 68L87 70L77 78L80 90L70 83L60 90L63 78L53 70L65 68Z'],
+  ['Абдул','Абдула','#ff413c',null,'./mascot/abdul.webp'],
   ['Любитель','Любителя','#ff729a','M70 100C61 90 40 77 40 63C40 45 61 43 70 59C79 43 100 45 100 63C100 77 79 90 70 100Z M48 65Q48 56 56 56'],
   ['Хейзи','Хейзи','#c39aff','M42 101L87 56M51 92Q46 57 94 46Q98 67 83 77L73 77L77 82Q67 91 51 92 M61 82V69'],
   ['Василий','Василия','#71cfff','M61 87V56L93 47V80M61 65L93 56M61 87A10 8 0 1 0 41 87A10 8 0 1 0 61 87M93 80A10 8 0 1 0 73 80A10 8 0 1 0 93 80'],
@@ -3881,7 +3882,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
   playingCard=true;
-  const [name,from,color,icon]=guests[i];
+  const [name,from,color,icon,art]=guests[i];
   const title=from?'Поздравление от '+from:'Мем-карта';
   const first=!b.dataset.open;
   cards.forEach(c=>c.b.disabled=true);
@@ -3895,7 +3896,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
      <rect x="16" y="12" width="108" height="156" rx="10" stroke-width="2.8" fill="currentColor" fill-opacity=".08"/>
      <path stroke-width="1.6" d="M25 51V32L36 21H104L115 32V51 M25 129V148L36 159H104L115 148V129 M43 141H61L70 148L79 141H97"/>
-     <path d="${icon}" stroke-width="3.6"/>
+     ${art?`<image href="${art}" x="24" y="24" width="92" height="92" style="mix-blend-mode:screen"/>`:`<path d="${icon}" stroke-width="3.6"/>`}
      <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
    }
    b.classList.remove('flipping');
@@ -3903,7 +3904,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    later(()=>{
     b.classList.remove('revealing');
     guest.style.setProperty('--neon',color);
-    guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg><div>${title}</div>`;
+    guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image href="${art}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
     glass.classList.add('watching');
     later(()=>{
      glass.classList.remove('watching');
@@ -3928,6 +3929,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const border='M70 12 H114 Q124 12 124 22 V158 Q124 168 114 168 H26 Q16 168 16 158 V22 Q16 12 26 12 Z';
   const mark='M56 80 C56 61 85 61 85 78 C85 91 70 88 70 102';
   const corners=[0,90,180,270].map((angle,i)=>'<path transform="translate('+[26,114,114,26][i]+' '+[22,22,158,158][i]+') rotate('+angle+')" d="M0 22V0H22 M0 12L12 0 M7 16L11 11L16 7L12 12Z"/>').join('');
+  for(const entry of guests)if(entry[4])document.createElement("img").src=entry[4];
   const cards=Array.from({length:9},(_,i)=>{
    const b=document.createElement('button');
    b.type='button';b.disabled=true;b.setAttribute('aria-label','Карта '+(i+1));
