@@ -3670,20 +3670,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 #egionDeck .back{filter:drop-shadow(0 0 3px #8acbff88)}
 #egionDeck .cardLight{opacity:0;transition:opacity .24s}
-#egionDeck button:is(:hover,:focus-visible,[aria-pressed=true]){
+#egionDeck button:is(:hover,:focus-visible){
  transform:translateY(-4%) rotate(var(--tip)) scale(1.055);color:white;z-index:1
 }
-#egionDeck button:is(:hover,:focus-visible,[aria-pressed=true]) .cardLight{opacity:1}
-#egionDeck button:is(:hover,:focus-visible,[aria-pressed=true]) .back{filter:drop-shadow(0 0 5px #99deff)}
-#egionDeck button[aria-pressed=true]{color:#ffe3a2;transform:translateY(-4%) scale(1.05)}
-#egionDeck button[aria-pressed=true] .back{filter:drop-shadow(0 0 6px #ffbd52)}
+#egionDeck button:is(:hover,:focus-visible) .cardLight{opacity:1}
+#egionDeck button:is(:hover,:focus-visible) .back{filter:drop-shadow(0 0 5px #99deff)}
 #egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
+#egionDeck button[data-open]{color:var(--neon)}
+#egionDeck button[data-open] svg{filter:drop-shadow(0 0 .3cqw currentColor)}
+#egionDeck button[data-open]:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 .65cqw currentColor) brightness(1.3)}
+#egionDeck button.flipping{transform:perspective(45cqw) rotateY(90deg);transition:transform .26s ease-in}
+#egionDeck button.revealing{animation:egFace .45s ease-out}
+@keyframes egFace{from{transform:perspective(45cqw) rotateY(-90deg)}65%{transform:perspective(45cqw) rotateY(6deg) scale(1.07)}to{transform:none}}
+#egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
+#egionGuest svg{width:19cqw;filter:drop-shadow(0 0 .8cqw currentColor);transform:scale(.82);transition:transform .65s ease-out}
+#egionGlass.watching #egionGuest{opacity:1}
+#egionGlass.watching #egionGuest svg{transform:none}
+@media(prefers-reduced-motion:reduce){#egionGuest,#egionGuest svg{transition:none;transform:none}}
 #egionGlass .visible{opacity:1!important}
 </style>
 <dialog id="egionStage" aria-label="Egion"><div id="egionGlass">
 <video muted playsinline disablepictureinpicture preload="none" src="./egion-intro.mp4"></video>
+<div id="egionGuest" role="status" aria-live="polite"></div>
 <div id="egionDeck" hidden role="group" aria-label="Выбор карты"></div>
 <div id="egionHead" hidden></div>
 <div id="egionText" aria-live="polite"></div>
@@ -3854,9 +3864,63 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  const glass=document.getElementById('egionGlass'),deck=document.getElementById('egionDeck');
  let dealFrame=0;
+ const guest=document.getElementById('egionGuest');
+ const guests=[
+  ['Абдул','Абдула','#ff9476','M70 45L95 54V73Q94 92 70 105Q46 92 45 73V54Z M70 56L75 68L87 70L77 78L80 90L70 83L60 90L63 78L53 70L65 68Z'],
+  ['Любитель','Любителя','#ff729a','M70 100C61 90 40 77 40 63C40 45 61 43 70 59C79 43 100 45 100 63C100 77 79 90 70 100Z M48 65Q48 56 56 56'],
+  ['Хейзи','Хейзи','#c39aff','M42 101L87 56M51 92Q46 57 94 46Q98 67 83 77L73 77L77 82Q67 91 51 92 M61 82V69'],
+  ['Василий','Василия','#71cfff','M61 87V56L93 47V80M61 65L93 56M61 87A10 8 0 1 0 41 87A10 8 0 1 0 61 87M93 80A10 8 0 1 0 73 80A10 8 0 1 0 93 80'],
+  ['Стив','Стива','#73ffdb','M58 57A12 12 0 0 1 82 57V72A12 12 0 0 1 58 72Z M48 70A22 22 0 0 0 92 70M70 92V103M58 103H82M58 61H66M58 69H66M82 61H74M82 69H74'],
+  ['Мем',null,'#d7ff70','M41 54Q70 42 99 54L96 79Q91 95 70 103Q49 95 44 79Z M50 64L61 68L52 71M90 64L79 68L88 71M54 78Q70 84 86 78Q70 106 54 78Z'],
+  ['Джестерик','Джестерика','#ff97e0','M51 88Q50 68 39 61Q52 56 62 70Q60 57 70 47Q80 57 78 70Q88 56 101 61Q90 68 89 88ZM51 88V97H89V88 M38 55a3 3 0 1 0 .1 0M70 40a3 3 0 1 0 .1 0M102 55a3 3 0 1 0 .1 0'],
+  ['Салют','Салют','#ffda7c','M70 103Q70 81 62 70M62 59V43M62 59L48 47M62 59L42 61M62 59L47 76M62 59L79 49M62 59L78 67M77 101Q80 87 90 82M90 82L81 79M90 82L92 70M90 82L101 77M90 82L99 89'],
+  ['Диана','Дианы','#ffc3df','M76 46A29 29 0 1 0 97 86A28 28 0 0 1 76 46Z M86 49L89 59L99 62L89 65L86 75L83 65L73 62L83 59Z']
+ ];
+ let playingCard=false;
+ function openGuest(cards,i,reduced){
+  const b=cards[i].b;
+  if(playingCard||b.disabled)return;
+  playingCard=true;
+  const [name,from,color,icon]=guests[i];
+  const title=from?'Поздравление от '+from:'Мем-карта';
+  const first=!b.dataset.open;
+  cards.forEach(c=>c.b.disabled=true);
+  next.disabled=true;next.classList.remove('visible');
+  cue(blip,.52);
+  if(first&&!reduced)b.classList.add('flipping');
+  later(()=>{
+   if(first){
+    b.dataset.open='1';b.style.setProperty('--neon',color);
+    b.setAttribute('aria-label','Карта '+(i+1)+' · '+title+' · Повторить');
+    b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+     <rect x="16" y="12" width="108" height="156" rx="10" stroke-width="2.8" fill="currentColor" fill-opacity=".08"/>
+     <path stroke-width="1.6" d="M25 51V32L36 21H104L115 32V51 M25 129V148L36 159H104L115 148V129 M43 141H61L70 148L79 141H97"/>
+     <path d="${icon}" stroke-width="3.6"/>
+     <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
+   }
+   b.classList.remove('flipping');
+   if(first&&!reduced)b.classList.add('revealing');
+   later(()=>{
+    b.classList.remove('revealing');
+    guest.style.setProperty('--neon',color);
+    guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg><div>${title}</div>`;
+    glass.classList.add('watching');
+    later(()=>{
+     glass.classList.remove('watching');
+     later(()=>{
+      guest.replaceChildren();playingCard=false;
+      cards.forEach(c=>c.b.disabled=false);
+      b.focus({preventScroll:true});
+      if(cards.every(c=>c.b.dataset.open))ready();
+     },reduced?0:450);
+    },3000);
+   },first&&!reduced?670:120);
+  },first&&!reduced?260:0);
+ }
  function clearCards(){
+  playingCard=false;glass.classList.remove('watching');guest.replaceChildren();
   cancelAnimationFrame(dealFrame);deck.hidden=true;deck.replaceChildren();
-  glass.classList.remove('dealing');delete deck.dataset.choice;
+  glass.classList.remove('dealing');
  }
  function deal(){
   clearCards();glass.classList.add('dealing');deck.hidden=false;
@@ -3866,7 +3930,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const corners=[0,90,180,270].map((angle,i)=>'<path transform="translate('+[26,114,114,26][i]+' '+[22,22,158,158][i]+') rotate('+angle+')" d="M0 22V0H22 M0 12L12 0 M7 16L11 11L16 7L12 12Z"/>').join('');
   const cards=Array.from({length:9},(_,i)=>{
    const b=document.createElement('button');
-   b.type='button';b.disabled=true;b.setAttribute('aria-label','Карта '+(i+1));b.setAttribute('aria-pressed','false');
+   b.type='button';b.disabled=true;b.setAttribute('aria-label','Карта '+(i+1));
    b.style.left=(i%3*100/3)+'%';b.style.top=(Math.floor(i/3)*100/3)+'%';b.style.setProperty('--tip',(i%2?2:-2)+'deg');
    b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
     <g class="back">
@@ -3881,11 +3945,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <circle class="period" cx="70" cy="113" r="3.6" fill="currentColor" stroke="none" opacity="0"/>
     </g></svg>`;
    deck.append(b);
-   b.onclick=()=>{
-    if(b.disabled)return;
-    for(const c of cards)c.b.setAttribute('aria-pressed',String(c.b===b));
-    deck.dataset.choice=String(i+1);cue(blip,.52);ready();
-   };
+   b.onclick=()=>openGuest(cards,i,reduced);
    const find=name=>b.querySelector('.'+name);
    return {b,edge:find('edge'),question:find('question'),period:find('period'),details:find('filigree')};
   });
