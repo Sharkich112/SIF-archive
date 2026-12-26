@@ -155,6 +155,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
 #egionDeck button[data-open]{color:var(--neon)}
+#egionDeck .seenTick,#egionDeck button[data-checked] .faceArt{display:none}
+#egionDeck button[data-checked] .seenTick{display:inline}
+@media(prefers-reduced-motion:no-preference){
+ #egionDeck button[data-checked] .seenTick{animation:egCheck .18s ease-out}
+}
+@keyframes egCheck{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 #egionDeck button[data-open] svg{filter:drop-shadow(0 0 .3cqw currentColor)}
 #egionDeck button[data-open]:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 .65cqw currentColor) brightness(1.3)}
 #egionDeck button.spotlight{
@@ -255,10 +261,16 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
+  if(b.dataset.open){
+   const card=cards[i];
+   clearTimeout(card.checkTimer);
+   b.dataset.checked='1';
+   card.checkTimer=setTimeout(()=>{delete b.dataset.checked},1000);
+   return;
+  }
   playingCard=true;
   const [name,from,color,icon,art]=guests[i];
   const title=from?'Поздравление от '+from:'Мем-карта';
-  const first=!b.dataset.open;
   cards.forEach(c=>c.b.disabled=true);
   next.disabled=true;next.classList.remove('visible');
   cue(blip,.52);
@@ -266,20 +278,19 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
    b.style.setProperty('--liftX',((1-i%3)*100)+'%');
    b.style.setProperty('--liftY',((1-Math.floor(i/3))*100)+'%');
    b.classList.add('spotlight');line.classList.add('dimmed');
-   if(first)b.classList.add('flipping');
+   b.classList.add('flipping');
   }
   later(()=>{
-   if(first){
-    b.dataset.open='1';b.style.setProperty('--neon',color);
-    b.setAttribute('aria-label','Карта '+(i+1)+' · '+title+' · Повторить');
+   b.dataset.open='1';b.style.setProperty('--neon',color);
+    b.setAttribute('aria-label','Карта '+(i+1)+' · '+title+' · Просмотрено');
     b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
      <rect x="16" y="12" width="108" height="156" rx="10" stroke-width="2.8" fill="currentColor" fill-opacity=".08"/>
      <path stroke-width="1.6" d="M25 51V32L36 21H104L115 32V51 M25 129V148L36 159H104L115 148V129 M43 141H61L70 148L79 141H97"/>
-     ${art?`<image href="${art}" x="24" y="24" width="92" height="92" style="mix-blend-mode:${from?"screen":"normal"}"/>`:`<path d="${icon}" stroke-width="3.6"/>`}
+     <g class="faceArt">${art?`<image href="${art}" x="24" y="24" width="92" height="92" style="mix-blend-mode:${from?"screen":"normal"}"/>`:`<path d="${icon}" stroke-width="3.6"/>`}</g>
+     <path class="seenTick" d="M42 71L62 91L99 49" stroke-width="8" pathLength="1" stroke-dasharray="1 1"/>
      <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
-   }
    b.classList.remove('flipping');
-   if(first&&!reduced)b.classList.add('revealing');
+   if(!reduced)b.classList.add('revealing');
    function greet(){
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image href="${art}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
@@ -300,8 +311,8 @@ nav button:hover,nav button:focus-visible{color:white;text-shadow:0 0 9px #aee4f
    else later(()=>{
     b.classList.remove('revealing');
     dropDeck(cards,b,greet);
-   },first?750:930);
-  },first&&!reduced?260:0);
+   },750);
+  },reduced?0:260);
  }
  function clearCards(){
   resetFall();
