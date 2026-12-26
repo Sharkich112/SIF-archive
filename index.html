@@ -3679,6 +3679,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck button[aria-pressed=true] .back{filter:drop-shadow(0 0 6px #ffbd52)}
 #egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
+#egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
 #egionGlass .visible{opacity:1!important}
 </style>
 <dialog id="egionStage" aria-label="Egion"><div id="egionGlass">
