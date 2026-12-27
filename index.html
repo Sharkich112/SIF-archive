@@ -1291,6 +1291,24 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  window.addEventListener('blur',resetAim);
  window.addEventListener('resize',()=>{if(opened){roomGeometry();rearGeometry();aim()}},{passive:true});
  const shift=(x,y,z=0)=>'translate3d('+x+'px,'+y+'px,'+z+'px) ';
+ // Keep the live Egion glass on the same photographic plane as the terminal.
+ let projectedStage=null;
+ function projectGlass(yaw){
+  if(!root.hasAttribute('data-interlude'))return;
+  const stage=projectedStage??=document.getElementById('egionStage');
+  stage.classList.toggle('projecting',yaw<58);
+  if(yaw>=58)return;
+  stage.style.setProperty('--glassPose',frontRig.style.transform);
+  const a=clamp(yaw/58,0,1);
+  stage.style.setProperty('--shade',String(1-a*a*(3-2*a)));
+ }
+ function resetGlass(){
+  if(!projectedStage)return;
+  projectedStage.classList.remove('projecting');
+  projectedStage.style.removeProperty('--glassPose');
+  projectedStage.style.removeProperty('--shade');
+  projectedStage=null;
+ }
  function pose(i){
   if(previous===i)return;
   previous=i;
@@ -1308,7 +1326,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   // or per-pixel reprojection while turning.
   const height=width*928/1648,left=(vw-width)/2+dx,top=(vh-height)/2+dy;
   const rect=[left*film.width/vw,top*film.height/vh,width*film.width/vw,height*film.height/vh];
-  const light=mainOn()?startLight+(1-startLight)*Math.min(1,p*2):startLight*Math.max(0,1-p*1.25)**2;
+  const light=root.hasAttribute('data-interlude')?egionLevel():mainOn()?startLight+(1-startLight)*Math.min(1,p*2):startLight*Math.max(0,1-p*1.25)**2;
   cell.globalAlpha=1;cell.globalCompositeOperation='source-over';
   if(deskLampOn&&lampLoaded(lampImages.frontTurn)){
    cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
@@ -1322,6 +1340,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   }
   frontRig.style.visibility=yaw<58?'visible':'hidden';
   if(yaw<58)frontRig.style.transform=camera+'rotateY('+yaw+'deg) '+shift(-x*f0,0,-(1-z)*f0);
+  projectGlass(yaw);
   scene.style.visibility=yaw>26?'visible':'hidden';
   if(yaw>26)scene.style.transform='translate(-50%,-50%) '+camera+'rotateY('+(yaw-90)+'deg) '+shift(z*fr,0,-(1-x)*fr);
   view.dataset.yaw=yaw.toFixed(2);view.dataset.facing='turn';
@@ -1338,7 +1357,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    view.dataset.transitioning='false';view.dataset.yaw=i?'90.00':'0.00';
    if(!i){finishExit();return false}
    view.dataset.facing='right';view.dataset.arrived='true';
-   frontRig.style.visibility='hidden';scene.style.visibility='visible';
+   resetGlass();frontRig.style.visibility='hidden';scene.style.visibility='visible';
    film.hidden=true;lastPosition='';if(!edgeHeld)view.querySelector('.wall-return').focus({preventScroll:true});requestAnimationFrame(refreshEdgeHint);
   }else{
    const a=1-Math.pow(.925,dt/16.67);
@@ -1349,6 +1368,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   return true;
  }
  function finishExit(){
+  resetGlass();
   opened=false;view.hidden=true;turn.hidden=false;mat.hidden=true;film.hidden=true;rearMode='side';view.dataset.rear='side';rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=false;
   view.dataset.facing='front';root.classList.remove('sif-room-projection');
   frontRig.style.transform='';frontRig.style.visibility='';
@@ -1408,6 +1428,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  });
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const motion=()=>!reduced.matches&&document.getElementById('motionToggle')?.getAttribute('aria-pressed')!=='false';
+ const egionLevel=()=>root.dataset.egion==='on'&&!root.hasAttribute('data-tripped') ? .44 : .105;
+ const mainLevel=()=>mainOn()?(root.hasAttribute('data-interlude')?egionLevel():1):0;
  const mainOn=()=>!root.hasAttribute("data-tripped")&&root.classList.contains('sif-powered')&&!root.classList.contains('sif-standby');
  const framePower={on:.13,irOn:.56,irOff:.31};
  const sample=makeCanvas(24,14).getContext('2d',{willReadFrequently:true});
@@ -1501,7 +1523,7 @@ function paintReader(){
    c.putImageData(img,0,0);readerLayers.push(layer);
   }
  }
- const light=[mainOn()?.38:0,deskLampOn?.14*(zRun?.light??1):0,0,0];
+ const light=[mainLevel()*.38,deskLampOn?.14*(zRun?.light??1):0,0,0];
  for(const i of [1,3])light[usesIR(i)?3:2]+=Math.sqrt(amount[i])*(i===1?.49:.18);
  ctx.save();ctx.translate(x,y);
  ctx.shadowColor='#000d';ctx.shadowBlur=6;ctx.shadowOffsetX=3;ctx.shadowOffsetY=4;
@@ -1705,7 +1727,7 @@ showDoor(false);
 let doorLightKey='';
 function doorLight(){
  const dark=root.hasAttribute('data-tripped'),warm=dark?0:zRun?.light??Number(deskLampOn);
- const cold=dark?0:(mainOn()?.56:0)+Math.min(.62,amount[2]+amount[3]+(amount[0]+amount[1])*.35);
+ const cold=dark?0:(mainLevel()*.56)+Math.min(.62,amount[2]+amount[3]+(amount[0]+amount[1])*.35);
  const key=Math.round(cold*30)+'/'+Math.round(warm*20)+'/'+dark;
  if(key===doorLightKey)return;
  doorLightKey=key;
@@ -2692,7 +2714,7 @@ document.addEventListener('keydown',e=>{
   if(anomaly)return anomaly==='777'?[1,1,1,1,1]:[.86,.6,.6,.6,.6];
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
   const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
-  return [mainOn()?1:0,first,...[1,2,3].map(i=>states[i]?(usesIR(i)?2.2:[0,.36,.06,.24][i]):0)];
+  return [mainLevel(),first,...[1,2,3].map(i=>states[i]?(usesIR(i)?2.2:[0,.36,.06,.24][i]):0)];
  }
  function paintRear(now,instant=false){
   if(!rearPrepared)return;
@@ -2793,7 +2815,7 @@ document.addEventListener('keydown',e=>{
    paintRear(now,true);cell.drawImage(rearCanvas,...rect);padProject32(cell,rect,0,deskLevels);
   }else{
    // Main-light atlas is already exposed at the resting desk's .45 gain.
-   if(levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
+   if(levels[0]){cell.globalAlpha=levels[0];cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);cell.globalAlpha=1}
    // Compose active camera lights at atlas resolution, then upscale once.
    // This avoids four full-window additive blits on slower devices.
    if(levels.slice(1).some(Boolean)){
@@ -2848,7 +2870,7 @@ document.addEventListener('keydown',e=>{
    if(turning||rearMode==='turn')ctx.clearRect(0,0,W,H);
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-    if(mainOn()&&prepared)ctx.drawImage(plate,0,0,W,H);
+    if(mainOn()&&prepared){ctx.globalAlpha=mainLevel();ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1}
     if(zRun?.tripped&&prepared){
      ctx.globalAlpha=.115;ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1;
      for(const box of boxes)ctx.fillRect(...box);
@@ -2870,7 +2892,7 @@ document.addEventListener('keydown',e=>{
    // In a blackout it is only visible when the screens illuminate the bezel.
    ctx.font='700 7px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    for(let i=0;i<4;i++){
-    const [bx,by]=bezels[i],illum=mainOn()?.56:Math.min(.52,amount[i]*1.3+(amount.reduce((a,b)=>a+b,0)-amount[i])*.13+(deskLampOn?.15:0));
+    const [bx,by]=bezels[i],illum=mainOn()?mainLevel()*.56:Math.min(.52,amount[i]*1.3+(amount.reduce((a,b)=>a+b,0)-amount[i])*.13+(deskLampOn?.15:0));
     if(illum<.01)continue;
     ctx.globalAlpha=illum;ctx.fillStyle='#b4c3c6';ctx.fillText('СИФ',bx*W/1254,by*H/705);
    }
@@ -2903,6 +2925,7 @@ document.addEventListener('keydown',e=>{
   frameId=requestAnimationFrame(draw);
  }
  function frontLight(){
+  if(root.hasAttribute('data-interlude'))return egionLevel();
   const m=getComputedStyle(frontPlate).filter.match(/brightness\(([\d.]+)/);
   return m?Number(m[1]):mainOn()?1:.13;
  }
@@ -3067,7 +3090,7 @@ document.addEventListener('keydown',e=>{
   const dark=root.hasAttribute('data-tripped');
   const spill=dark?0:clamp(zRun?.light??Number(deskLampOn),0,2);
   const levels=rearLightTargets();
-  const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
+  const cool=dark?0:Math.min(1,(mainLevel()*.84)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
   const blink=!!(zRun?.yin&&!zRun.hit&&!dark);
   const base=blink?1:spill;
   const dim=blink&&!spill;
@@ -3165,7 +3188,7 @@ document.addEventListener('keydown',e=>{
   const dark=root.hasAttribute('data-tripped'),heat=dark?0:zRun?.light??Number(deskLampOn);
   const levels=rearLightTargets();
   const desk=back?(dark?0:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
-  const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
+  const cool=dark?0:Math.min(1,(mainLevel()*.84)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
   return [desk,Math.min(.92,cool*.13+heat*(back?.24:.12)),heat];
  }
  const banks07=[[],[]],keys07=['',''];
@@ -3178,7 +3201,7 @@ document.addEventListener('keydown',e=>{
   if(!roomStarted)return;
   if(failed07||baker07||busy07||turning||rearMode==='turn'||document.hidden||!cameraMotion()||zRun&&!zRun.tripped)return;
   if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap){failed07=true;return}
-  const lit=anomaly==='666'?.65:root.classList.contains('sif-powered')?1:.13;
+  const lit=root.hasAttribute('data-interlude')?egionLevel():anomaly==='666'?.65:root.classList.contains('sif-powered')?1:.13;
   for(const n of (isBack07()||facing07&&from07==='back'?[1,0]:[0,1])){
    const gains=gains07(n,lit),key=gains.join('/');
    if(keys07[n]===key)continue;
@@ -3273,6 +3296,7 @@ document.addEventListener('keydown',e=>{
    if(!back){
     frontRig.style.visibility=yaw<58?'visible':'hidden';
     if(yaw<58)frontRig.style.transform=cam+'rotateY('+(-yaw)+'deg) translateZ('+(-startW/lens)+'px) scaleY('+(startW*9/(16*startH))+') translateY('+offset+'px)';
+    projectGlass(yaw);
    }
   }
  }
@@ -3324,7 +3348,7 @@ document.addEventListener('keydown',e=>{
    facing07=entering;left07.hidden=!entering;
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
-   fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
+   resetGlass();fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
    room07.style.transform='';left07.style.visibility='';stone07.style.opacity='';
    // Не передавать остаточный угол в плавное приближение щитка.
    if(facing07)void room07.offsetWidth;
@@ -3605,7 +3629,11 @@ html[data-egion] :is(#officeDust,#sifWarmFront,#loginScreen,#powerControl,#sifPw
 html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:brightness(.44) saturate(.65)!important}
 html[data-egion]:not([data-interlude=walk]):not([data-interlude=door]) :is(.sif-edge,#sifTurnRight){visibility:hidden!important}
 html[data-interlude] #egionStage{pointer-events:none;z-index:2147483640}
-html[data-interlude]:is(.sif-room-projection,.at07,.yaw07,[data-tripped]) #egionStage{display:none!important}
+html[data-interlude]:is(.at07,[data-tripped],[data-egion=blackout]) #egionStage,
+html[data-interlude]:is(.sif-room-projection,.yaw07) #egionStage:not(.projecting){display:none!important}
+#egionStage.projecting::before{opacity:var(--shade,1)}
+#egionStage.projecting #egionGlass{left:50%;top:50%;transform:translate(-50%,-50%) var(--glassPose);transform-origin:center;backface-visibility:hidden;will-change:transform}
+html[data-interlude] :is(#sifTurnFilm,#fly07){filter:saturate(.65)}
 html[data-interlude][data-egion=blackout] :is(#officeScene,#coffee27){filter:brightness(.105) saturate(.5)!important}
 html[data-interlude] :is(.lamp-switch,.wall-power,.wall-tools,.pinbox,.pinZoom,.inspectHit){visibility:hidden!important}
 html[data-interlude=strike] #sifWarmFront{visibility:visible!important}
