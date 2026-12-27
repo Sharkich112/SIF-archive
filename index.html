@@ -3766,10 +3766,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGlass.speaking #egionHead{height:65%;top:32%}
 #egionGlass.speaking #egionText{inset:61% 8% 12%;font-size:3.3cqw}
 @media(prefers-reduced-motion:no-preference){
- #egionHead:not([hidden]){animation:egionBreathe 9.6s ease-in-out infinite}
+ #egionHead:not([hidden]){animation:egionBreathe 6s ease-in-out infinite}
  #egionHead svg{transition:transform .61s cubic-bezier(.27,.03,.19,1) .055s}
 }
-@keyframes egionBreathe{0%,100%{translate:0 .57%}24%{translate:0 -.58%}50%{translate:0 .47%}72%{translate:0 -.44%}}
+@keyframes egionBreathe{0%,100%{translate:0 1.55%}50%{translate:0 -1.55%}}
 #egionText.diana:not(.dots){color:#ffc3df;-webkit-text-stroke:.016em currentColor;text-shadow:0 0 .28cqw #ffaacfaa,0 0 1.2cqw #ff90cb82,0 0 3cqw #ff69ac55}
 #egionText.radio:not(.dots){font-size:3.4cqw;font-style:italic;letter-spacing:.045em}
 #egionGlass.speaking.dealing #egionHead{transform:translate(-50%,-50%) translate3d(23cqw,12.31%,0) scale(1.1077)}
@@ -3834,18 +3834,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGlass.watching #egionGuest svg{transform:none}
 @media(prefers-reduced-motion:reduce){#egionGuest,#egionGuest svg{transition:none;transform:none}}
 #egionGlass.wireCenter #egionHead{top:50%}
+#egionGlass.speaking.dealing.wireAway #egionHead{transform:translate(-50%,-50%) translate3d(calc(55cqw + 60%),12.31%,0) scale(1.1077)}
 #egionGlass.wireAway #egionHead{transform:translate(-50%,-50%) translateX(calc(52cqw + 55%))}
 #egionGlass #egionText.wireCount{inset:0;font-size:5.3cqw;font-variant-numeric:tabular-nums}
 #egionGlass #wireClip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;z-index:8;pointer-events:none;transition:none}
 #egionGlass #egionHead svg{rotate:var(--leanHead,0deg);transform-origin:50% 62%}
 @media(prefers-reduced-motion:no-preference){
  #egionGlass #egionHead svg{transition:transform .39s ease-out,rotate .36s ease-out}
- #egionGlass.speaking #egionText.visible span.shown{animation:wirePulse 4.7s ease-in-out infinite}
- #egionDeck:not(.descending) button.drifting:not(.spotlight):not(:hover)::after{content:''!important;display:block!important;position:absolute;inset:7% 12%;border-radius:8%;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#e0f7ff15 49%,transparent 65%);animation:wireGleam var(--cycle) ease-in-out infinite;animation-delay:var(--phase)}
- @keyframes wireGleam{0%,48%,100%{opacity:0;transform:translateX(-6%)}22%{opacity:.95;transform:translateX(6%)}}
- #egionGlass.dealing #egionHead:not([hidden]){animation:egionBreathe 9.6s ease-in-out infinite,wireSway 8s ease-in-out infinite}
- @keyframes wireSway{0%,100%{rotate:-.65deg}50%{rotate:.65deg}}
- @keyframes wirePulse{0%,100%{opacity:1}50%{opacity:.88}}
+ #egionGlass.speaking #egionText.visible span.shown{animation:wireUnison 3.2s ease-in-out infinite}
+ #egionDeck:not(.descending) button.drifting:not(.spotlight):not([data-checked])::after{
+  content:''!important;display:block!important;position:absolute;inset:6.7% 11.4%;border-radius:8%;pointer-events:none;
+  background:linear-gradient(116deg,transparent 38%,#beeaff24 45%,#f0fcff69 49%,#c9eeff26 51%,transparent 53%,#dcf8ff38 55%,transparent 57%) 100% 0/340% 100% no-repeat;
+  animation:wireGleam 5.2s ease-in-out infinite;animation-delay:var(--phase)
+ }
+ @keyframes wireGleam{0%{background-position:100% 0}29%,100%{background-position:0 0}}
+ #egionGlass.dealing #egionHead:not([hidden]){animation:egionBreathe 6s ease-in-out infinite,wireSway 7s ease-in-out infinite}
+ @keyframes wireSway{0%,100%{rotate:-1.85deg}50%{rotate:1.85deg}}
+ @keyframes wireUnison{0%,100%{opacity:.82;transform:translateY(.055em)}50%{opacity:1;transform:translateY(-.055em)}}
+ #egionGlass.speaking #egionText.visible:not(.wireCount)::before{content:'';position:absolute;inset:10% 0;pointer-events:none;background:radial-gradient(ellipse closest-side,#86c9ff26,transparent);animation:wireHalo 3.2s ease-in-out infinite}
+ #egionGlass.speaking #egionHead::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 48% 49% at 50% 54%,#88caff09 20%,#85caff23 62%,transparent);animation:wireHalo 4.6s ease-in-out infinite}
+ @keyframes wireHalo{0%,100%{opacity:.18;transform:scale(.88)}50%{opacity:1;transform:scale(1.08)}}
 }
 #egionGlass .visible{opacity:1!important}
 </style>
@@ -4403,7 +4411,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(!r.width)return;
   const x=(pointer.x-r.left-r.width/2)/r.width,y=(pointer.y-r.top-r.height/2)/r.height;
   const dist=Math.max(.87,Math.hypot(x,y));
-  headBox.style.setProperty('--leanHead',((x/dist)*5.5)+'deg');
+  headBox.style.setProperty('--leanHead',((x/dist)*7.5)+'deg');
   if(actor?.track(x/dist,y/dist))eyeFrame=requestAnimationFrame(sampleCursor);
  }
  function chooseMode(){
@@ -4461,9 +4469,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const hide=()=>line.classList.remove('visible');
   const say=text=>replace(text,'');
   const slide=reduced?0:1380;
-  deck.hidden=true;hide();glass.classList.remove('dealing');
-  glass.classList.add('wireCenter');face();
-  // Centre behind the opaque greeting. Start the pause once Shark is visible.
+  // Keep the deal pose through both glances and the whole rightward exit.
+  deck.hidden=true;hide();face();
   later(()=>{
    glass.classList.remove('watching');
    later(()=>{
@@ -4474,7 +4481,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     later(()=>{face('Удивление',1);say('Ааа... понял.')},8000+phraseDelay);
     later(()=>{
      hide();glass.classList.add('wireAway');
-     later(()=>count(5),slide+5000);
+     later(()=>{
+      glass.classList.remove('dealing');glass.classList.add('wireCenter');
+      later(()=>count(5),5000);
+     },slide);
     },8000+2*phraseDelay);
    },reduced?0:430);
   },reduced?0:700);
@@ -4720,11 +4730,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <path class="question" d="${mark}" stroke-width="5.6" opacity="0"/>
      <circle class="period" cx="70" cy="113" r="3.6" fill="currentColor" stroke="none" opacity="0"/>
     </g></svg>`;
-   b.style.setProperty('--phase',(-i*.71)+'s');
+   b.style.setProperty('--phase',(-((i%3)*.51+Math.floor(i/3)*.32))+'s');
    b.style.setProperty('--cycle',(4.8+Math.random()*3.2)+'s');
    b.style.setProperty('--dx',(Math.random()*2.2-1.1)+'%');
-   b.style.setProperty('--dy',((i%2?1:-1)*(1.3+Math.random()*.9))+'%');
-   b.style.setProperty('--lean',(Math.random()*1.6-.8)+'deg');
+   b.style.setProperty('--dy',((i%2?1:-1)*(2.2+Math.random()*1.1))+'%');
+   b.style.setProperty('--lean',(Math.random()*2.6-1.3)+'deg');
    deck.append(b);
    b.onclick=()=>openGuest(cards,i,reduced);
    const find=name=>b.querySelector('.'+name);
