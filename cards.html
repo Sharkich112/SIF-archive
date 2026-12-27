@@ -2545,18 +2545,43 @@ function giftArt(c,t,blue,warm,ir,hover){
   return 'rgb('+[r*(blue*.22+warm*1.17+ir*.35),g*(blue*.34+warm*.94+ir),b*(blue*.31+warm*.71+ir*.43)].map(x=>Math.min(255,Math.round(x*n))).join(',')+')';
  }
  const violet=v=>rgb(104,67,157,v),red=v=>rgb(153,34,32,v),rim=v=>rgb(199,156,202,v);
- if(!giftArt.grain){
-  const tile=makeCanvas(144,144),g=tile.getContext('2d'),im=g.createImageData(144,144);
+ // One fixed sheet of mottled paper, sampled in the local axes of each panel.
+ if(!giftArt.sheet){
+  const tile=makeCanvas(384,384),g=tile.getContext('2d'),im=g.createImageData(384,384);
   let seed=381;
-  for(let i=3;i<im.data.length;i+=4){
-   seed=Math.imul(seed,1664525)+1013904223|0;
-   im.data[i]=(seed>>>24)*.29
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+  for(let i=3;i<im.data.length;i+=4)im.data[i]=rand()*71;
+  g.putImageData(im,0,0);
+  for(let j=0;j<800;j++){
+   const x=384*rand(),y=384*rand(),r=3+rand()*19;
+   const shade=g.createRadialGradient(x,y,0,x,y,r);
+   shade.addColorStop(0,'rgba(0,0,0,'+rand()*.125+')');shade.addColorStop(1,'#0000');
+   g.fillStyle=shade;g.fillRect(x-r,y-r,2*r,2*r)
   }
-  g.putImageData(im,0,0);giftArt.grain=c.createPattern(tile,'repeat')
+  g.strokeStyle='#0002';g.lineWidth=.85;g.beginPath();
+  for(let j=0;j<3200;j++){
+   const x=384*rand(),y=384*rand();g.moveTo(x,y);g.lineTo(x+rand()*6,y+rand()*3-1.5)
+  }
+  g.stroke();giftArt.sheet=tile
  }
- function paper(points){
-  c.save();c.beginPath();for(const p of points)c.lineTo(...p);c.closePath();c.clip();
-  c.scale(.49,.49);c.fillStyle=giftArt.grain;c.fillRect(-220,-370,660,530);c.restore();
+ function paper([a,b,,d],w,h,id){
+  const sw=w*4,sh=h*4;
+  c.save();
+  c.transform((b[0]-a[0])/sw,(b[1]-a[1])/sw,(d[0]-a[0])/sh,(d[1]-a[1])/sh,...a);
+  c.drawImage(giftArt.sheet,17*id,21*id,sw,sh,0,0,sw,sh);
+  // Pressed folds in the wrapping, including the small overlap at each end.
+  if(id){
+   for(const x of [0,sw]){
+    c.save();c.translate(x,0);if(x)c.scale(-1,1);
+    shape([[0,0],[4,2],[5,sh-4],[13,sh],[0,sh]],'#0002');
+    shape([[0,1],[9,9],[7,sh-5],[15,sh]],null,'#0003',1.2);
+    c.restore()
+   }
+  }else{
+   shape([[1,sh-16],[5,sh-6],[22,sh-1],[4,sh-2]],'#0003');
+   shape([[sw-23,1],[sw-3,4],[sw-1,19]],null,'#0003',1);
+  }
+  c.restore()
  }
  function gradient(a,b,colors){
   const g=c.createLinearGradient(...a,...b);
@@ -2572,34 +2597,57 @@ function giftArt(c,t,blue,warm,ir,hover){
   const g=c.createRadialGradient(0,0,.03,0,0,1);g.addColorStop(0,clr);g.addColorStop(1,'#0000');
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
  }
- function view(x,d,z){return [x*(1+.00079*d),d*.39-z*.945]}
+ // Orthographic desk projection. Rigid local axes keep the print registered during tilt.
+ function view(x,d,z){return [x,d*.39-z*.945]}
  function P(x,d,z=0){return view(x*co-d*si,d*co+x*si,z)}
  function square(p,r,z){return [p(-r,-r,z),p(r,-r,z),p(r,r,z),p(-r,r,z)]}
+ const dx=105*u,dy=11*u,rot=angle-.63*u,tilt=Math.sin(Math.PI*u)*.175;
+ const cr=Math.cos(rot),sr=Math.sin(rot),ct=Math.cos(tilt),st=Math.sin(tilt);
+ function lidP(x,d,z){
+  const q=x*ct-(z-height)*st;
+  return view(dx+q*cr-d*sr,dy+q*sr+d*cr,height+(z-height)*ct+x*st)
+ }
  function crate(p,r,z,h,lid){
   const top=square(p,r,z+h),base=square(p,r,z);
-  for(const i of [1,2,3]){
-   const j=(i+1)%4;if(top[i][0]<=top[j][0])continue;
-   const lit=i===1, f=(lit?1.06:i===2?.395:.25)*(lid?1.12:1)*(lid?1-.19*u:1);
+  const a=lid?cr:co,b=lid?sr:si,tx=lid?dx:0,td=lid?dy:0;
+  // Incident light in box coordinates, from the bulb behind the right corner.
+  const lx=125-tx,ld=-124-td,lz=195-z-h,D=Math.hypot(lx,ld,lz);
+  const rx=(lx*a+ld*b)/D,ry=(ld*a-lx*b)/D;
+  const nx=lid?rx*ct+lz/D*st:rx,nz=lid?lz/D*ct-rx*st:lz/D;
+  const exposure=warm?Math.min(1.48,220/D):.78;
+  const normals=[-ry,nx,ry,-nx];
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4;if(top[i][0]<=top[j][0]+.001)continue;
+   const direct=warm?Math.max(0,normals[i]):0;
+   const f=(.38+direct*1.52*exposure)*(lid?1.18:1);
    const v=[top[i],top[j],base[j],base[i]];
-   shape(v,gradient(top[i],base[i],[violet(f*(lid?.97:.56)),violet(f),violet(f*.82),violet(f*.49)]));
-   shape(v,gradient(top[i],top[j],['#0001','#0000',lit?'#0004':'#0007']));
+   shape(v,gradient(top[i],base[i],[violet(f),violet(f*.92),violet(f*.81),violet(f*(lid?.72:.58))]),violet(f*.57),.35);
+   shape(v,gradient(top[i],top[j],['#0001','#0000','#0005']));
    if(!lid){
     c.globalAlpha=1-lift;
-    shape(v,gradient(top[i],base[i],['#000c','#0000','#0000','#0000','#0000','#0000','#0000','#0000']));
+    shape(v,gradient(top[i],[top[i][0],top[i][1]+9],['#000d','#0005','#0000']));
     c.globalAlpha=1;
    }
-   paper(v);
-   shape([top[i],base[i]],null,gradient(top[i],base[i],[rim(f*.72),violet(f*.78),violet(f*.3)]),.37);
+   paper(v,r*2,h,i+1);
+   shape([top[i],base[i]],null,gradient(top[i],base[i],[rim(f*.59),violet(f*.86),violet(f*.36)]),.37);
    shape([base[i],base[j]],null,'#0009',.48);
   }
-  shape(top,gradient(top[3],top[1],[violet(.57),violet(.83),violet(1.38)]));
-  paper(top);
-  shape([...top,top[0]],null,gradient(top[3],top[1],[violet(.53),rim(.52),rim(.95)]),.4);
+  const f=.47+.79*nz*exposure;
+  shape(top,gradient(top[3],top[1],[violet(f*.77),violet(f*.97),violet(f*1.09)]));
+  // Light falloff follows the bulb. Grain and dye stay on the lid.
+  const slope=Math.hypot(nx,ry)||1;
+  const axis=s=>p(s*nx/slope,s*ry/slope,z+h);
+  shape(top,gradient(axis(-r),axis(r),['#0004','#0001','#0000']));
+  paper(top,2*r,2*r,0);
+  shape([...top,top[0]],null,gradient(axis(-r),axis(r),[violet(.58),rim(f*.52),rim(f*.77)]),.42);
   if(!lid){
-   const hole=square(p,r-2.2,z+h);
-   shape(hole,gradient(hole[0],hole[2],[violet(.31),violet(.084),violet(.035)]),violet(.34));
-   shape([hole[0],hole[2]],null,violet(.16),.32);
-   shape([hole[0],p(-r+2.2,-r+2.2,z+h-21)],null,violet(.42),.55);
+   const hole=square(p,r-1.55,z+h);
+   shape(hole,gradient(hole[0],hole[2],[violet(.26),violet(.092),violet(.036)]),violet(.29));
+   c.save();c.clip();
+   shape([hole[0],hole[3],p(-r,r,0),p(-r,-r,0)],violet(.19));
+   shape([hole[0],p(-r+1.55,-r+1.55,0)],null,'#0008',.55);
+   if(u<1)spot(dx-(height-50)*.71,(height-50)*.24-47,62,24,'#000f');
+   c.restore()
   }
  }
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
@@ -2611,17 +2659,15 @@ function giftArt(c,t,blue,warm,ir,hover){
  }
  shape(square(P,32,0),'#000e');
 
- const dx=105*u,dy=11*u,rot=angle-.63*u,tilt=Math.sin(Math.PI*u)*.19;
- function lidP(x,d,z){
-  const a=Math.cos(rot),b=Math.sin(rot);
-  return view(dx+x*a-d*b,dy+x*b+d*a,z+tilt*x);
- }
  if(u>0){
-  c.globalAlpha=u;spot(dx,dy*.39,52+height*.25,18+height*.14,'#000b');
-  c.globalAlpha=u*down;spot(dx-8,dy*.39+5,53,20,'#000e');shape(square(lidP,33,0),'#000a');c.globalAlpha=1;
+  const dist=height/(195-height);
+  const sx=dx-(125-dx)*dist,sy=.39*(dy+(124+dy)*dist);
+  c.save();c.globalAlpha=ease(u*3)*(.57+.43*down);
+  spot(sx-5,sy+2,57+height*.18,20+height*.15,'#000c');
+  c.globalAlpha=down;
+  spot(dx-6,dy*.39+4,56,22,'#000e');shape(square(lidP,33,height),'#0009');c.restore()
  }
  crate(P,31,0,50,false);
- if(lift>0&&u<1)spot(-8+dx,-44,50,18,'#0008');
  crate(lidP,33,height,11,true);
  if(t<1.38){
   c.save();c.globalAlpha=1-ease((t-.49)/.91);
@@ -2658,33 +2704,42 @@ function giftArt(c,t,blue,warm,ir,hover){
    if(out>.35){
     c.save();c.translate(-1.6,1.3);shape([a,b,point(e,4.4),point(e,-4.4)],'#0008');c.restore()
    }
-   shape([a,b,point(e,4.4),point(e,-4.4)],satin(a,b,(s<33?.94:across?.96:.44)*(1-out*.43)),null);
+   const end=point(e,-4.4),vx=end[0]-a[0],vy=end[1]-a[1];
+   const w=((b[1]-a[1])*vx-(b[0]-a[0])*vy)/(vx*vx+vy*vy||1);
+   const cross=[a[0]-vy*w,a[1]+vx*w];
+   const strip=[a,b,point(e,4.4),end];
+   shape(strip,satin(a,cross,(s<33?.94:across?.96:.44)*(1-out*.43)),null);
+   if(out===0){
+    c.globalAlpha=.54;paper(strip,9,e-s,1);c.globalAlpha=1;
+   }
    if(s>=33&&out===0)shape([a,b,point(e,4.4),point(e,-4.4)],gradient(a,point(e,-4.4),['#0006','#0000','#0002','#0006']));
   }
   c.restore();
  }
- // Silk loops are sampled as strips with a moving fold and a narrow specular ridge.
+ // Continuous satin folds: one gradient per surface, without strip seams.
  for(const sign of [-1,1]){
   const a=ease((t-(sign===1?.12:0))/.84);
   if(a>=1)continue;
-  const center=P(sign*a*a*79,0,62+10*Math.sin(Math.PI*a)-59*a**3);
-  c.save();c.translate(...center);c.scale(sign*(sign===1?.92:1),sign===1?.81:.91);c.rotate(.09*sign+a*.25);
-  c.globalAlpha=1-ease((a-.72)/.28);
-  const len=26+12*Math.sin(a*Math.PI)-24*a;
-  for(let tail=1;tail>=0;tail--){
-   let prev;
-   for(let j=0;j<=32;j++){
-    const f=j/32,b=f*Math.PI,stretch=a*f*34;
-    const x=tail?f*(23+stretch):len*Math.sin(b)**.8+stretch;
-    const y=tail?13*f+3*Math.sin(b*1.45):(-9*Math.sin(b)-6*Math.sin(b*2))*(1-a)+stretch*.16;
-    const w=tail?4.7:3.3+1.6*Math.sin(b);
-    const p=[x-w*.28,y-w],q=[x+w*.28,y+w];
-    const l=tail?.81+.23*Math.cos(8*f):.84+.37*Math.sin(b*2)+.32*Math.cos(b*5);
-    if(prev)shape([prev[0],p,q,prev[1]],satin(p,q,l*(sign===1?.97:.72)),red(l*.46),.22);
-    prev=[p,q];
-   }
+  const center=P(sign*a*a*12,0,62+5*Math.sin(Math.PI*a));
+  c.save();c.translate(...center);c.scale(sign*(sign===1?.96:1),sign===1?.83:.94);c.rotate(.10*sign+a*.16);
+  c.globalAlpha=1-ease((a-.50)/.44);
+  const L=23+9*Math.sin(a*Math.PI)+3*a,H=(1-ease(a))*(sign===1?15:16),v=sign===1?1:.73;
+  const silk=(x,y)=>gradient([0,0],[x,y],[red(.25*v),red(.69*v),rgb(205,67,48,v),red(.67*v),red(.38*v)]);
+  function finish(fill){
+   c.closePath();c.fillStyle=fill;c.fill();
+   c.save();c.clip();c.globalAlpha*=.58;c.drawImage(giftArt.sheet,0,0,180,132,-4,-22,45,38);c.restore();c.strokeStyle=red(.34*v);c.lineWidth=.25;c.stroke()
   }
-  c.restore();
+  c.beginPath();c.moveTo(-2,1);c.bezierCurveTo(9,0,L-8,5,L+1,12);
+  c.lineTo(L-6,11);c.lineTo(L-5,15);c.bezierCurveTo(L-12,13,6,8,-2,4);
+  finish(silk(L,5));
+  c.save();c.translate(0,a*4);c.rotate(.12*a);
+  c.beginPath();c.moveTo(0,-2);c.bezierCurveTo(L*.6,-H*.5,L*.95,-H*1.35,L,-H*.68);
+  c.bezierCurveTo(L+3,4,L*.81,7,0,2);finish(gradient([L*.55,-H],[L*.68,5],[red(.74*v),red(.2*v),red(.07*v),red(.78*v)]));
+  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(L*.4,-H*.56,L*.89,-H*1.46,L,-H*.68);
+  c.bezierCurveTo(L*.8,-H*.59,L*.47,0,0,2);finish(silk(L,-H*.35));
+  c.beginPath();c.moveTo(1,1);c.bezierCurveTo(L*.44,2,L*.87,1,L,-H*.68);
+  c.bezierCurveTo(L+4,2,L*.88,8,1,3);finish(gradient([0,2],[L,0],[red(.36*v),red(.84*v),red(.47*v),rgb(222,83,60,v),red(.55*v)]));
+  c.restore();c.restore()
  }
  if(t<.68){
   c.save();c.translate(...P(0,0,64));const s=1-ease((t-.23)/.45);c.scale(s,s);
