@@ -3789,6 +3789,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #egionHead svg{transition:transform .61s cubic-bezier(.27,.03,.19,1) .055s}
 }
 @keyframes egionBreathe{0%,100%{translate:0 1.55%}50%{translate:0 -1.55%}}
+#egionGlass.speaking.dealing #egionText.family{inset:10% 51% 10% 5%;font-size:3.55cqw;text-wrap:balance}
+#egionText:is(.mother,.momTitle){color:#ffe2ae;text-shadow:0 0 .35cqw #ffd49a,0 0 1.4cqw #ffb06480}
 #egionText.diana:not(.dots){color:#ffc3df;-webkit-text-stroke:.016em currentColor;text-shadow:0 0 .28cqw #ffaacfaa,0 0 1.2cqw #ff90cb82,0 0 3cqw #ff69ac55}
 #egionText.radio:not(.dots){font-size:3.4cqw;font-style:italic;letter-spacing:.045em}
 #egionGlass.speaking.dealing #egionHead{transform:translate(-50%,-50%) translate3d(23cqw,12.31%,0) scale(1.1077)}
@@ -4507,19 +4509,38 @@ html[data-interlude] #cardControls{display:none}
    },8000);
    later(()=>{
     silenceClip();line.classList.remove('visible');
-    later(()=>{
-     intercom();replace('На этот раз это была не я, честно.','diana');
-     later(()=>line.classList.remove('visible'),phraseDelay);
-     later(()=>{
-      lower(false);actor.cue({emotion:'Спокойствие',gaze:[-1,0]});
-      replace('Выбирай карту.','');deck.hidden=false;
-      if(!reduced)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
-      later(()=>{
-       playingCard=false;cards.forEach(({b})=>b.disabled=false);chooseMode();
-      },reduced?0:760);
-     },phraseDelay+520);
-    },350);
+    later(()=>conversation(0),350);
    },8000+phraseDelay);
+  }
+  const dialogue=[
+   ['На этот раз это была не я, честно.',null,-1,'diana'],
+   ['Ну а кто еще кроме тебя мог включить...'],
+   ['Так погоди...','Скепсис',0],
+   ['Мам?','Скепсис',-1],
+   ['Хах, да это была я.','Удивление',-1,'mother'],
+   ['Поздравление от мамы',null,-1,'momTitle'],
+   [null,'Удивление',0],
+   ['Внезапно...'],
+   ['Окей...']
+  ];
+  function conversation(i){
+   if(i===dialogue.length){
+    lower(false);actor.cue({emotion:'Спокойствие',gaze:[0,0]});
+    replace('Выбирай карту.','');deck.hidden=false;
+    if(!reduced)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
+    later(()=>{
+     playingCard=false;cards.forEach(({b})=>b.disabled=false);chooseMode();
+    },reduced?0:760);
+    return;
+   }
+   const [text,emotion,y,role='']=dialogue[i];
+   if(emotion)actor.cue({emotion,gaze:[0,y]});
+   if(role==='diana'||role==='mother')intercom();
+   if(text){
+    replace(text,'family '+role);
+    later(()=>line.classList.remove('visible'),phraseDelay-320);
+   }else line.replaceChildren();
+   later(()=>conversation(i+1),text?phraseDelay:3000);
   }
   if(!audible()){start(false);return}
   try{connect();connectClips()}catch{}
