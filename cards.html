@@ -2113,6 +2113,7 @@ function zApproach(a){
  zShake(a);
  // One shared approach. Keep the door operable until the actual crossing.
  a.passGain=zImpactSound(a,a.sounds?.[1]);
+ if(a.story&&a.yin)document.dispatchEvent(new Event('egion-approach'));
  if(a.story&&!a.yin)approachStoryYang(a);
  a.timer=setTimeout(()=>zStrike(a),1000);
 }
@@ -3608,7 +3609,7 @@ html[data-interlude]:is(.sif-room-projection,.at07,.yaw07,[data-tripped]) #egion
 html[data-interlude][data-egion=blackout] :is(#officeScene,#coffee27){filter:brightness(.105) saturate(.5)!important}
 html[data-interlude] :is(.lamp-switch,.wall-power,.wall-tools,.pinbox,.pinZoom,.inspectHit){visibility:hidden!important}
 html[data-interlude=strike] #sifWarmFront{visibility:visible!important}
-html[data-preview]:not([data-interlude]) #egionStage{background:#010306;--ex:50%;--ey:calc(50% - 26px);--screenW:min(100vw,calc((100dvh - 52px)*1.76));--screenH:min(56.82vw,calc(100dvh - 52px))}
+html[data-preview]:is(:not([data-interlude]),[data-interlude=strike][data-z336=yin]) #egionStage{background:#010306;--ex:50%;--ey:calc(50% - 26px);--screenW:min(100vw,calc((100dvh - 52px)*1.76));--screenH:min(56.82vw,calc(100dvh - 52px))}
 html[data-preview] #egionGuest p{font-size:3.5cqw;color:white;margin:0;text-shadow:0 0 1cqw #fff9}
 #egionStage{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:none;outline:0;box-shadow:none;background:transparent;overflow:hidden;transform:none;animation:none;color:white;--ex:calc(50% + var(--camX,0px));--ey:calc(50% + var(--camY,0px))}
 #egionStage::backdrop{background:transparent}
@@ -4203,10 +4204,11 @@ html[data-interlude] #cardControls{display:none}
   document.dispatchEvent(new CustomEvent('egion-office',{detail}));
   return detail;
  }
- function pairScene(resume){
-  deck.hidden=true;line.classList.remove('visible');
-  glass.classList.remove('dealing');
-  actor?.cue({emotion:'Спокойствие',gaze:[0,0]});
+ function pairScene(resume,reduced){
+  // The actual final second of Yin's flyby drives the return to the deck.
+  document.addEventListener('egion-approach',()=>{
+   later(()=>glass.classList.remove('watching'),reduced?800:380);
+  },{once:true});
   stage.close();stage.show();
   function pass(code){
    root.dataset.interlude='strike';
@@ -4264,6 +4266,10 @@ html[data-interlude] #cardControls{display:none}
   }
   document.addEventListener('egion-trip',()=>{
    root.dataset.interlude='walk';root.dataset.egion='blackout';
+   // Only change Shark's pose once the tripped panel has hidden the screen.
+   deck.hidden=true;line.classList.remove('visible');
+   glass.classList.remove('watching','dealing');guest.replaceChildren();
+   actor?.cue({emotion:'Спокойствие',gaze:[0,0]});
    stage.classList.remove('lit');mapTrack.pause();cue(cut,.94);
    document.dispatchEvent(new Event('egion-monitor-on'));
    document.addEventListener('egion-repaired',()=>{
@@ -4318,21 +4324,20 @@ html[data-interlude] #cardControls{display:none}
     if(preview&&from)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
     glass.classList.add('watching');
     if(!reduced)later(()=>{b.classList.remove('spotlight');resetFall()},520);
-    later(()=>{
-     const second=cards.filter(c=>c.b.dataset.open).length===2;
-     if(second){deck.hidden=true;line.classList.remove('visible')}
+    const duration=preview?4600:3000;
+    function resume(){
+     playingCard=false;
+     cards.forEach(c=>c.b.disabled=false);
+     b.focus({preventScroll:true});
+     if(cards.every(c=>c.b.dataset.open))ready();
+    }
+    if(cards.filter(c=>c.b.dataset.open).length===2){
+     // Start the 2.35 s approach under the greeting. Allow 200 ms of fully visible cards.
+     later(()=>pairScene(resume,reduced),duration-2350+(reduced?200:620));
+    }else later(()=>{
      glass.classList.remove('watching');
-     later(()=>{
-      guest.replaceChildren();
-      function resume(){
-      playingCard=false;
-      cards.forEach(c=>c.b.disabled=false);
-      b.focus({preventScroll:true});
-      if(cards.every(c=>c.b.dataset.open))ready();
-      }
-      if(second)pairScene(resume);else resume();
-     },reduced?0:450);
-    },preview?4600:3000);
+     later(()=>{guest.replaceChildren();resume()},reduced?0:450);
+    },duration);
    }
    if(reduced)greet();
    else later(()=>{
