@@ -1291,23 +1291,12 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  window.addEventListener('blur',resetAim);
  window.addEventListener('resize',()=>{if(opened){roomGeometry();rearGeometry();aim()}},{passive:true});
  const shift=(x,y,z=0)=>'translate3d('+x+'px,'+y+'px,'+z+'px) ';
- // Keep the live Egion glass on the same photographic plane as the terminal.
- let projectedStage=null;
- function projectGlass(yaw){
+ // The non-modal display is a child of the physical front rig throughout
+ // the office scene. Only fade the peripheral shade, never the display.
+ function shadeGlass(yaw){
   if(!root.hasAttribute('data-interlude'))return;
-  const stage=projectedStage??=document.getElementById('egionStage');
-  stage.classList.toggle('projecting',yaw<58);
-  if(yaw>=58)return;
-  stage.style.setProperty('--glassPose',frontRig.style.transform);
-  const a=clamp(yaw/58,0,1);
-  stage.style.setProperty('--shade',String(1-a*a*(3-2*a)));
- }
- function resetGlass(){
-  if(!projectedStage)return;
-  projectedStage.classList.remove('projecting');
-  projectedStage.style.removeProperty('--glassPose');
-  projectedStage.style.removeProperty('--shade');
-  projectedStage=null;
+  const a=clamp(yaw/36,0,1);
+  frontRig.style.setProperty('--egShade',String(1-a*a*(3-2*a)));
  }
  function pose(i){
   if(previous===i)return;
@@ -1340,7 +1329,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   }
   frontRig.style.visibility=yaw<58?'visible':'hidden';
   if(yaw<58)frontRig.style.transform=camera+'rotateY('+yaw+'deg) '+shift(-x*f0,0,-(1-z)*f0);
-  projectGlass(yaw);
+  shadeGlass(yaw);
   scene.style.visibility=yaw>26?'visible':'hidden';
   if(yaw>26)scene.style.transform='translate(-50%,-50%) '+camera+'rotateY('+(yaw-90)+'deg) '+shift(z*fr,0,-(1-x)*fr);
   view.dataset.yaw=yaw.toFixed(2);view.dataset.facing='turn';
@@ -1357,7 +1346,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    view.dataset.transitioning='false';view.dataset.yaw=i?'90.00':'0.00';
    if(!i){finishExit();return false}
    view.dataset.facing='right';view.dataset.arrived='true';
-   resetGlass();frontRig.style.visibility='hidden';scene.style.visibility='visible';
+   frontRig.style.removeProperty('--egShade');frontRig.style.visibility='hidden';scene.style.visibility='visible';
    film.hidden=true;lastPosition='';if(!edgeHeld)view.querySelector('.wall-return').focus({preventScroll:true});requestAnimationFrame(refreshEdgeHint);
   }else{
    const a=1-Math.pow(.925,dt/16.67);
@@ -1368,7 +1357,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   return true;
  }
  function finishExit(){
-  resetGlass();
+  frontRig.style.removeProperty('--egShade');
   opened=false;view.hidden=true;turn.hidden=false;mat.hidden=true;film.hidden=true;rearMode='side';view.dataset.rear='side';rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=false;
   view.dataset.facing='front';root.classList.remove('sif-room-projection');
   frontRig.style.transform='';frontRig.style.visibility='';
@@ -2073,6 +2062,8 @@ function zShake(a){
  root.dataset.shaking='';
  last=0;rearDirty=true;
  a.shake=document.body.animate(frames,{duration:2000,easing:'linear'});
+ // The modal is in the browser's top layer until impact.
+ if(a.story&&a.yin)document.getElementById('egionStage').animate(frames.slice(0,26).map(f=>({...f,offset:f.offset*2})),{duration:1000,easing:'linear'});
  a.shake.onfinish=a.shake.oncancel=()=>{delete root.dataset.shaking};
 }
 // Одна неподвижная экспозиция. Белый пик уходит быстрее лучей.
@@ -3296,7 +3287,7 @@ document.addEventListener('keydown',e=>{
    if(!back){
     frontRig.style.visibility=yaw<58?'visible':'hidden';
     if(yaw<58)frontRig.style.transform=cam+'rotateY('+(-yaw)+'deg) translateZ('+(-startW/lens)+'px) scaleY('+(startW*9/(16*startH))+') translateY('+offset+'px)';
-    projectGlass(yaw);
+    shadeGlass(yaw);
    }
   }
  }
@@ -3348,7 +3339,7 @@ document.addEventListener('keydown',e=>{
    facing07=entering;left07.hidden=!entering;
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
-   resetGlass();fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
+   frontRig.style.removeProperty('--egShade');fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
    room07.style.transform='';left07.style.visibility='';stone07.style.opacity='';
    // Не передавать остаточный угол в плавное приближение щитка.
    if(facing07)void room07.offsetWidth;
@@ -3629,10 +3620,12 @@ html[data-egion] :is(#officeDust,#sifWarmFront,#loginScreen,#powerControl,#sifPw
 html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:brightness(.44) saturate(.65)!important}
 html[data-egion]:not([data-interlude=walk]):not([data-interlude=door]) :is(.sif-edge,#sifTurnRight){visibility:hidden!important}
 html[data-interlude] #egionStage{pointer-events:none;z-index:2147483640}
-html[data-interlude]:is(.at07,[data-tripped],[data-egion=blackout]) #egionStage,
-html[data-interlude]:is(.sif-room-projection,.yaw07) #egionStage:not(.projecting){display:none!important}
-#egionStage.projecting::before{opacity:var(--shade,1)}
-#egionStage.projecting #egionGlass{left:50%;top:50%;transform:translate(-50%,-50%) var(--glassPose);transform-origin:center;backface-visibility:hidden;will-change:transform}
+html[data-interlude]:is(.at07,[data-tripped],[data-egion=blackout]) #egionStage{display:none!important}
+html[data-interlude]:is(.sif-room-projection,.yaw07) #sifFrontRig #egionStage{
+ position:absolute;overflow:visible;--ex:50%;--ey:50%
+}
+#sifFrontRig #egionStage::before{opacity:var(--egShade,1)}
+html[data-interlude].sif-room-projection #sifFrontRig{z-index:2147482039}
 html[data-interlude] :is(#sifTurnFilm,#fly07){filter:saturate(.65)}
 html[data-interlude][data-egion=blackout] :is(#officeScene,#coffee27){filter:brightness(.105) saturate(.5)!important}
 html[data-interlude] :is(.lamp-switch,.wall-power,.wall-tools,.pinbox,.pinZoom,.inspectHit){visibility:hidden!important}
@@ -4233,11 +4226,15 @@ html[data-interlude] #cardControls{display:none}
   return detail;
  }
  function pairScene(resume,reduced){
-  // The actual final second of Yin's flyby drives the return to the deck.
+  const home=stage.parentNode;
+  // Keep the same modal, layout and right-hand pose until the breaker trips.
   document.addEventListener('egion-approach',()=>{
-   later(()=>glass.classList.remove('watching'),reduced?800:380);
+   glass.classList.remove('watching');
+   if(!reduced)deck.animate([
+    {opacity:0,transform:'translate(-50%,9%)'},
+    {opacity:1,transform:'translate(-50%,0%)'}
+   ],{duration:1160,easing:'cubic-bezier(.2,.6,.35,1)'});
   },{once:true});
-  stage.close();stage.show();
   function pass(code){
    root.dataset.interlude='strike';
    document.dispatchEvent(new CustomEvent('sif-z336',{detail:code}));
@@ -4280,7 +4277,7 @@ html[data-interlude] #cardControls{display:none}
     later(()=>say('Таааак....',-1,1,'Испуг'),4370);
     later(()=>line.classList.remove('visible'),7050);
     later(()=>{
-     stage.close();delete root.dataset.interlude;stage.showModal();
+     stage.close();home.append(stage);delete root.dataset.interlude;stage.showModal();
      say('Выбирай карту.');
      glass.classList.add('dealing');
      later(()=>{
@@ -4294,13 +4291,16 @@ html[data-interlude] #cardControls{display:none}
   }
   document.addEventListener('egion-trip',()=>{
    root.dataset.interlude='walk';root.dataset.egion='blackout';
-   // Only change Shark's pose once the tripped panel has hidden the screen.
+   stage.close();
+   document.getElementById('sifFrontRig').append(stage);
+   stage.show();
    deck.hidden=true;line.classList.remove('visible');
-   glass.classList.remove('watching','dealing');guest.replaceChildren();
-   actor?.cue({emotion:'Спокойствие',gaze:[0,0]});
+   glass.classList.remove('watching');guest.replaceChildren();
    stage.classList.remove('lit');mapTrack.pause();cue(cut,.94);
    document.dispatchEvent(new Event('egion-monitor-on'));
    document.addEventListener('egion-repaired',()=>{
+    glass.classList.remove('dealing');
+    actor?.cue({emotion:'Спокойствие',gaze:[0,0]});
     later(()=>{
      document.dispatchEvent(new Event('egion-reboot'));
      root.dataset.egion='on';stage.classList.add('lit');
@@ -4360,8 +4360,8 @@ html[data-interlude] #cardControls{display:none}
      if(cards.every(c=>c.b.dataset.open))ready();
     }
     if(cards.filter(c=>c.b.dataset.open).length===2){
-     // Start the 2.35 s approach under the greeting. Allow 200 ms of fully visible cards.
-     later(()=>pairScene(resume,reduced),duration-2350+(reduced?200:620));
+     // The return starts with the final second of the approach.
+     later(()=>pairScene(resume,reduced),duration-1350);
     }else later(()=>{
      glass.classList.remove('watching');
      later(()=>{guest.replaceChildren();resume()},reduced?0:450);
