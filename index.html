@@ -2145,6 +2145,7 @@ function zApproach(a){
  zShake(a);
  // One shared approach. Keep the door operable until the actual crossing.
  a.passGain=zImpactSound(a,a.sounds?.[1]);
+ a.approached=true;
  if(a.story&&a.yin)document.dispatchEvent(new Event('egion-approach'));
  if(a.story&&!a.yin)approachStoryYang(a);
  a.timer=setTimeout(()=>zStrike(a),1000);
@@ -2217,6 +2218,13 @@ function zStrike(a){
   zRing.nodes.push(zTone(2450,2260,zRing.sec,.032,'sine',.008));
  }
 }
+document.addEventListener('egion-skip-pass',()=>{
+ const a=zRun;if(!a?.story||a.tripped)return;
+ if(!a.yin){zReset();return}
+ clearTimeout(a.timer);a.shake?.cancel();zHush(a.nodes);
+ if(!a.approached)document.dispatchEvent(new Event('egion-approach'));
+ a.breaker=null;zStrike(a);zHush(a.nodes)
+});
 document.addEventListener('sif-z336',e=>{
  if(zRun||anomaly||!['336-1','336-2'].includes(e.detail))return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
@@ -2683,12 +2691,14 @@ function deskSound(drop){
   }else{hit(0,376,.18,.105);hit(0,1900,.094,.18,true);hit(.063,410,.13,.04)}
  }catch{}
 }
+let giftShake;
+document.addEventListener('egion-settle',()=>{giftShake?.cancel();giftShake=null});
 document.addEventListener('egion-gift',()=>{
  if(giftLive)return;
  giftLive=true;rearDirty=true;deskSound(true);
  if(motion()&&document.body.animate){
   root.dataset.shaking='';
-  const shake=document.body.animate([[0,0],[1,13],[-3,-9],[2,6],[-1,-5],[1,3],[0,-2],[1,1],[0,0]].map(([x,y],i)=>({
+  const shake=giftShake=document.body.animate([[0,0],[1,13],[-3,-9],[2,6],[-1,-5],[1,3],[0,-2],[1,1],[0,0]].map(([x,y],i)=>({
    transform:'translate('+x+'px,'+y+'px) rotate('+x*.095+'deg) scale('+(i===0||i===8?1:1.04)+')',offset:[0,.048,.12,.21,.33,.46,.61,.8,1][i]
   })),{duration:680});
   shake.onfinish=shake.oncancel=()=>{delete root.dataset.shaking}
@@ -2702,14 +2712,19 @@ document.addEventListener('egion-gift',()=>{
  b.onclick=()=>{
   if(!giftLive||b.hidden||busy07||facing07||turning||rearMode!=='back'||root.dataset.interlude!=='gift')return;
   giftHover=0;b.hidden=true;
-  const start=performance.now();
+  let start=performance.now();
   function openFrame(now){
    if(!giftLive)return;
    giftTime=motion()?Math.min(3.23,Math.max(0,now-start)/1000):3.23;
    giftSprite(rearLightTargets());
    if(giftTime<3.23)giftFrame=requestAnimationFrame(openFrame);
-   else deskSound(false)
+   else{deskSound(false);document.dispatchEvent(new Event("egion-unwrapped"))}
   }
+  document.dispatchEvent(new CustomEvent('egion-unwrapping',{detail:()=>{
+   cancelAnimationFrame(giftFrame);
+   const now=performance.now();
+   start=now-(giftTime<1.38?1381:3231);openFrame(now)
+  }}));
   openFrame(start)
  };
  giftSprite(rearLightTargets());warmRoom()
@@ -4098,7 +4113,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 #egionGlass .visible{opacity:1!important}
 </style>
-<dialog id="egionStage" aria-label="Egion"><div id="egionGlass">
+<style>
+#egionStage.instant,#egionStage.instant *{transition:none!important}
+#egionSkip{all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
+#egionSkip:is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
+#egionSkip[hidden]{display:none!important}
+#egionSkip::before,#egionSkip::after{display:none!important}
+</style><dialog id="egionStage" aria-label="Egion"><button id="egionSkip" type="button" hidden>Пропустить »</button><div id="egionGlass">
 <canvas id="sharkInk" width="960" height="540" aria-hidden="true"></canvas><canvas id="sharkIntro" width="960" height="540" aria-label="SHARK ПРЕДСТАВЛЯЕТ"></canvas>
 <div id="egionGuest" role="status" aria-live="polite"></div>
 <div id="egionDeck" hidden role="group" aria-label="Выбор карты"></div>
@@ -4246,7 +4267,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const from=current,prev=look,start=performance.now(),[, ,left,right=left]=moods[index];
    const duration=from[0].every((v,i)=>v===left[i])&&from[1].every((v,i)=>v===right[i])?320:500;
    function step(now){
-    const t=reduced?500:now-start,p=ease(t/500);
+    const t=reduced||document.getElementById("egionStage").classList.contains("instant")?500:now-start,p=ease(t/500);
     current=t>=duration?[left,right]:[blend(from[0],left,p),blend(from[1],right,p)];
     look=blend(prev,aim,smooth(t/245));paint(lidAt(now-blinkStart));
     if(t<duration)frame=requestAnimationFrame(step);else idle()
@@ -4576,7 +4597,72 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  document.addEventListener('visibilitychange',syncScene);
  document.addEventListener('egion-end',()=>{cancelAnimationFrame(raf);tracks.forEach(a=>{a.pause();a.currentTime=0})});
  let page=0,session=0,ending=false,started=false;
- const later=(fn,ms)=>{const s=session;setTimeout(()=>{if(s===session&&stage.open)fn()},ms)};
+ const skip=document.getElementById('egionSkip'),pending=new Set();
+ let skipping=false,manualSkip=null;
+ function refreshSkip(){
+  skip.hidden=!stage.open||!!fadeAt||(!manualSkip&&ending&&next.disabled&&![...pending].some(j=>j.step));
+ }
+ function setSkipAction(fn){manualSkip=fn;refreshSkip()}
+ function resetSkip(){
+  for(const job of pending)clearTimeout(job.id);
+  pending.clear();setSkipAction(null)
+ }
+ // Only story beats advance. Office input checks run on the real clock.
+ function scheduleBeat(fn,ms,step=true){
+  const job={fn,step,at:performance.now()+ms,stamp:session};
+  pending.add(job);
+  job.fire=()=>{
+   if(!pending.delete(job)||session!==job.stamp||!stage.open)return;
+   fn();refreshSkip()
+  };
+  job.id=setTimeout(job.fire,ms);
+  refreshSkip();
+  return ()=>{clearTimeout(job.id);pending.delete(job);refreshSkip()}
+ }
+ const later=(fn,ms)=>scheduleBeat(fn,ms);
+ const aux=(fn,ms)=>scheduleBeat(fn,ms,false);
+ const join=(fn,ms)=>skipping?fn():later(fn,ms);
+ function poll(fn,ms){
+  const s=session;
+  setTimeout(()=>{if(s===session&&stage.open)fn()},ms)
+ }
+ function advanceBeat(){
+  const jobs=[...pending].sort((a,b)=>a.at-b.at),target=jobs.find(j=>j.step);
+  if(!target)return;
+  // Preserve relative spacing for the remaining beats of a timed sequence.
+  for(const job of jobs){
+   clearTimeout(job.id);
+   if(job.at>target.at){
+    const delay=job.at-target.at;
+    job.at=performance.now()+delay;job.id=setTimeout(job.fire,delay)
+   }else job.fire()
+  }
+  if(target.fn===ready&&!next.disabled)next.onclick()
+ }
+ skip.onclick=()=>{
+  if(skipping||skip.hidden||!stage.open)return;
+  skipping=true;stage.classList.add('instant');
+  try{
+   if(!ending){
+    resetSkip();started=true;root.dataset.egion='on';stage.classList.add('lit');
+    document.dispatchEvent(new Event('egion-monitor-on'));
+    cut.pause();introTime=11;if(!mapStarted&&audible()){mapStarted=true;leading=mapTrack.readyState<3;level(leading?lead:mapTrack,.21);playMusic()}
+    dialogue()
+   }else if(manualSkip)manualSkip();
+   else if(!next.disabled)next.onclick();
+   else{
+    if(root.dataset.interlude==='strike')document.dispatchEvent(new Event('egion-skip-pass'));
+    advanceBeat()
+   }
+   for(const a of stage.getAnimations?.({subtree:true})||[]){
+    if(Number.isFinite(a.effect?.getComputedTiming().endTime)&&a.playState==='running'&&!falls.includes(a))a.finish()
+   }
+   void stage.offsetWidth;
+  }finally{
+   stage.classList.remove('instant');skipping=false;refreshSkip()
+  }
+ };
+
  // Intercom in the corridor. The dry channel and two early reflections share the same bandpass.
  let pa,actor=null,drawing=false;
  const clips=[new Audio('egion59/pa1.mp3'),new Audio('egion59/pa2.mp3'),new Audio('pa-six.mp3'),new Audio('pa-mom.mp3')];
@@ -4627,19 +4713,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function lower(on){
   if(mapStarted)volumeMusic(on ? .046 : .21)
  }
- function ready(){next.classList.add('visible');next.disabled=false}
+ function ready(){next.classList.add('visible');next.disabled=false;refreshSkip()}
  function replace(text,role){
   const row=document.createElement('span');row.textContent=text;
   line.className='visible greeting '+role;
   line.replaceChildren(row);
-  later(()=>row.classList.add('shown'),30);
+  if(skipping)row.classList.add('shown');else aux(()=>row.classList.add('shown'),30);
  }
  function interruption(index,reply){
   lower(true);intercom();
   const audio=clips[index];
   const length=index===0?4000:6260;
   replace(index===0?'♪ Барбарики — С днём рождения ♪':'НЕ ДОЛГО ЖИВЕТ ШТУРМОВАЯ ПЕХОТА','radio');
-  if(index===1)later(()=>replace('ВОТ ТОЛЬКО МНЕ НРАВИТСЯ ЭТА РАБОТА...','radio'),3300);
+  if(index===1)aux(()=>replace('ВОТ ТОЛЬКО МНЕ НРАВИТСЯ ЭТА РАБОТА...','radio'),3300);
   if(audible()){
    liveClip=audio;audio.currentTime=0;
    audio.play().catch(()=>{});
@@ -4649,10 +4735,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(index===0&&mapStarted){
     volumeMusic(0);
    }
-   later(()=>{
+   join(()=>{
     lower(false);replace(reply,'diana');
     if(index===0)later(ready,620);
-    else later(()=>{line.classList.remove('visible');later(()=>{page++;show()},590)},phraseDelay)
+    else later(()=>{line.classList.remove('visible');join(()=>{page++;show()},590)},phraseDelay)
    },index===0?500:0);
   },length)
  }
@@ -4725,7 +4811,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    {transform:'translate3d(-50%,148%,0)'}
   ],{duration,easing:'cubic-bezier(.333,0,.667,.333)',fill:'forwards'});
   falls.push(fall);
-  fall.onfinish=()=>{if(session===stamp&&stage.open)done()};
+  function land(){
+   if(!fall.onfinish)return;
+   fall.onfinish=null;setSkipAction(null);
+   if(session===stamp&&stage.open)done()
+  }
+  fall.onfinish=land;
+  setSkipAction(()=>{for(const a of falls)a.finish?.();land()});
  }
  const preview=['cards','skip','restart'].find(mode=>new URLSearchParams(location.search).get('egionPreview')===mode);
  function office(seal=false){
@@ -4733,6 +4825,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   document.dispatchEvent(new CustomEvent('egion-office',{detail}));
   return detail;
  }
+ document.addEventListener('egion-unwrapping',event=>{
+  document.body.append(skip);setSkipAction(event.detail)
+ });
+ document.addEventListener('egion-unwrapped',()=>{setSkipAction(null);stage.append(skip)});
  function finale(reduced){
   const script=[
    ['Спокойствие','Ну всё, карты закончились...'],
@@ -4744,7 +4840,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function say(i){
    const [emotion,text,y=0]=script[i];
    actor.cue({emotion,gaze:[0,y]});replace(text,'');
-   later(()=>line.classList.remove('visible'),phraseDelay-320);
+   aux(()=>line.classList.remove('visible'),phraseDelay-320);
    later(()=>i+1<script.length?say(i+1):land(),phraseDelay)
   }
   function land(){
@@ -4754,6 +4850,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    document.dispatchEvent(new Event('egion-gift'));
    later(()=>{
     actor.cue({emotion:'Радость',gaze:[0,0]});
+    if(skipping)document.dispatchEvent(new Event('egion-settle'));
     replace('Твой подарок у тебя за спиной.','');
     root.dataset.interlude='gift'
    },690)
@@ -4762,7 +4859,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   glass.classList.remove('dealing');actor.cue({emotion:'Спокойствие',gaze:[0,0]});
   later(()=>{
    glass.classList.remove('watching');
-   later(()=>{guest.replaceChildren();say(0)},reduced?0:450)
+   join(()=>{guest.replaceChildren();say(0)},reduced?0:450)
   },reduced?0:700)
  }
  function wireScene(resume,reduced){
@@ -4804,7 +4901,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    let done=false;
    function cutPower(){
     if(done)return;
-    done=true;clip.onended=clip.onplaying=null;clip.pause();clip.remove();
+    done=true;setSkipAction(null);clip.onended=clip.onplaying=null;clip.pause();clip.remove();
     root.dataset.interlude='walk';root.dataset.egion='blackout';
     stage.close();document.getElementById('sifFrontRig').append(stage);stage.show();
     stage.classList.remove('lit');joining=false;lead.pause();mapTrack.pause();cue(cut,.94);
@@ -4813,13 +4910,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     document.dispatchEvent(new Event('egion-wire'));
     document.dispatchEvent(new Event('egion-monitor-on'));
    }
-   clip.onended=cutPower;
+   setSkipAction(cutPower);clip.onended=cutPower;
    clip.onplaying=()=>{
     if(!reduced)clip.animate([{transform:'scale(.025)'},{transform:'scale(1.05)',offset:.75},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
-    later(cutPower,1000);
+    poll(cutPower,1000);
    };
-   clip.play().catch(()=>{clip.muted=true;clip.play().catch(cutPower)});
-   later(cutPower,2200);
+   clip.play().catch(()=>{if(done)return;clip.muted=true;clip.play().catch(cutPower)});
+   poll(cutPower,2200);
   }
   function repaired(){
    document.dispatchEvent(new Event('egion-reboot'));
@@ -4827,17 +4924,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    document.dispatchEvent(new Event('egion-monitor-on'));syncScene();
    face('Усталость',-1);
    function wait(){
-    if(document.hidden||!office().front){later(wait,90);return}
+    if(document.hidden||!office().front){poll(wait,90);return}
     root.dataset.interlude='talk';
     stage.close();home.append(stage);delete root.dataset.interlude;stage.showModal();
     later(()=>{
      glass.classList.remove('wireAway');
      later(()=>{
       face('Усталость');say('Кто-то порвал провода симуляции...');
-      later(hide,phraseDelay-350);
+      aux(hide,phraseDelay-350);
       later(()=>{face('Подмигивание');say('Но синяя изолента всё исправила :)')},phraseDelay);
-      later(()=>face('Радость'),phraseDelay+950);
-      later(hide,2*phraseDelay-350);
+      aux(()=>face('Радость'),phraseDelay+950);
+      aux(hide,2*phraseDelay-350);
       later(()=>{
        face('Удивление',-1);glass.classList.remove('wireCenter');glass.classList.add('dealing');
        say('Выбирай карту.');deck.hidden=false;
@@ -4855,7 +4952,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // Keep the same modal, layout and right-hand pose until the breaker trips.
   document.addEventListener('egion-approach',()=>{
    glass.classList.remove('watching');
-   if(!reduced)deck.animate([
+   if(!reduced&&!skipping)deck.animate([
     {opacity:0,transform:'translate(-50%,9%)'},
     {opacity:1,transform:'translate(-50%,0%)'}
    ],{duration:1160,easing:'cubic-bezier(.2,.6,.35,1)'});
@@ -4866,7 +4963,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   function waitFront(door,fn){
    const state=office();
-   if(!state.front||document.hidden||(door&&!state.closed)){later(()=>waitFront(door,fn),90);return}
+   if(!state.front||document.hidden||(door&&!state.closed)){poll(()=>waitFront(door,fn),90);return}
    root.dataset.interlude='talk';
    fn();
   }
@@ -4885,12 +4982,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    ];
    say(...rows[i]);
    if(i+1<rows.length){
-    later(()=>line.classList.remove('visible'),phraseDelay-300);
+    aux(()=>line.classList.remove('visible'),phraseDelay-300);
     later(()=>talk(i+1),phraseDelay);
     return;
    }
    root.dataset.interlude='door';
-   later(()=>{if(root.dataset.interlude==='door')actor?.cue({gaze:[0,0]})},5000);
+   poll(()=>{if(root.dataset.interlude==='door')actor?.cue({gaze:[0,0]})},5000);
    waitFront(true,()=>{
     line.classList.remove('visible');
     later(()=>say('Так, отлично, теперь...'),360);
@@ -4900,7 +4997,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      line.classList.remove('visible');
     },1950);
     later(()=>say('Таааак....',-1,1,'Испуг'),4370);
-    later(()=>line.classList.remove('visible'),7050);
+    aux(()=>line.classList.remove('visible'),7050);
     later(()=>{
      stage.close();home.append(stage);delete root.dataset.interlude;stage.showModal();
      say('Выбирай карту.');
@@ -4915,6 +5012,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    });
   }
   document.addEventListener('egion-trip',()=>{
+   setSkipAction(null);
    root.dataset.interlude='walk';root.dataset.egion='blackout';
    stage.close();
    document.getElementById('sifFrontRig').append(stage);
@@ -4935,6 +5033,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     },2200);
    },{once:true});
   },{once:true});
+  setSkipAction(()=>document.dispatchEvent(new Event('egion-skip-pass')));
   office(true);pass('336-1');
  }
  let cancelMom=null;
@@ -4971,7 +5070,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    done=true;cancelAnimationFrame(frame);voice.onended=voice.onerror=null;
    voice.pause();if(liveClip===voice)liveClip=null;
    heart.classList.remove('shine');hug.classList.remove('shine');
-   cancelMom=null;
+   cancelMom=null;setSkipAction(null);
   }
   function finish(){
    if(done)return;
@@ -4996,6 +5095,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    }
    frame=requestAnimationFrame(tick);
   }
+  setSkipAction(()=>{
+   if(last+1>=captions.length){finish();return}
+   elapsed=captions[last+1][0];previous=performance.now();progress=0;
+   if(!manual)try{voice.currentTime=elapsed}catch{fallback()}
+   paint(elapsed)
+  });
   cancelMom=stop;
   voice.currentTime=0;voice.onended=finish;voice.onerror=fallback;
   if(audible()){
@@ -5011,7 +5116,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   let running=false;
   function start(withAudio){
    if(running||stamp!==session||!stage.open)return;
-   running=true;clip.onplaying=clip.onerror=null;
+   running=true;setSkipAction(null);clip.onplaying=clip.onerror=null;
    if(!withAudio){clip.pause();liveClip=null}
    lower(true);
    if(withAudio)intercom();
@@ -5019,15 +5124,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    line.classList.remove('visible');
    function landed(){deck.hidden=true;resetFall()}
    if(reduced)landed();else dropDeck(cards,null,landed);
-   later(()=>actor.cue({emotion:'Испуг',gaze:[-1,0]}),4000);
-   later(()=>actor.cue({emotion:'Испуг',gaze:[0,-1]}),6000);
+   function glance(time,x,y){
+    if(withAudio&&skipping)try{clip.currentTime=time}catch{}
+    actor.cue({emotion:'Испуг',gaze:[x,y]})
+   }
+   later(()=>glance(4,-1,0),4000);
+   later(()=>glance(6,0,-1),6000);
    later(()=>{
+    if(withAudio&&skipping)try{clip.currentTime=8}catch{}
     actor.cue({emotion:'Злость',gaze:[0,-1]});
     replace('ДИАН! НУ Я ЖЕ ПРОСИЛ!','');
    },8000);
    later(()=>{
     silenceClip();line.classList.remove('visible');
-    later(()=>conversation(0),350);
+    join(()=>conversation(0),350);
    },8000+phraseDelay);
   }
   const dialogue=[
@@ -5056,17 +5166,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(role==='diana')intercom();
    if(text){
     replace(text,'family '+role);
-    later(()=>line.classList.remove('visible'),phraseDelay-320);
+    aux(()=>line.classList.remove('visible'),phraseDelay-320);
    }else line.replaceChildren();
    later(()=>conversation(i+1),text?phraseDelay:3000);
   }
+  setSkipAction(()=>start(false));
   if(!audible()){start(false);return}
   try{connect();connectClips()}catch{}
   liveClip=clip;clip.currentTime=0;
   clip.onplaying=()=>start(true);
   clip.onerror=()=>start(false);
   clip.play().catch(()=>start(false));
-  later(()=>start(false),3000);
+  aux(()=>start(false),3000);
  }
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
@@ -5103,13 +5214,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <path class="seenTick" d="M42 71L62 91L99 49" stroke-width="8" pathLength="1" stroke-dasharray="1 1"/>
      <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
    b.classList.remove('flipping');
-   if(!reduced)b.classList.add('revealing');
+   if(!reduced&&!skipping)b.classList.add('revealing');
    function greet(){
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
     if(preview&&from)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
     glass.classList.add('watching');
-    if(!reduced)later(()=>{b.classList.remove('spotlight');resetFall()},520);
+    if(!reduced){const clean=()=>{b.classList.remove('spotlight');resetFall()};if(skipping)clean();else aux(clean,520)}
     const duration=preview?4600:3000;
     function resume(){
      playingCard=false;chooseMode();
@@ -5129,7 +5240,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      later(()=>pairScene(resume,reduced),duration-1350);
     }else later(()=>{
      glass.classList.remove('watching');
-     later(()=>{guest.replaceChildren();resume()},reduced?0:450);
+     join(()=>{guest.replaceChildren();resume()},reduced?0:450);
     },duration);
    }
    if(reduced)greet();
@@ -5298,23 +5409,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     g.style.opacity=ease((t-route[0].at)/70)*ease((4000-t)/140);
    });
    if(t<4000){dealFrame=requestAnimationFrame(tick);return}
-   overlay.remove();chooseMode();cards.forEach(c=>{
+   setSkipAction(null);overlay.remove();chooseMode();cards.forEach(c=>{
     c.b.disabled=false;
-    if(!reduced)later(()=>c.b.classList.add('drifting'),Math.random()*550);
+    if(!reduced)aux(()=>c.b.classList.add('drifting'),Math.random()*550);
    });
-   drawing=false;level(beam,0);later(()=>beam.pause(),160);
+   drawing=false;level(beam,0);aux(()=>beam.pause(),160);
   }
+  setSkipAction(()=>{cancelAnimationFrame(dealFrame);tick(start+4000)});
   tick(start);
  }
  function animateHead(){
   line.classList.remove('visible');
-  later(()=>{
+  join(()=>{
    if(!window.sharkHead){page++;show();return}
    actor??=sharkHead(document.getElementById('egionHead'));
    const stamp=session;
    drawing=true;beam.playbackRate=.93;cue(beam,.24);
-   later(()=>{drawing=false;level(beam,0);later(()=>beam.pause(),160)},3200);
-   actor.play(()=>{if(session===stamp&&stage.open){page++;show()}});
+   const cancelTrace=aux(()=>{drawing=false;level(beam,0);aux(()=>beam.pause(),160)},3200);
+   const complete=()=>{if(session===stamp&&stage.open){setSkipAction(null);page++;show()}};
+   setSkipAction(()=>{cancelTrace();drawing=false;beam.pause();complete()});
+   actor.play(complete);
   },590)
  }
 
@@ -5349,7 +5463,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),phraseDelay);
    else if(page===8)later(animateHead,phraseDelay);
    else if(page===10)later(()=>{
-    line.classList.remove('visible');later(()=>{page++;show()},500);
+    line.classList.remove('visible');join(()=>{page++;show()},500);
    },phraseDelay);
    else if(page===11)later(deal,380);
    else later(ready,450);
@@ -5360,14 +5474,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(ending||!stage.open)return;
   clips.slice(0,2).forEach(a=>{a.preload="auto";a.load()});
   neon=null;ending=true;beam.pause();video.style.transitionDuration='1.15s';video.style.opacity='0';document.getElementById('sharkInk').style.opacity='0';
-  later(()=>{show()},1220);
+  join(()=>{show()},1220);
  }
  function leave(){
   if(preview){location.reload();return}
   if(!stage.open)return;
   neon=null;cancelAnimationFrame(dealFrame);drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
   silenceClip();
-  fadeAt=performance.now();session++;stage.classList.remove('lit');next.disabled=true;
+  fadeAt=performance.now();session++;resetSkip();stage.classList.remove('lit');next.disabled=true;
   later(()=>{
    clearCards();actor?.stop();stage.querySelector('#egionGlass').classList.remove('speaking');stage.close();delete root.dataset.egion;
    document.dispatchEvent(new Event('egion-end'));
@@ -5378,12 +5492,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  next.onclick=()=>{
   if(next.disabled)return;
   retryMusic();cue(blip,.65);next.disabled=true;line.classList.remove('visible');next.classList.remove('visible');
-  later(()=>{if(++page<lines.length)show();else leave()},590)
+  join(()=>{if(++page<lines.length)show();else leave()},590)
  };
 
  document.addEventListener('egion-start',()=>{
   if(stage.open)return;
-  session++;page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
+  session++;resetSkip();page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
   root.dataset.egion='blackout';stage.classList.remove('lit');
   next.disabled=true;next.classList.remove('visible');line.classList.remove('visible');line.textContent='';
   neon=null;origin=null;introTime=0;painted=-1;video.style.transitionDuration='.35s';video.style.opacity='0';document.getElementById('sharkInk').style.opacity='0';stage.showModal();
