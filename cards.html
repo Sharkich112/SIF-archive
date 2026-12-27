@@ -2523,24 +2523,224 @@ function padSprite32(levels){
  }
  return padTile32;
 }
+// Desk coordinates in the same 836 x 470.5 plane as the tablet.
+function giftArt(c,t,blue,warm,ir,hover){
+ const sat=x=>Math.min(1,Math.max(0,x)),ease=x=>sat(x)**2*(3-2*sat(x));
+ const u=ease((t-1.58)/1.52),lift=ease((t-1.38)/.69),down=ease((t-2.37)/.86);
+ const height=50*(1-down)+42*(lift-down)+Math.sin(Math.PI*u)*9;
+ const angle=.29,co=Math.cos(angle),si=Math.sin(angle);
+ const k=1+hover*.105;
+ function rgb(r,g,b,v=1){
+  const n=k*v;
+  return 'rgb('+[r*(blue*.94+warm+ir*.35),g*(blue+warm*.8+ir),b*(blue*1.16+warm*.63+ir*.43)].map(x=>Math.min(255,Math.round(x*n))).join(',')+')';
+ }
+ const violet=v=>rgb(128,58,189,v),red=v=>rgb(233,23,48,v),rim=v=>rgb(210,172,255,v);
+ function gradient(a,b,colors){
+  const g=c.createLinearGradient(...a,...b);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
+ }
+ function shape(points,color,edge,width=.45){
+  c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+  if(color){c.closePath();c.fillStyle=color;c.fill()}
+  if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke()}
+ }
+ function spot(x,y,w,h,clr){
+  c.save();c.translate(x,y);c.scale(w,h);
+  const g=c.createRadialGradient(0,0,.03,0,0,1);g.addColorStop(0,clr);g.addColorStop(1,'#0000');
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ }
+ function view(x,d,z){return [x*(1+.00079*d),d*.39-z*.945]}
+ function P(x,d,z=0){return view(x*co-d*si,d*co+x*si,z)}
+ function square(p,r,z){return [p(-r,-r,z),p(r,-r,z),p(r,r,z),p(-r,r,z)]}
+ function crate(p,r,z,h,lid){
+  const top=square(p,r,z+h),base=square(p,r,z);
+  for(const i of [1,2,3]){
+   const j=(i+1)%4;if(top[i][0]<=top[j][0])continue;
+   const f=(i===2?.62:.37)*(lid?1.32:1);
+   const v=[top[i],top[j],base[j],base[i]];
+   shape(v,gradient(top[i],top[j],[violet(f*1.2),violet(f),violet(f*.82)]),violet(.23));
+   shape([top[i],base[i]],null,rim(f*.68),.65);
+   if(!lid){
+    const q=Math.max(0,1-lift);
+    c.globalAlpha=q;shape([top[i],top[j],p(j===2?r:-r,r,z+h-3),p(r,i===1?-r:r,z+h-3)],'#0000008c');c.globalAlpha=1;
+   }
+  }
+  shape(top,gradient(top[0],top[2],[violet(1.34),violet(.92),violet(.73)]),rim(.89),.65);
+  if(!lid){
+   const hole=square(p,r-2.2,z+h);
+   shape(hole,gradient(hole[0],hole[2],[violet(.31),violet(.084),violet(.035)]),violet(.34));
+   shape([hole[0],hole[2]],null,violet(.16),.32);
+   shape([hole[0],p(-r+2.2,-r+2.2,z+h-21)],null,violet(.42),.55);
+  }
+ }
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
+ c.setTransform(3,0,0,3,300,510);c.lineJoin='round';c.lineCap='round';
+ spot(-12-warm*16,2,68,23,'#000d');spot(0,5,49,15,'#000e');
+ shape(square(P,32,0),'#000e');
+ if(blue+warm+ir>0)spot(-5,21,45,11,'rgba(88,22,148,'+Math.min(.18,.12*blue+.12*warm)+')');
+ const dx=105*u,dy=11*u,rot=angle-.63*u,tilt=Math.sin(Math.PI*u)*.19;
+ function lidP(x,d,z){
+  const a=Math.cos(rot),b=Math.sin(rot);
+  return view(dx+x*a-d*b,dy+x*b+d*a,z+tilt*x);
+ }
+ if(u>0){
+  c.globalAlpha=u;spot(dx,dy*.39,52+height*.25,18+height*.14,'#000b');
+  c.globalAlpha=u*down;shape(square(lidP,33,0),'#000a');c.globalAlpha=1;
+ }
+ crate(P,31,0,50,false);
+ crate(lidP,33,height,11,true);
+ const satin=(a,b,v)=>gradient(a,b,[red(v*.61),red(v),rgb(255,75,91,v),red(v*.82),red(v*.5)]);
+
+ // Each half unwinds over its edge and folds down to the desk.
+ for(const side of [-1,1,-2,2]){
+  const out=ease((t-.53-(side<0?0:.09)-Math.abs(side)*.06)/.83);
+  const across=Math.abs(side)===1,sg=Math.sign(side);
+  function point(s,w){
+   const r=s<33?s:33,z=61-Math.max(s-33,0);
+   const fall=ease((out*1.42-.42*s/94)),swing=Math.sin(Math.PI*fall);
+   const reach=r+(32+(94-s)*(across?.34:.53)-r)*fall+swing*(27+11*s/94);
+   const a=sg*reach,b=w+Math.sin(s*.088+side)*fall*5;
+   return P(across?a:b,across?b:a,z*(1-fall)+swing*(s<33?12:5)+fall*(1+Math.sin(s*.15)));
+  }
+
+  const points=[0,12,24,33,44,55,66,77,88,94];
+  c.save();
+  if(side<0&&out>.01){
+   const outline=[...square(P,33,61).slice(0,2),P(33,-33,0),P(33,33,0),P(-33,33,0),P(-33,33,61)];
+   c.beginPath();c.rect(-100,-170,300,230);c.moveTo(...outline[0]);
+   outline.slice(1).forEach(p=>c.lineTo(...p));c.closePath();
+   if(out>.35)c.clip('evenodd');
+  }
+  c.globalAlpha=1-.27*out;
+  for(let i=1;i<points.length;i++){
+   const s=points[i-1],e=points[i];
+   if(side<0&&s>=33&&out<=.35)continue;
+   const a=point(s,-5),b=point(s,5);
+   shape([a,b,point(e,5),point(e,-5)],satin(a,b,s<33?1.11:.79),red(.56),.26);
+  }
+  c.restore();
+ }
+ // Silk loops are sampled as strips with a moving fold and a narrow specular ridge.
+ for(const sign of [-1,1]){
+  const a=ease((t-(sign===1?.12:0))/.84);
+  if(a>=1)continue;
+  const center=P(sign*a*a*79,0,62+10*Math.sin(Math.PI*a)-59*a**3);
+  c.save();c.translate(...center);c.scale(sign,1);c.rotate(.13*sign+a*.25);
+  c.globalAlpha=1-ease((a-.72)/.28);
+  const len=26+12*Math.sin(a*Math.PI)-24*a;
+  for(let tail=1;tail>=0;tail--){
+   let prev;
+   for(let j=0;j<=32;j++){
+    const f=j/32,b=f*Math.PI,stretch=a*f*34;
+    const x=tail?f*(23+stretch):len*Math.sin(b)**.8+stretch;
+    const y=tail?13*f+3*Math.sin(b*1.45):(-9*Math.sin(b)-6*Math.sin(b*2))*(1-a)+stretch*.16;
+    const w=tail?4.7:3.3+1.6*Math.sin(b);
+    const p=[x-w*.28,y-w],q=[x+w*.28,y+w];
+    const l=tail?.81+.23*Math.cos(8*f):.84+.37*Math.sin(b*2)+.32*Math.cos(b*5);
+    if(prev)shape([prev[0],p,q,prev[1]],satin(p,q,l),red(l*.94),.34);
+    prev=[p,q];
+   }
+  }
+  c.restore();
+ }
+ if(t<.68){
+  c.save();c.translate(...P(0,0,64));const s=1-ease((t-.23)/.45);c.scale(s,s);
+  c.fillStyle=satin([-6,0],[6,0],1.22);c.beginPath();c.roundRect(-6,-5,12,10,3);c.fill();c.restore();
+ }
+}
+let giftLive=false,giftTile,giftButton,giftKey='',giftTime=0,giftHover=0,giftFrame=0;
+function giftSprite(levels){
+ let blue=.86*levels[0],ir=0;
+ for(let i=1;i<=4;i++){
+  if(usesIR(i-1))ir+=levels[i]*.13;else blue+=levels[i]*.16;
+ }
+ const warm=deskLampOn&&!root.hasAttribute('data-tripped')?.78:0;
+ const key=[giftTime,blue,warm,ir,giftHover].join('/');
+ if(giftKey!==key){
+  giftArt(giftTile.getContext('2d'),giftTime,blue,warm,ir,giftHover);giftKey=key;
+ }
+ return giftTile
+}
+function deskSound(drop){
+ if(document.hidden||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
+  const now=ac.currentTime,buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*.32),ac.sampleRate),data=buf.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  function hit(dt,hz,duration,gain,noise){
+   const t=now+dt,v=ac.createGain(),s=noise?ac.createBufferSource():ac.createOscillator();
+   if(noise){
+    s.buffer=buf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=hz;s.connect(f);f.connect(v)
+   }else{
+    s.frequency.setValueAtTime(hz,t);s.frequency.exponentialRampToValueAtTime(hz*.31,t+duration*.32);s.connect(v)
+   }
+   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(gain,t+.004);
+   v.gain.exponentialRampToValueAtTime(.0001,t+duration);v.connect(ac.destination);s.start(t);s.stop(t+duration)
+  }
+  if(drop){
+   hit(0,142,.97,.65);hit(.006,340,.37,.22);hit(0,3700,.18,.57,true);
+   for(const d of [.083,.16,.245]){hit(d,218,.31,.16/(1+8*d));hit(d,1300,.23,.26,true)}
+  }else{hit(0,376,.18,.105);hit(0,1900,.094,.18,true);hit(.063,410,.13,.04)}
+ }catch{}
+}
+document.addEventListener('egion-gift',()=>{
+ if(giftLive)return;
+ giftLive=true;rearDirty=true;deskSound(true);
+ if(motion()&&document.body.animate){
+  root.dataset.shaking='';
+  const shake=document.body.animate([[0,0],[1,13],[-3,-9],[2,6],[-1,-5],[1,3],[0,-2],[1,1],[0,0]].map(([x,y],i)=>({
+   transform:'translate('+x+'px,'+y+'px) rotate('+x*.095+'deg) scale('+(i===0||i===8?1:1.04)+')',offset:[0,.048,.12,.21,.33,.46,.61,.8,1][i]
+  })),{duration:680});
+  shake.onfinish=shake.oncancel=()=>{delete root.dataset.shaking}
+ }
+ giftTile=makeCanvas(900,690);giftTile.id='giftTray';
+ const b=giftButton=document.createElement('button');b.type='button';b.id='giftOpen';b.setAttribute('aria-label','Развязать ленту и открыть подарок');
+ rearObjects.append(giftTile,b);
+ function highlight(v){if(giftLive&&!b.hidden){giftHover=v;giftSprite(rearLightTargets())}}
+ b.onpointerenter=b.onfocus=()=>highlight(1);
+ b.onpointerleave=b.onblur=()=>highlight(0);
+ b.onclick=()=>{
+  if(!giftLive||b.hidden||busy07||facing07||turning||rearMode!=='back'||root.dataset.interlude!=='gift')return;
+  giftHover=0;b.hidden=true;
+  const start=performance.now();
+  function openFrame(now){
+   if(!giftLive)return;
+   giftTime=motion()?Math.min(3.23,Math.max(0,now-start)/1000):3.23;
+   giftSprite(rearLightTargets());
+   if(giftTime<3.23)giftFrame=requestAnimationFrame(openFrame);
+   else deskSound(false)
+  }
+  openFrame(start)
+ };
+ giftSprite(rearLightTargets());warmRoom()
+});
+document.addEventListener('egion-end',()=>{
+ if(!giftLive)return;
+ cancelAnimationFrame(giftFrame);giftLive=false;giftTime=giftHover=0;giftKey='';
+ giftTile.remove();giftButton.remove();giftTile=giftButton=null;
+});
 function padProject32(ctx,rect,angle,levels){
  if(Math.abs(angle)>63)return;
- const sprite=padSprite32(levels),[x,y,w,h]=rect;
+ projectDesk(ctx,rect,angle,padSprite32(levels),191,272,320,142);
+ if(giftLive)projectDesk(ctx,rect,angle,giftSprite(levels),364,190,300,230);
+}
+function projectDesk(ctx,rect,angle,sprite,X,Y,W,H){
+ const [x,y,w,h]=rect;
  ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- if(!angle)ctx.drawImage(sprite,x+w*191/836,y+h*272/470.5,w*320/836,h*142/470.5);
+ if(!angle)ctx.drawImage(sprite,x+w*X/836,y+h*Y/470.5,w*W/836,h*H/470.5);
  else{
   // Тот же угол и фокусное расстояние, что у заднего стола в обоих поворотах.
   const a=angle*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
   function project(i){
-   const u=(191+i*.5)/836-.5,z=cs+u*lens*sn;
-   return [x+w*(.5+(u*cs-sn/lens)/z),y+h*(.5+(272/470.5-.5)/z),h*142/470.5/z]
+   const u=(X+i)/836-.5,z=cs+u*lens*sn;
+   return [x+w*(.5+(u*cs-sn/lens)/z),y+h*(.5+(Y/470.5-.5)/z),h*H/470.5/z]
   }
   let prev=project(0);
-  for(let j=8;j<=640;j+=8){
+  for(let j=4;j<=W;j+=4){
    const next=project(j),dw=next[0]-prev[0];
    if(dw>0&&prev[0]<ctx.canvas.width&&next[0]>0){
     ctx.save();ctx.translate(prev[0],prev[1]);ctx.transform(1,(next[1]-prev[1])/dw,0,1,0,0);
-    ctx.drawImage(sprite,(j-8)*2.5,0,20,710,0,0,dw+.3,(prev[2]+next[2])/2);ctx.restore()
+    ctx.drawImage(sprite,(j-4)*sprite.width/W,0,4*sprite.width/W,sprite.height,0,0,dw+.3,(prev[2]+next[2])/2);ctx.restore()
    }
    prev=next
   }
@@ -2755,6 +2955,7 @@ document.addEventListener('keydown',e=>{
   }
   // The desk, lamp, cable and shadows now share the same photographic illumination plates.
   padSprite32(deskLevels);
+  if(giftLive)giftSprite(deskLevels);
   zPad(rearCanvas);
   rearScene.dataset.power=t.map(v=>v>0?'1':'0').join('');rearScene.dataset.lamp=String(deskLampOn);
  }
@@ -2764,7 +2965,7 @@ document.addEventListener('keydown',e=>{
  function rearFinish(dest){
   rearMode=dest?'back':'side';rearStep=dest?rearN:0;rearPrev=-1;
   view.dataset.rear=rearMode;view.dataset.transitioning='false';view.dataset.facing=dest?'back':'right';view.dataset.yaw=dest?'180.00':'90.00';
-  film.hidden=true;film.style.opacity='1';rearScene.hidden=!dest;rearBack.hidden=!dest;
+  delete film.dataset.desk;film.hidden=true;film.style.opacity='1';rearScene.hidden=!dest;rearBack.hidden=!dest;
   rearBtn.hidden=!!dest;scene.style.visibility=dest?'hidden':'visible';
   panX=panY=targetX=targetY=pxNorm=pyNorm=0;camLast=0;last=0;lastPosition='';
   scene.style.transform='translate(-50%,-50%)';rearScene.style.transform='translate(-50%,-50%)';
@@ -2793,7 +2994,7 @@ document.addEventListener('keydown',e=>{
   if(!cameraMotion()||!rearReady()){rearFinish(dest);return}
   rearMode='turn';view.dataset.rear='turn';view.dataset.transitioning='true';rearTime=performance.now();rearPrev=-1;
   rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=true;
-  film.hidden=false;mat.hidden=false;scene.style.visibility='visible';
+  film.dataset.desk="true";film.hidden=false;mat.hidden=false;scene.style.visibility='visible';
  }
  function rearTick(now){
   if(rearMode==='back'){
@@ -3350,7 +3551,7 @@ document.addEventListener('keydown',e=>{
    }else showFront07();
    root.classList.add('yaw07');root.classList.remove('at07');
    if(play&&cameraMotion()){
-    const paint=arcPlayer07(back,frames);fly07.hidden=false;
+    const paint=arcPlayer07(back,frames);fly07.dataset.desk=String(back);fly07.hidden=false;
     paint(entering?1:arcLen);
     await new Promise(resolve=>{
      // Первую экспозицию уже вывели. Не держим её лишний такт.
@@ -3647,7 +3848,7 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 </style><style>
 html[data-egion] :is(#officeDust,#sifWarmFront,#loginScreen,#powerControl,#sifPwaControls,#sifMobileFull,#monitor){visibility:hidden!important}
 html[data-egion] :is(#officeScene,#coffee27){transition:none!important;filter:brightness(.44) saturate(.65)!important}
-html[data-egion]:not([data-interlude=walk]):not([data-interlude=door]) :is(.sif-edge,#sifTurnRight){visibility:hidden!important}
+html[data-egion]:not([data-interlude=walk]):not([data-interlude=door]):not([data-interlude=gift]) :is(.sif-edge,#sifTurnRight){visibility:hidden!important}
 html[data-interlude] #egionStage{pointer-events:none;z-index:2147483640}
 html[data-interlude]:is(.at07,[data-tripped],[data-egion=blackout]) #egionStage{display:none!important}
 html[data-interlude]:is(.sif-room-projection,.yaw07) #sifFrontRig #egionStage{
@@ -3658,6 +3859,13 @@ html[data-interlude].sif-room-projection #sifFrontRig{z-index:2147482039}
 html[data-interlude] :is(#sifTurnFilm,#fly07){filter:saturate(.65)}
 html[data-interlude][data-egion=blackout] :is(#officeScene,#coffee27){filter:brightness(.105) saturate(.5)!important}
 html[data-interlude] :is(.lamp-switch,.wall-power,.wall-tools,.pinbox,.pinZoom,.inspectHit){visibility:hidden!important}
+html[data-interlude=gift] #sifWallView .rear-scene button.lamp-switch{visibility:visible!important}
+html[data-interlude=gift] :is(#sifTurnFilm,#fly07)[data-desk=true]{filter:none}
+html[data-interlude=gift] #sifWallView button.padHit32{display:none}
+#sifWallView .rear-objects canvas#giftTray{position:absolute;inset:auto;left:calc(100% * 364 / 836);top:calc(100% * 190 / 470.5);width:calc(100% * 300 / 836);height:calc(100% * 230 / 470.5);object-fit:fill;pointer-events:none}
+#sifWallView button#giftOpen{all:unset;position:absolute;left:50.5%;top:59.4%;width:9.9%;height:20.8%;pointer-events:auto;cursor:pointer}
+#sifWallView button#giftOpen[hidden],#sifWallView button#giftOpen::before,#sifWallView button#giftOpen::after{display:none!important}
+#sifWallView button#giftOpen:focus-visible{outline:1px solid #d5b9fc59}
 html[data-interlude=strike] #sifWarmFront{visibility:visible!important}
 html[data-preview]:is(:not([data-interlude]),[data-interlude=strike][data-z336=yin]) #egionStage{background:#010306;--ex:50%;--ey:calc(50% - 26px);--screenW:min(100vw,calc((100dvh - 52px)*1.76));--screenH:min(56.82vw,calc(100dvh - 52px))}
 html[data-preview] #egionGuest p{font-size:3.5cqw;color:white;margin:0;text-shadow:0 0 1cqw #fff9}
@@ -4337,6 +4545,38 @@ html[data-interlude] #cardControls{display:none}
   document.dispatchEvent(new CustomEvent('egion-office',{detail}));
   return detail;
  }
+ function finale(reduced){
+  const script=[
+   ['Спокойствие','Ну всё, карты закончились...'],
+   ['Покой','А вместе с ними и поздравления.'],
+   ['Удивление','Однако...'],
+   ['Нежность','Это еще не всё.'],
+   ['Радость','Диан? Выкатывай!',-1]
+  ];
+  function say(i){
+   const [emotion,text,y=0]=script[i];
+   actor.cue({emotion,gaze:[0,y]});replace(text,'');
+   later(()=>line.classList.remove('visible'),phraseDelay-320);
+   later(()=>i+1<script.length?say(i+1):land(),phraseDelay)
+  }
+  function land(){
+   stage.close();root.dataset.interlude='landing';
+   document.getElementById('sifFrontRig').append(stage);stage.show();
+   document.dispatchEvent(new Event('egion-reboot'));
+   document.dispatchEvent(new Event('egion-gift'));
+   later(()=>{
+    actor.cue({emotion:'Радость',gaze:[0,0]});
+    replace('Твой подарок у тебя за спиной.','');
+    root.dataset.interlude='gift'
+   },690)
+  }
+  stopTracking();deck.hidden=true;line.classList.remove('visible');
+  glass.classList.remove('dealing');actor.cue({emotion:'Спокойствие',gaze:[0,0]});
+  later(()=>{
+   glass.classList.remove('watching');
+   later(()=>{guest.replaceChildren();say(0)},reduced?0:450)
+  },reduced?0:700)
+ }
  function wireScene(resume,reduced){
   const home=stage.parentNode;
   const clip=document.createElement('video');
@@ -4687,13 +4927,14 @@ html[data-interlude] #cardControls{display:none}
      playingCard=false;chooseMode();
      cards.forEach(c=>c.b.disabled=false);
      b.focus({preventScroll:true});
-     if(cards.every(c=>c.b.dataset.open))ready();
     }
     const openedCount=cards.filter(c=>c.b.dataset.open).length;
     if(openedCount===6){
      sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
     }
-    if(openedCount===4){
+    if(openedCount===9){
+     later(()=>finale(reduced),duration-(reduced?0:700));
+    }else if(openedCount===4){
      later(()=>wireScene(resume,reduced),duration-(reduced?0:700));
     }else if(openedCount===2){
      // The return starts with the final second of the approach.
