@@ -3790,7 +3790,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 @keyframes egionBreathe{0%,100%{translate:0 1.55%}50%{translate:0 -1.55%}}
 #egionGlass.speaking.dealing #egionText.family{inset:10% 51% 10% 5%;font-size:3.55cqw;text-wrap:balance}
-#egionText:is(.mother,.momTitle){color:#ffe2ae;text-shadow:0 0 .35cqw #ffd49a,0 0 1.4cqw #ffb06480}
+#egionGlass.speaking #egionText.momWords{inset:66% 6% 6%;font-size:3.3cqw;line-height:1.24;text-wrap:balance}
+#egionText.momWords span{transition:opacity .2s}
+#egionGlass .momSign{position:absolute;width:15%;top:33%;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none;overflow:visible;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.6);transition:opacity .28s,transform .4s cubic-bezier(.2,.8,.28,1.3)}
+#momHeart{left:18%;color:#ff334b}
+#momHug{left:82%;color:#ffda90}
+#egionGlass .momSign.shine{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.momSign{filter:drop-shadow(0 0 .25cqw currentColor) drop-shadow(0 0 .78cqw currentColor)}
+@media(prefers-reduced-motion:no-preference){
+ #momHeart.shine{animation:momBeat .95s ease-in-out 2}
+ @keyframes momBeat{0%,40%,100%{scale:1}15%{scale:1.09}28%{scale:1.03}}
+}
+@media(prefers-reduced-motion:reduce){#egionGlass .momSign{transition:none}}
+#egionText.mother{color:#ffe2ae;text-shadow:0 0 .35cqw #ffd49a,0 0 1.4cqw #ffb06480}
 #egionText.diana:not(.dots){color:#ffc3df;-webkit-text-stroke:.016em currentColor;text-shadow:0 0 .28cqw #ffaacfaa,0 0 1.2cqw #ff90cb82,0 0 3cqw #ff69ac55}
 #egionText.radio:not(.dots){font-size:3.4cqw;font-style:italic;letter-spacing:.045em}
 #egionGlass.speaking.dealing #egionHead{transform:translate(-50%,-50%) translate3d(23cqw,12.31%,0) scale(1.1077)}
@@ -3882,6 +3894,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <canvas id="sharkInk" width="960" height="540" aria-hidden="true"></canvas><canvas id="sharkIntro" width="960" height="540" aria-label="SHARK ПРЕДСТАВЛЯЕТ"></canvas>
 <div id="egionGuest" role="status" aria-live="polite"></div>
 <div id="egionDeck" hidden role="group" aria-label="Выбор карты"></div>
+<svg id="momHeart" class="momSign" aria-hidden="true" viewBox="0 0 120 120">
+ <path d="M60 101C52 94 13 68 13 40C13 12 46 7 60 32C74 7 107 12 107 40C107 68 68 94 60 101Z"/>
+ <path d="M24 40Q25 27 37 26" stroke-width="2.7"/>
+</svg>
+<svg id="momHug" class="momSign" aria-hidden="true" viewBox="0 0 120 120">
+ <g transform="rotate(-9 60 60)">
+ <circle cx="42" cy="33" r="15"/><circle cx="77" cy="38" r="15"/>
+ <path d="M30 50Q14 57 16 77L20 100M87 55Q104 59 103 80L100 100"/>
+ <path d="M33 59Q53 73 79 60C87 56 93 66 86 72Q55 91 29 74"/>
+ <path d="M90 82Q69 97 41 86Q30 83 33 76M40 89L41 100M79 89L78 100"/>
+ </g>
+</svg>
 <div id="egionHead" hidden></div>
 <div id="egionText" aria-live="polite"></div>
 <button type="button" disabled id="egionNext">Далее <svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 10H30M21 1L30 10L21 19"/></svg></button>
@@ -4326,7 +4350,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  const later=(fn,ms)=>{const s=session;setTimeout(()=>{if(s===session&&stage.open)fn()},ms)};
  // Intercom in the corridor. The dry channel and two early reflections share the same bandpass.
  let pa,actor=null,drawing=false;
- const clips=[new Audio('egion59/pa1.mp3'),new Audio('egion59/pa2.mp3'),new Audio('pa-six.mp3')];
+ const clips=[new Audio('egion59/pa1.mp3'),new Audio('egion59/pa2.mp3'),new Audio('pa-six.mp3'),new Audio('pa-mom.mp3')];
  clips.forEach(a=>a.preload='none');
  let liveClip=null,clipWired=false;
  function connectClips(){
@@ -4653,6 +4677,72 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   },{once:true});
   office(true);pass('336-1');
  }
+ let cancelMom=null;
+ function momGreeting(next){
+  const voice=clips[3],stamp=session;
+  const heart=document.getElementById('momHeart'),hug=document.getElementById('momHug');
+  // The greeting starts at 3.15 s, with 1 s trimmed from the second take.
+  const captions=[
+   [0,'Ха-ха! Да, это я.'],
+   [3.15,'Игорь, поздравляю тебя с днём рождения.'],
+   [6.36,'Желаю тебе всего самого наилучшего,'],
+   [8.78,'в первую очередь, наикрепчайшего здоровья на сто лет вперёд.'],
+   [11.32,'И чтобы тебя окружали только близкие люди, родные,'],
+   [17.36,'чтобы ты был счастлив.'],
+   [19.42,'Простого человеческого счастья.']
+  ];
+  let frame=0,last=-1,side=null,done=false,manual=false,elapsed=0,previous=performance.now(),progress=0;
+  function paint(t){
+   let i=0;
+   while(i+1<captions.length&&t>=captions[i+1][0])i++;
+   if(i!==last){
+    last=i;
+    if(i>0&&glass.classList.contains('dealing'))glass.classList.remove('dealing');
+    replace(captions[i][1],i?'mother momWords':'family mother');
+   }
+   const x=t>=9.5&&t<11.5?-1:t>=14.9&&t<16.9?1:0;
+   if(x!==side){
+    side=x;
+    heart.classList.toggle('shine',x===-1);hug.classList.toggle('shine',x===1);
+    actor.cue({emotion:'Удивление',gaze:[x,x?0:-1]});
+   }
+  }
+  function stop(){
+   done=true;cancelAnimationFrame(frame);voice.onended=voice.onerror=null;
+   voice.pause();if(liveClip===voice)liveClip=null;
+   heart.classList.remove('shine');hug.classList.remove('shine');
+   cancelMom=null;
+  }
+  function finish(){
+   if(done)return;
+   stop();line.classList.remove('visible');
+   if(stamp===session&&stage.open)next();
+  }
+  function fallback(){
+   if(done||manual)return;
+   manual=true;voice.pause();if(liveClip===voice)liveClip=null;
+   previous=performance.now();
+  }
+  function tick(now){
+   if(done)return;
+   if(stamp!==session||!stage.open){stop();return}
+   const dt=Math.max(0,now-previous)/1000;previous=now;
+   if(!document.hidden){
+    if(manual)elapsed+=dt;
+    else if(voice.currentTime>elapsed){elapsed=voice.currentTime;progress=0}
+    else if((progress+=dt)>3)fallback();
+    if(elapsed>=21.4){finish();return}
+    paint(elapsed);
+   }
+   frame=requestAnimationFrame(tick);
+  }
+  cancelMom=stop;
+  voice.currentTime=0;voice.onended=finish;voice.onerror=fallback;
+  if(audible()){
+   try{connect();connectClips();intercom();liveClip=voice;voice.play().catch(fallback)}catch{fallback()}
+  }else fallback();
+  tick(previous);
+ }
  let sixthPending=false;
  function sixthScene(cards,reduced){
   sixthPending=false;playingCard=true;stopTracking();
@@ -4685,15 +4775,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    ['Ну а кто еще кроме тебя мог включить...'],
    ['Так погоди...','Скепсис',0],
    ['Мам?','Скепсис',-1],
-   ['Хах, да это была я.','Удивление',-1,'mother'],
-   ['Поздравление от мамы',null,-1,'momTitle'],
+   [null,null,-1,'mother'],
    [null,'Удивление',0],
    ['Внезапно...'],
    ['Окей...']
   ];
   function conversation(i){
    if(i===dialogue.length){
-    lower(false);actor.cue({emotion:'Спокойствие',gaze:[0,0]});
+    glass.classList.add('dealing');lower(false);actor.cue({emotion:'Спокойствие',gaze:[0,0]});
     replace('Выбирай карту.','');deck.hidden=false;
     if(!reduced)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
     later(()=>{
@@ -4703,7 +4792,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    }
    const [text,emotion,y,role='']=dialogue[i];
    if(emotion)actor.cue({emotion,gaze:[0,y]});
-   if(role==='diana'||role==='mother')intercom();
+   if(role==='mother'){momGreeting(()=>conversation(i+1));return}
+   if(role==='diana')intercom();
    if(text){
     replace(text,'family '+role);
     later(()=>line.classList.remove('visible'),phraseDelay-320);
@@ -4769,7 +4859,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     const openedCount=cards.filter(c=>c.b.dataset.open).length;
     if(openedCount===6){
-     sixthPending=true;clips[2].preload='auto';clips[2].load();
+     sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
     }
     if(openedCount===4){
      later(()=>wireScene(resume,reduced),duration-(reduced?0:700));
@@ -4789,6 +4879,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   },reduced?0:260);
  }
  function clearCards(){
+  cancelMom?.();
   sixthPending=false;clips[2].onplaying=clips[2].onerror=null;
   if(liveClip===clips[2]){silenceClip();lower(false)}
   stopTracking();
@@ -5006,7 +5097,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function dialogue(){
   if(ending||!stage.open)return;
-  clips.forEach(a=>{a.preload="auto";a.load()});
+  clips.slice(0,2).forEach(a=>{a.preload="auto";a.load()});
   neon=null;ending=true;beam.pause();video.style.transitionDuration='1.15s';video.style.opacity='0';document.getElementById('sharkInk').style.opacity='0';
   later(()=>{show()},1220);
  }
