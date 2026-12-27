@@ -4150,9 +4150,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function drawIntro(t){
   if(!video.getContext||t===painted||(t>9.7&&painted>9.7))return;
   if(t<painted)neon=null;
-  const delta=t-painted;painted=t;
+  painted=t;
   const {ink,word,tile,append,arrival}=neon??=makeNeon(),c=video.getContext('2d');
-  c.setTransform(1,0,0,1,0,0);if(t>8.08&&delta<.12)c.clearRect(0,295,960,245);else c.clearRect(0,0,960,540);
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
   const [x,y,f,idx,k]=penAt(t);
   for(let i=0;i<8;i++){
    if(t>=strokes[i][1])append(ink,i,strokes[i][3].length-1);
