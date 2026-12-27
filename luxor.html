@@ -1,4 +1,19 @@
-<!doctype html><html lang="ru"><meta charset=utf-8><title>Luxor · СИФ</title>
+<!doctype html><html lang="ru"><meta charset=utf-8>
+<style id="sif-interaction">
+html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
+body :is(input,textarea,[contenteditable]:not([contenteditable="false"])),body [contenteditable]:not([contenteditable="false"]) *{-webkit-user-select:text!important;user-select:text!important}
+</style>
+<script>
+(()=>{
+ // Keep application mouse handlers and keyboard editing available.
+ document.addEventListener('contextmenu',event=>event.preventDefault(),true);
+ document.addEventListener('selectstart',event=>{
+  const el=event.target.nodeType===3?event.target.parentElement:event.target;
+  if(!el?.isContentEditable&&!el?.closest?.('input,textarea'))event.preventDefault();
+ },true);
+})();
+</script>
+<title>Luxor · СИФ</title>
 <style id="sif-pointer">
 html,html *,html *::before,html *::after,dialog::backdrop{cursor:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIj48ZyBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNC42IDMuMVEzLjEgMi4yIDMuNSA0TDggMjQuMlE4LjQgMjYgOS42IDI0LjVMMTQuMiAxOC41UTE0LjYgMTggMTUuMyAxNy45TDIzIDE2LjlRMjUgMTYuNiAyMy4zIDE1LjRaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEuMikiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIuMjkiLz48cGF0aCBkPSJNNC42IDMuMVEzLjEgMi4yIDMuNSA0TDggMjQuMlE4LjQgMjYgOS42IDI0LjVMMTQuMiAxOC41UTE0LjYgMTggMTUuMyAxNy45TDIzIDE2LjlRMjUgMTYuNiAyMy4zIDE1LjRaIiBmaWxsPSIjMTIxMzE1IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi4xIi8+PC9nPjwvc3ZnPg==") 4 3,default!important}
 </style>

@@ -1,6 +1,21 @@
 <!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<style id="sif-interaction">
+html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
+body :is(input,textarea,[contenteditable]:not([contenteditable="false"])),body [contenteditable]:not([contenteditable="false"]) *{-webkit-user-select:text!important;user-select:text!important}
+</style>
+<script>
+(()=>{
+ // Keep application mouse handlers and keyboard editing available.
+ document.addEventListener('contextmenu',event=>event.preventDefault(),true);
+ document.addEventListener('selectstart',event=>{
+  const el=event.target.nodeType===3?event.target.parentElement:event.target;
+  if(!el?.isContentEditable&&!el?.closest?.('input,textarea'))event.preventDefault();
+ },true);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Шарк · Мимика</title>
 <style>
 *{box-sizing:border-box}
