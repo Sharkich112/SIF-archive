@@ -5110,6 +5110,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   clipWired=true;
  }
  function silenceClip(){
+  stopSixthBeat?.();
   liveClip?.pause();liveClip=null;
   if(pa)pa.volume.gain.value=0;
  }
@@ -5673,6 +5674,41 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }else fallback();
   tick(previous);
  }
+ // Follow the local PA excerpt's playback clock, including seeks and pauses.
+ let stopSixthBeat=null;
+ function sixthBeat(clip){
+  const frames=[{offset:0,transform:'none'}];
+  function hit(at,i,strength){
+   const dir=i%2?-1:1;
+   for(const [ms,x,y,r,z] of [[0,0,0,0,0],[24,5,14,.62,.046],[62,-7,-9,-.45,.032],
+    [98,4,5,.24,.021],[139,-2,-3,-.13,.013],[183,1,1,.05,.006],[221,0,0,0,0]]){
+    const k=strength,d=dir*k;
+    const transform=z?'translate3d('+x*d+'px,'+y*k+'px,0) rotate('+r*d+'deg) scale('+(1+z*k)+')':'none';
+    frames.push({offset:(at+ms)/11200,transform})
+   }
+  }
+  for(let i=0;i<23;i++){
+   hit(320+480*i,i,[1.26,.91,1.08,.96][i%4]);
+   if(i===21)hit(10630,i+1,.76)
+  }
+  const motion=[document.body,stage].map(node=>{
+   const a=node.animate(frames,{duration:11200,fill:'both',id:'sixthBeat'});
+   a.pause();return a
+  });
+  let raf;
+  function follow(){
+   if(liveClip!==clip||!stage.open||clip.ended){stop();return}
+   const time=clip.paused||clip.seeking||!audible()?0:clip.currentTime*1000;
+   for(const a of motion)a.currentTime=time;
+   raf=requestAnimationFrame(follow)
+  }
+  function stop(){
+   cancelAnimationFrame(raf);
+   for(const a of motion)a.cancel();
+   stopSixthBeat=null
+  }
+  stopSixthBeat=stop;follow()
+ }
  let sixthPending=false;
  function sixthScene(cards,reduced){
   sixthPending=false;playingCard=true;stopTracking();
@@ -5688,7 +5724,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    running=true;setSkipAction(null);clip.onplaying=clip.onerror=null;
    if(!withAudio){clip.pause();liveClip=null}
    lower(true);
-   if(withAudio)intercom();
+   if(withAudio){intercom();if(!reduced)sixthBeat(clip)}
    actor.cue({emotion:'Испуг',gaze:[0,0]});
    line.classList.remove('visible');
    function landed(){deck.hidden=true;resetFall()}
