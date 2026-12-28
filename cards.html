@@ -4360,6 +4360,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #cardControls button::before,#cardControls button::after{display:none}
 html[data-interlude] #cardControls{display:none}
 </style><style>
+/* Egion — Artyom interrupts the ninth pick. All objects stay inside the monitor. */
+#egionGlass[data-artem] #egionHead{
+ animation:none!important;transition:none;transform-origin:50% 54%;
+ translate:var(--ax,0cqw) var(--ay,0cqw);rotate:var(--ar,0deg);
+ scale:var(--as,1 1);opacity:var(--ao,1)
+}
+#egionGlass[data-artem] #egionDeck{
+ translate:0 var(--deckY,0cqw);opacity:var(--deckA,1)
+}
+#egionGlass[data-artem] #egionText{transition-duration:.19s}
+#egionGlass[data-artem=bonk] #egionHead .eyes{display:none}
+#egionGlass:not([data-artem=bonk]) .artemEyes{display:none}
+#egionGlass .artemFX,#egionGlass .artemReel,#egionGlass .artemShot,#egionStage .artemFlash{
+ position:absolute;inset:0;pointer-events:none;overflow:hidden
+}
+#egionStage .artemFlash{background:white;opacity:0;z-index:2147483645}
+#egionGlass .artemFX{z-index:9;isolation:isolate}
+#egionGlass .artemFX canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#egionGlass .artemFX [hidden]{display:none!important}
+#egionGlass .artemReel{opacity:0;background:#03070c}
+#egionGlass .artemShot{display:grid;place-items:center;opacity:0;perspective:115cqw}
+#egionGlass .artemShot::before{
+ content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse at 50% 46%,rgb(var(--tint) / .24),transparent 67%),
+ radial-gradient(ellipse 42% 45% at 50% 96%,rgb(var(--tint) / .065),transparent);
+}
+#egionGlass .artemPhoto{position:relative;margin:0;padding:0;transform-origin:50% 55%;border-radius:1.04cqw;
+ background:#050b12;box-shadow:0 2cqw 3.8cqw #0009,0 0 2.5cqw rgb(var(--tint) / .24);
+}
+#egionGlass .artemPhoto::after{content:"";position:absolute;inset:0;border-radius:inherit;
+ box-shadow:inset 0 0 0 max(1px,.087cqw) rgb(var(--tint) / .58),inset 0 0 1.4cqw rgb(var(--tint) / .1)}
+#egionGlass .artemPhoto img{border-radius:inherit;width:100%;height:100%;display:block;object-fit:contain}
 #egionStage.instant,#egionStage.instant *{transition:none!important}
 #egionSkip{all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
 #egionSkip:is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
@@ -4703,6 +4735,7 @@ html[data-interlude] #cardControls{display:none}
  function syncScene(){
   if(!stage.open)return;
   hazyScene?.sync();
+  artemRun?.sync();
   if(pa)pa.volume.gain.value=audible() ? .78 : 0;
   if(liveClip){
    if(!audible())liveClip.pause();
@@ -4821,6 +4854,7 @@ html[data-interlude] #cardControls{display:none}
  }
  function skipScene(){
   if(!canHold())return;
+  if(artemRun){artemRun.finish();return}
   if(!atCards){
    session++;resetSkip();cancelAnimationFrame(dealFrame);
    started=ending=true;drawing=false;root.dataset.egion='on';
@@ -5066,6 +5100,8 @@ html[data-interlude] #cardControls{display:none}
   setSkipAction(()=>{for(const a of falls)a.finish?.();land()});
  }
  let preview='cards';
+ // Optional link for testing this interlude in isolation on the mini-site.
+ const previewArtem=new URLSearchParams(location.search).get('scene')==='artem';
  function office(seal=false){
   const detail={seal};
   document.dispatchEvent(new CustomEvent('egion-office',{detail}));
@@ -5846,6 +5882,297 @@ html[data-interlude] #cardControls{display:none}
   voice.onended=finish;voice.onerror=()=>{fallback=true};
   voice.currentTime=0;voice.volume=1;paint(14);sync();frame=requestAnimationFrame(tick)
  }
+ // One decoded timeline: metal hit + drop at .500, then Artyom from source
+ // 1.250 at 1.900. The next cuts follow 8, 12 and 17 on the original recording.
+ let artemRun=null,artemPending=false,artemFiles=null,artemBed=false;
+ function prepareArtem(){
+  if(artemFiles)return artemFiles;
+  const sound=new Audio();
+  sound.preload='auto';sound.src='egion59/artem.mp3';
+  const pictures=[1,2,3,4].map(n=>{
+   const img=new Image();
+   img.alt='';img.decoding='async';img.src='egion59/artem-'+n+'.png';
+   img.decode?.().catch(()=>{});
+   return img
+  });
+  return artemFiles={sound,pictures}
+ }
+ // Rasterize the chrome and the neon once. Spin the rigid bat, including
+ // the taped grip, around a pivot slightly toward the heavier barrel.
+ function artemBat(){
+  const bat=document.createElement('canvas');bat.width=900;bat.height=256;
+  const c=bat.getContext('2d');c.translate(500,128);c.scale(2,2);
+  const blade=new Path2D('M-122-7 C-60-7 -26-18 25-20 L135-21 Q154-21 154-5 L154 5 Q154 21 135 21 L25 20 C-26 18 -60 7 -122 7 Z');
+  const knob=new Path2D('M-215-5 Q-216-12 -210-13 L-204-13 Q-200-13 -201-7 L-111-7 L-111 7 L-201 7 Q-200 13 -204 13 L-210 13 Q-216 12 -215 5Z');
+  const metal=c.createLinearGradient(0,-21,0,21);
+  ['#c0f1ff','#18426f','#4aa6ce','#f7ffff','#387ba4','#101827','#11233c','#3875aa','#c3faff'].forEach((col,i)=>metal.addColorStop([0,.12,.19,.28,.37,.53,.78,.9,1][i],col));
+  c.lineCap=c.lineJoin='round';
+  for(const [shape,fill] of [[blade,metal],[knob,'#101929']]){
+   c.shadowColor='#12bcff';c.shadowBlur=26;c.lineWidth=5;c.strokeStyle='#37caff';c.stroke(shape);
+   c.shadowBlur=7;c.fillStyle=fill;c.fill(shape);c.lineWidth=2;c.strokeStyle='#f0ffff';c.stroke(shape)
+  }
+  c.shadowBlur=0;c.lineWidth=2.3;c.strokeStyle='#779aba';
+  for(let x=-199;x<-119;x+=8){c.beginPath();c.moveTo(x,-5);c.lineTo(x+6,5);c.stroke()}
+  c.lineWidth=3.1;c.shadowBlur=10;c.shadowColor='#80edff';c.strokeStyle='#b8ffff';
+  c.stroke(new Path2D('M-121-6L-121 6 M-114-6L-114 6 M124-19Q135 0 124 19 M138-18Q149 0 138 18'));
+  c.lineWidth=2;c.strokeStyle='white';c.stroke(new Path2D('M-79-6 Q-9-15 58-15 H108'));
+  return bat
+ }
+ function artemScene(cards,chosen,reduced){
+  artemPending=false;playingCard=true;stopTracking();
+  cards.forEach(c=>c.b.disabled=true);
+  const {sound,pictures}=prepareArtem(),stamp=session;
+  const create=(cls,where,tag='div')=>{
+   const el=document.createElement(tag);el.className=cls;where.append(el);return el
+  };
+  const fx=create('artemFX',glass),reel=create('artemReel',fx),flash=create('artemFlash',stage);
+  fx.setAttribute('aria-hidden','true');flash.setAttribute('aria-hidden','true');
+  const tones=['249 165 91','255 175 96','89 185 255','255 218 151'];
+  const shots=pictures.map((im,i)=>{
+   const panel=create('artemShot',reel),photo=create('artemPhoto',panel);
+   panel.style.setProperty('--tint',tones[i]);
+   const ratio=[400/480,498/282,1,245/180][i];
+   photo.style.width=Math.min(71,ratio*42)+'cqw';
+   photo.style.aspectRatio=String(ratio);photo.append(im);
+   function missing(){
+    if(!photo.isConnected)return;
+    const substitute=pictures.find(p=>p.complete&&p.naturalWidth);
+    if(substitute){photo.replaceChildren(substitute.cloneNode());return}
+    photo.textContent='С днём рождения, Егион!';
+    photo.style.cssText='font:4cqw EgionJost,sans-serif;color:white;text-shadow:0 0 1cqw #a6eaff;box-shadow:none;background:none'
+   }
+   if(im.complete&&!im.naturalWidth)missing();
+   else if(!im.complete)im.addEventListener('error',missing,{once:true})
+   return {panel,photo}
+  });
+  const canvas=create('artemFlight',fx,'canvas'),c=canvas.getContext('2d');
+  canvas.width=1280;canvas.height=720;
+  const bat=artemBat();
+  const pinched=document.createElementNS('http://www.w3.org/2000/svg','path');
+  pinched.setAttribute('class','artemEyes');
+  pinched.setAttribute('d','M278 182L337 208L278 234 M435 182L376 208L435 234');
+  pinched.setAttribute('style','fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round');
+  headBox.querySelector('.eyes').after(pinched);
+  let frame=0,t=0,last=performance.now(),stall=0,ended=false,free=false;
+  let previous='',previousBed=-1,alarm=0,flared=false;
+  // A slow frame must not swallow the white flash or delay muting the score.
+  // Wake once near contact and verify against playback in case of buffering.
+  function contact(){
+   clearTimeout(alarm);
+   if(ended||document.hidden||free||sound.paused||flared||t>=.5)return;
+   const until=.5-sound.currentTime;
+   if(until>0){alarm=setTimeout(contact,Math.max(4,until*1000));return}
+   t=sound.currentTime;paint()
+  }
+  const cap=x=>Math.min(1,Math.max(0,x));
+  const ease=x=>{x=cap(x);return x*x*(3-2*x)};
+  const out=x=>1-(1-cap(x))**3;
+  const end=22.082,fadeEnd=end+1.8;
+  const prop=(el,name,value)=>el.style.setProperty('--'+name,value);
+  function pose(x,y,r,alpha=1,sx=1,sy=1){
+   prop(headBox,'ax',x+'cqw');prop(headBox,'ay',y+'cqw');prop(headBox,'ar',r+'deg');
+   prop(headBox,'ao',alpha);prop(headBox,'as',sx+' '+sy)
+  }
+  function showDeck(a,y){
+   prop(deck,'deckA',a);prop(deck,'deckY',y+'cqw');
+   deck.hidden=a<=0
+  }
+  function spin(u){
+   const f=cap(u/.5);
+   const angle=.49+Math.PI*(3.25*f+.85*f*f-4.1);
+   return [-211+880*f,315-148*Math.sin(f*Math.PI)-139*f,angle]
+  }
+  function drawBat(x,y,r,a){
+   c.save();c.translate(x,y);c.rotate(r);c.globalAlpha=a;
+   c.drawImage(bat,-250,-64,450,128);c.restore()
+  }
+  function flight(){
+   const d=t-.5;
+   c.clearRect(0,0,1280,720);
+   if(d<0){
+    if(reduced){drawBat(645,170,.49,ease(t/.18));return}
+    // Fading streaks follow both ends through the accelerated spin.
+    for(const len of [146,121,-211]){
+     for(let j=12;j>0;j--){
+      c.beginPath();
+      for(const dt of [j,j-1]){
+       const [x,y,a]=spin(t-dt*.006);
+       c.lineTo(x+len*Math.cos(a),y+len*Math.sin(a))
+      }
+      c.lineWidth=(13-j)*(len===146?.84:.28);
+      c.strokeStyle='rgba(102,220,255,'+.46*(1-j/13)**2+')';c.stroke()
+     }
+    }
+    drawBat(...spin(t),1);return
+   }
+   if(reduced)return;
+   if(d<.42)drawBat(669-690*d,176-1200*d+760*d*d,.49-14*d,1-ease((d-.18)/.21));
+   if(d<.65){
+    c.save();c.translate(806,249);
+    c.globalCompositeOperation='lighter';
+    const burst=out(d/.46);
+    c.strokeStyle='rgba(178,240,255,'+.83*(1-burst)+')';c.lineWidth=8-7*burst;
+    c.beginPath();c.arc(0,0,12+240*burst,0,Math.PI*2);c.stroke();
+    for(let i=0;i<32;i++){
+     const a=i*2.39996,p=cap(d/(.25+.39*(i%9)/8)),len=76+31*(i%8);
+     c.save();c.rotate(a);
+     c.globalAlpha=1-p*p;c.fillStyle=i%4?'#adfaff':'#fff4bf';
+     const x=len*(1-(1-p)**2),w=3+49*(1-p)**2;
+     c.beginPath();c.moveTo(x-w,0);c.lineTo(x,-3*(1-p));c.lineTo(x+w*.6,0);c.lineTo(x,3*(1-p));c.fill();
+     c.restore()
+    }
+    c.restore()
+   }
+  }
+  // Each transition has its own trajectory. Only the two participating
+  // images are composited. Positions are sampled from the media clock.
+  const cuts=[.90,8.65,12.65,17.65,end],span=[.65,.78,.8,.82,.76];
+  function photos(){
+   const alpha=ease((t-.85)/.43)*(1-ease((t-end-.42)/.42));
+   reel.style.opacity=alpha;
+   if(!alpha)return;
+   for(let i=0;i<4;i++){
+    const {panel,photo}=shots[i];
+    const enter=cap((t-cuts[i])/span[i]),exit=cap((t-cuts[i+1])/span[i+1]);
+    const a=1-out(enter),b=ease(exit),u=t-cuts[i];
+    panel.hidden=enter<=0||exit>=1;
+    if(panel.hidden)continue;
+    panel.style.opacity=ease(enter)*(1-b);
+    if(reduced)continue;
+    let x=.85*Math.sin(u*1.14+i*2),y=1.03*Math.sin(u*1.83+i),z=1+.016*Math.sin(u*1.08+i*2);
+    let r=1.4*Math.sin(u*.97+i*.84),yaw=0,pitch=0;
+    if(i===0){z-=.25*a+.09*b;y+=5*a-1.6*b;r-=6*a}
+    if(i===1){z+=.14*a;x+=4*a-32*b;y-=3*a;yaw=12*a-65*b;r-=7*b}
+    if(i===2){x+=35*a;yaw=67*a;r+=8*a-9*b;y-=28*b;z-=.18*b}
+    if(i===3){y+=36*a+3*Math.sin(exit*Math.PI)-42*exit*exit;
+     pitch=-42*a;x-=38*exit*exit;z-=.14*a+.38*b;r+=8*a-37*exit*exit}
+    photo.style.transform='translate3d('+x+'cqw,'+y+'cqw,0) rotate('+r+'deg) rotateY('+yaw+'deg) rotateX('+pitch+'deg) scale('+z+')'
+   }
+  }
+  function background(v){
+   if(!mapStarted||v===previousBed)return;
+   previousBed=v;
+   level(mapTrack,v)
+  }
+  function paint(){
+   const elapsed=t-.5;
+   const hit=elapsed>=0;
+   const phase=!hit?'fly':t<1.46?'bonk':t<end?'greeting':t<22.86?'out':t<23.95?'return':t<25.85?'sigh':t<28.55?'thanks':'choose';
+   if(phase!==previous){
+    previous=glass.dataset.artem=phase;
+    if(phase==='fly'){actor.cue({emotion:'Спокойствие',gaze:[-1,0]});line.classList.remove('visible')}
+    if(phase==='return'||phase==='sigh'){
+     actor.cue({emotion:'Прищур',gaze:[-1,0]});
+     if(phase==='sigh')replace('*Вздох*','')
+    }
+    if(phase==='thanks'){actor.cue({emotion:'Усталость',gaze:[-1,0]});replace('Спасибо Артём...','')}
+    if(phase==='choose'){actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','')}
+   }
+   if((t>25.55&&t<25.85)||(t>28.25&&t<28.55))line.classList.remove('visible');
+   // Drop the regular score on impact, bring it back under the fading outro.
+   background(.21*(1-ease((t-.458)/.042)+Math.sin(Math.PI/2*ease((t-end)/1.8))));
+   if(hit&&!flared){
+    flared=true;clearTimeout(alarm);
+    if(elapsed<.65)flash.animate([{opacity:reduced ? .085 : 1},{opacity:0}],{duration:185,easing:'ease-out'})
+   }
+   canvas.hidden=t>1.17;
+   if(!canvas.hidden)flight();
+   if(phase==='bonk'){
+    const p=cap(elapsed/.92),kick=out(elapsed/.145);
+    const squeeze=Math.sin(Math.PI*cap(elapsed/.145));
+    // Recoil, gravity, then one short rebound at the lower edge.
+    const y=p<.62?153*p*p-42*p:32.7732-103*(p-.62)+631*(p-.62)**2;
+    const spin=18*kick+48*p-65*Math.max(0,p-.62);
+    if(!reduced)pose(9*kick+3*p,y,spin,1,1+.12*squeeze,1-.16*squeeze);
+    else pose(0,0,0,1-ease(elapsed/.46));
+    const hide=ease(elapsed/.34);
+    showDeck(1-hide,reduced?0:4.7*hide)
+   }else if(phase==='greeting'||phase==='out'){
+    if(!deck.hidden)showDeck(0,0);
+    if(headBox.style.getPropertyValue('--ao')!=='0')pose(0,0,0,0)
+   }else if(t>=22.86){
+    const p=cap((t-22.86)/1.03),k=1-out(p),settle=Math.sin(Math.PI*p)*(1-p);
+    if(reduced)pose(0,0,0,ease(p));
+    else pose(55*k-9*settle,1.8*k-2.2*settle,14*k-14*settle);
+    const f=ease((t-28.55)/.76);
+    showDeck(f,reduced?0:4.4*(1-f))
+   }
+   photos()
+  }
+  function cleanup(){
+   if(ended)return;
+   ended=true;cancelAnimationFrame(frame);
+   clearTimeout(alarm);sound.onended=sound.onerror=sound.onplaying=null;sound.pause();
+   fx.remove();pinched.remove();flash.remove();
+   delete glass.dataset.artem;
+   for(const name of ['ax','ay','ar','ao','as'])headBox.style.removeProperty('--'+name);
+   deck.style.removeProperty('--deckA');deck.style.removeProperty('--deckY');
+   deck.hidden=false;artemRun=null;setSkipAction(null);lower(false)
+  }
+  function finish(){
+   if(ended)return;
+   cleanup();if(stamp!==session||!stage.open)return;
+   cancelHold();playingCard=false;cards.forEach(c=>c.b.disabled=false);
+   if(previous!=='choose'){
+    actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','')
+   }
+   chooseMode();chosen.focus({preventScroll:true});refreshSkip()
+  }
+  function startFree(){
+   if(ended)return;
+   free=true;sound.pause();last=performance.now()
+  }
+  function sync(){
+   if(ended)return;
+   last=performance.now();sound.muted=!audible();
+   if(document.hidden){sound.pause();return}
+   if(!free&&sound.paused&&!sound.ended){
+    sound.play().catch(()=>{if(!ended&&!document.hidden&&sound.paused)startFree()})
+   }
+  }
+  function step(){
+   const target=[.5,.9,8.65,12.65,17.65,end,22.86,23.95,25.85,28.55].find(at=>at>t+.055);
+   if(!target){finish();return}
+   t=target;stall=0;last=performance.now();
+   if(t>=fadeEnd)startFree();
+   if(!free)try{sound.currentTime=t}catch{startFree()}
+   paint()
+  }
+  function tick(now){
+   if(ended)return;
+   if(session!==stamp||!stage.open){cleanup();return}
+   const dt=Math.max(0,(now-last)/1000);last=now;
+   if(!document.hidden){
+    if(free)t+=dt;
+    else if(sound.currentTime>t){t=sound.currentTime;stall=0}
+    else if((stall+=dt)>5)startFree();
+    if(t>=29.4){finish();return}
+    paint()
+   }
+   frame=requestAnimationFrame(tick)
+  }
+  artemRun={cleanup,finish,sync};
+  if(preview&&!mapStarted&&audible()){
+   try{connect()}catch{}
+   artemBed=mapStarted=true;cue(mapTrack,.21)
+  }
+  setSkipAction(step);
+  if(sound.error)sound.load();
+  sound.onended=()=>{t=Math.max(t,fadeEnd);startFree()};
+  sound.onerror=startFree;sound.onplaying=contact;sound.currentTime=0;
+  paint();sync();frame=requestAnimationFrame(tick)
+ }
+ function showCardFace(b,i,entry,title){
+   const [name,from,color,icon,art]=entry;
+   b.dataset.open='1';b.style.setProperty('--neon',color);
+    b.setAttribute('aria-label','Карта '+(i+1)+' · '+title+' · Просмотрено');
+    b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+     <rect x="16" y="12" width="108" height="156" rx="10" stroke-width="2.8" fill="currentColor" fill-opacity=".08"/>
+     <path stroke-width="1.6" d="M25 51V32L36 21H104L115 32V51 M25 129V148L36 159H104L115 148V129 M43 141H61L70 148L79 141H97"/>
+     <g class="faceArt">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="24" y="24" width="92" height="92" style="mix-blend-mode:${from?"screen":"normal"}"/>`:`<path d="${icon}" stroke-width="3.6"/>`}</g>
+     <path class="seenTick" d="M42 71L62 91L99 49" stroke-width="8" pathLength="1" stroke-dasharray="1 1"/>
+     <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
+ }
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
@@ -5857,6 +6184,7 @@ html[data-interlude] #cardControls{display:none}
    card.checkTimer=setTimeout(()=>{delete b.dataset.checked},1000);
    return;
   }
+  if(artemPending){artemScene(cards,b,reduced);return}
   stopTracking();actor?.cue({emotion:'Спокойствие',gaze:[-1,0]});
   playingCard=true;
   if(!cards.some(c=>c.b.dataset.open))document.dispatchEvent(new Event("egion-first-card"));
@@ -5876,14 +6204,7 @@ html[data-interlude] #cardControls{display:none}
    b.classList.add('flipping');
   }
   later(()=>{
-   b.dataset.open='1';b.style.setProperty('--neon',color);
-    b.setAttribute('aria-label','Карта '+(i+1)+' · '+title+' · Просмотрено');
-    b.innerHTML=`<svg viewBox="0 0 140 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-     <rect x="16" y="12" width="108" height="156" rx="10" stroke-width="2.8" fill="currentColor" fill-opacity=".08"/>
-     <path stroke-width="1.6" d="M25 51V32L36 21H104L115 32V51 M25 129V148L36 159H104L115 148V129 M43 141H61L70 148L79 141H97"/>
-     <g class="faceArt">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="24" y="24" width="92" height="92" style="mix-blend-mode:${from?"screen":"normal"}"/>`:`<path d="${icon}" stroke-width="3.6"/>`}</g>
-     <path class="seenTick" d="M42 71L62 91L99 49" stroke-width="8" pathLength="1" stroke-dasharray="1 1"/>
-     <text x="70" y="129" text-anchor="middle" stroke="none" fill="currentColor" font-family="EgionJost,sans-serif" font-size="${name.length>8?18:21}">${name}</text></svg>`;
+   showCardFace(b,i,entry,title);
    b.classList.remove('flipping');
    if(!reduced&&!skipping)b.classList.add('revealing');
    function greet(){
@@ -5923,6 +6244,8 @@ html[data-interlude] #cardControls{display:none}
     }
     function afterGreeting(duration){
      const openedCount=cards.filter(c=>c.b.dataset.open).length;
+    if(openedCount===7)prepareArtem();
+    if(openedCount===8)artemPending=true;
     if(openedCount===6){
      sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
     }
@@ -5949,6 +6272,8 @@ html[data-interlude] #cardControls{display:none}
   },reduced?0:260);
  }
  function clearCards(){
+  artemRun?.cleanup();artemPending=false;
+  if(artemBed){mapTrack.pause();mapStarted=artemBed=false}
   hazyScene?.cleanup();
   endScene();atCards=false;returning=finalSequence=false;
   cancelMom?.();
@@ -6109,6 +6434,14 @@ html[data-interlude] #cardControls{display:none}
     g.style.opacity=ease((t-route[0].at)/70)*ease((4000-t)/140);
    });
    if(t<4000){dealFrame=requestAnimationFrame(tick);return}
+   if(previewArtem){
+    for(let i=0;i<8;i++){
+     if(i===5){cards[i].guest=gelya;cards[i].b.dataset.gelya='1'}
+     const entry=cards[i].guest||guests[i];
+     showCardFace(cards[i].b,i,entry,'Поздравление от '+entry[1])
+    }
+    artemPending=true;prepareArtem()
+   }
    atCards=true;setSkipAction(null);overlay.remove();chooseMode();cards.forEach(c=>{
     c.b.disabled=false;
     if(!reduced)aux(()=>c.b.classList.add('drifting'),Math.random()*550);
@@ -6177,6 +6510,7 @@ html[data-interlude] #cardControls{display:none}
  }
  function leave(){
   hazyScene?.cleanup();
+  artemRun?.cleanup();
   if(preview){document.getElementById('restart').click();return}
   if(!stage.open)return;
   cancelAnimationFrame(dealFrame);drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
@@ -6206,7 +6540,7 @@ html[data-interlude] #cardControls{display:none}
   if(preview){
    root.dataset.egion='on';stage.classList.add('lit');
    ending=true;page=preview==='skip'?11:10;
-   actor??=sharkHead(document.getElementById('egionHead'));actor.play();
+   actor??=sharkHead(document.getElementById('egionHead'));actor.play(null,previewArtem);
    actor.cue({emotion:'Радость',gaze:[0,0]});
    if(page===11){glass.classList.add('dealing');actor.cue({emotion:'Спокойствие',gaze:[-1,0]})}
    later(show,page===11?0:750);return;
@@ -6237,8 +6571,8 @@ html[data-interlude] #cardControls{display:none}
    document.dispatchEvent(new Event('egion-start'));
   };
   document.getElementById('skip').onclick=()=>restart(true);
-  document.getElementById('restart').onclick=()=>restart(false);
-  restart(false);
+  document.getElementById('restart').onclick=()=>restart(previewArtem);
+  restart(previewArtem);
  }
 })();
 </script></body></html>
