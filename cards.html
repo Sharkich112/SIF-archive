@@ -5492,10 +5492,10 @@ html[data-interlude] #cardControls{display:none}
   const frames=[{offset:0,transform:'none'}];
   function hit(at,i,strength){
    const dir=i%2?-1:1;
-   for(const [ms,x,y,r,z] of [[0,0,0,0,0],[24,5,14,.62,.046],[62,-7,-9,-.45,.032],
-    [98,4,5,.24,.021],[139,-2,-3,-.13,.013],[183,1,1,.05,.006],[221,0,0,0,0]]){
+   for(const [ms,x,y,r] of [[0,0,0,0],[24,5,14,.62],[62,-7,-9,-.45],
+    [98,4,5,.24],[139,-2,-3,-.13],[183,1,1,.05],[221,0,0,0]]){
     const k=strength*0.5,d=dir*k;
-    const transform=z?'translate3d('+x*d+'px,'+y*k+'px,0) rotate('+r*d+'deg) scale('+(1+z*k)+')':'none';
+    const transform=x||y||r?'translate3d('+x*d+'px,'+y*k+'px,0) rotate('+r*d+'deg)':'none';
     frames.push({offset:(at+ms)/11200,transform})
    }
   }
