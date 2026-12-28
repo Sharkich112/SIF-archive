@@ -5628,25 +5628,55 @@ html[data-interlude] #cardControls{display:none}
   for(const [x,y,a] of [[-120,-42,-.45],[-46,-111,-.17],[46,-111,.17],[120,-42,.45]]){
    paw.moveTo(x+32*Math.cos(a),y+32*Math.sin(a));paw.ellipse(x,y,32,49,a,0,tau);paw.closePath()
   }
+  // Draw each foreleg from the pads down past the bottom edge.
+  const arm=new Path2D('M-51 450 L-45 85 Q-46 65 -67 42 C-96 9 -84 -38 -60 -40 C-56 -78 -18 -83 -4 -66 C14 -92 54 -77 55 -40 C85 -44 95 13 66 40 Q46 62 45 85 L53 450Z');
+  const paws=[[87,451,.68,.17,-.22,'#ac89ff'],[243,372,.92,0,.24,'#ff84ca'],[408,486,.75,.32,-.13,'#78ddff'],[575,442,.91,.12,.17,'#e1a1ff'],[757,387,1,.23,-.27,'#ff84ca'],[968,434,.78,.06,-.25,'#78ddff']];
+  function reach(c,s){
+   const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+   for(const [x,y,size,delay,tilt,color] of paws){
+    const u=s-delay;
+    const h=smooth(u/.62)*(1-smooth((u-1.94)/.61));
+    if(!h)continue;
+    const sway=Math.sin(5*u+x);
+    c.save();
+    if(reduced){c.globalAlpha=h;c.translate(x,y)}
+    else c.translate(x+12*h*sway,705+(y-705)*h+9*h*Math.cos(6*u+x));
+    c.rotate(tilt+(reduced?0:.1*sway));c.scale(size,size);
+    c.shadowBlur=16;c.shadowColor=color;c.strokeStyle=color;c.lineWidth=5;
+    c.fillStyle='#160f26';c.fill(arm);c.stroke(arm);
+    c.lineWidth=1.6;c.strokeStyle='#fff5ff';c.stroke(arm);
+    c.translate(0,5);c.scale(.37,.37);c.fillStyle=color;c.fill(paw);c.lineWidth=4;c.stroke(paw);
+    c.restore()
+   }
+  }
   const shards=Array.from({length:145},()=>[random()*tau,random(),random()*20+4,random()]);
   let frame=0,last=0,mode='',ended=false,fallback=false,clock=0,prior=performance.now(),stall=0,shakes=[];
   const logo=[...guest.children];
+  if(!reduced)logo[1].style.transition='opacity .22s';
   canvas.hidden=true;guest.append(canvas);
   glass.classList.add('wireAway');deck.hidden=true;line.classList.remove('visible');
-  lower(true);
+  let intro=3;
+  const previewMusic=preview&&!mapStarted&&audible();
+  if(previewMusic){try{connect()}catch{}mapStarted=true;cue(mapTrack,.21)}
+  function fadeMusic(){
+   if(mapStarted)level(mapTrack,.046+.164*(1-Math.cos(Math.PI*intro/3))/2)
+  }
   function paint(t){
-   const phase=t<29?'logo':t<32?'earth':t<32.55?'blast':t<38?'error':t<42?'logo':'paw';
+   const phase=t<16.78?'logo':t<19.68?'reach':t<29?'logo':t<32?'earth':t<32.55?'blast':t<38?'error':t<43.2?'logo':t<43.63?'paw':t<44.31?'fall':t<47.1?'logo':'paw';
    const changed=phase!==mode;
    if(changed){
     mode=phase;guest.dataset.hazy=phase;
-    canvas.hidden=phase==='logo';logo.forEach(el=>el.style.display=canvas.hidden?'':'none');
-    canvas.setAttribute('aria-label',({earth:'Ростов-на-Дону на планете',blast:'Взрыв планеты',error:'Синий экран ошибки',paw:'Кошачья лапка'})[phase]||'');
+    logo[1].style.opacity=phase==='reach'?'0':'1';
+    canvas.hidden=phase==='logo';
+    canvas.style.background=phase==='reach'?'transparent':'#03070c';
+    logo.forEach(el=>el.style.display=canvas.hidden||phase==='reach'?'':'none');
+    canvas.setAttribute('aria-label',({reach:'Тянущиеся лапы',fall:'Лапка падает',earth:'Ростов-на-Дону на планете',blast:'Взрыв планеты',error:'Синий экран ошибки',paw:'Кошачья лапка'})[phase]||'');
     if(phase==='earth'||phase==='blast')globe()
    }
    if(phase==='logo'||(!changed&&t-last<1/30&&t>=last))return;
    last=t;
    const c=ctx;c.save();c.clearRect(0,0,1080,608);
-   if(phase==='earth'){
+   if(phase==='reach'){reach(c,t-16.78)}else if(phase==='earth'){
     const p=reduced?1:Math.min(1,(t-29)*2.5),scale=1-.32*(1-p)**3;
     c.translate(380,300);c.scale(scale,scale);c.translate(-380,-300);
     c.globalAlpha=Math.min(1,p*3);c.drawImage(base,0,0);
@@ -5680,10 +5710,14 @@ html[data-interlude] #cardControls{display:none}
     ink(c,'Выполнено '+Math.min(100,Math.floor((t-32.55)*19))+'%',112,395,'32px sans-serif','white');
     ink(c,'Код остановки: ROSTOV_VODOKANAL_ERROR',114,510,'23px monospace','#e2f5ff')
    }else{
-    const s=t-42,k=reduced?1:1-Math.exp(-7*s)*Math.cos(11*s);
+    const second=t>=47.1,s=t-(second?47.1:43.2),fall=Math.max(0,t-43.63)*(second?0:1);
+    const k=reduced?1:1-Math.exp(-13*s)*Math.cos(17*s);
+    const y=reduced?0:1360*fall*fall-108*fall;
+    if(reduced&&fall)c.globalAlpha=Math.max(0,1-fall*3);
     const bg=c.createRadialGradient(540,304,0,540,304,360);
     bg.addColorStop(0,'#391130');bg.addColorStop(1,'#03070c');c.fillStyle=bg;c.fillRect(0,0,1080,608);
-    c.translate(540,321);c.scale(k,k);c.rotate(-.16+(reduced?0:.045*Math.sin(s*3)));
+    c.translate(540-(reduced?0:149*fall),321+y);c.scale(k,k);
+    c.rotate((second?.13:-.16)+(reduced?0:.045*Math.sin(s*3)-1.75*fall));
     c.shadowBlur=34;c.shadowColor='#ff509e';c.lineWidth=10;c.strokeStyle='#ff6cbb';c.stroke(paw);
     c.fillStyle='#fa609c2e';c.fill(paw);c.lineWidth=3.5;c.strokeStyle='#fff1fa';c.stroke(paw)
    }
@@ -5709,6 +5743,7 @@ html[data-interlude] #cardControls{display:none}
    ended=true;cancelAnimationFrame(frame);voice.onended=voice.onerror=null;voice.pause();
    for(const a of shakes)a.cancel();
    glass.classList.remove('wireAway');delete guest.dataset.hazy;
+   if(previewMusic){mapTrack.pause();mapStarted=false}
    hazyScene=null;lower(false);setSkipAction(null)
   }
   function finish(){
@@ -5718,24 +5753,31 @@ html[data-interlude] #cardControls{display:none}
   function sync(){
    prior=performance.now();voice.muted=!audible();
    if(document.hidden){voice.pause();return}
-   if(!fallback&&voice.paused&&!voice.ended)voice.play().catch(()=>{if(!ended&&!document.hidden&&voice.paused)fallback=true})
+   if(!intro&&!fallback&&voice.paused&&!voice.ended)voice.play().catch(()=>{if(!ended&&!document.hidden&&voice.paused)fallback=true})
   }
   function tick(now){
    if(ended)return;
    if(session!==stamp||!stage.open){cleanup();return}
    const dt=Math.max(0,(now-prior)/1000);prior=now;
    if(!document.hidden){
+    if(intro>0){
+     intro=Math.max(0,intro-dt);fadeMusic();
+     if(!intro)sync();
+     frame=requestAnimationFrame(tick);return
+    }
     if(fallback)clock+=dt;
     else if(voice.currentTime>clock){clock=voice.currentTime;stall=0}
     else if((stall+=dt)>5){voice.pause();fallback=true}
     if(clock>=37.42){finish();return}
+    if(previewMusic&&clock>36.6)level(mapTrack,.046*Math.max(0,(37.42-clock)/.82));
     paint(clock+14);shake(clock+14)
    }
    frame=requestAnimationFrame(tick)
   }
   hazyScene={cleanup,finish,sync};
   setSkipAction(()=>{
-   const target=[29,32,38,42,49.07].find(t=>t>clock+14+.05);
+   if(intro){intro=0;fadeMusic();sync();return}
+   const target=[16.78,29,32,38,43.2,43.63,47.1,49.07].find(t=>t>clock+14+.05);
    if(!target){finish();return}
    clock=target-14;stall=0;prior=performance.now();
    if(!fallback)voice.currentTime=clock;
@@ -5761,7 +5803,7 @@ html[data-interlude] #cardControls{display:none}
   const card=cards[i],entry=card.guest||guests[i];
   const [name,from,color,icon,art]=entry;
   const isHazy=entry===guests[2];
-  if(isHazy){hazyVoice.preload='auto';if(hazyVoice.readyState===0||hazyVoice.error)hazyVoice.load()}
+  if(isHazy){if(preview&&!mapStarted)mapTrack.preload='auto';hazyVoice.preload='auto';if(hazyVoice.readyState===0||hazyVoice.error)hazyVoice.load()}
   const memeBack=from?null:b.firstElementChild.cloneNode(true);
   const title=from?'Поздравление от '+from:'Мем-карта';
   cards.forEach(c=>c.b.disabled=true);
