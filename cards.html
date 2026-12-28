@@ -5891,7 +5891,9 @@ html[data-interlude] #cardControls{display:none}
   sound.preload='auto';sound.src='egion59/artem.mp3';
   const pictures=[1,2,3,4].map(n=>{
    const img=new Image();
-   img.alt='';img.decoding='async';img.src='egion59/artem-'+n+'.png';
+   img.alt='';img.decoding='async';
+   if(n===1)img.fetchPriority='high';
+   img.src='egion59/artem-'+n+'.webp';
    img.decode?.().catch(()=>{});
    return img
   });
@@ -5930,12 +5932,18 @@ html[data-interlude] #cardControls{display:none}
   const tones=['249 165 91','255 175 96','89 185 255','255 218 151'];
   const shots=pictures.map((im,i)=>{
    const panel=create('artemShot',reel),photo=create('artemPhoto',panel);
+   panel.hidden=true;
    panel.style.setProperty('--tint',tones[i]);
    const ratio=[400/480,498/282,1,245/180][i];
    photo.style.width=Math.min(71,ratio*42)+'cqw';
    photo.style.aspectRatio=String(ratio);photo.append(im);
    function missing(){
     if(!photo.isConnected)return;
+    if(im.src.endsWith('.webp')){
+     im.addEventListener('error',missing,{once:true});
+     im.src='egion59/artem-'+(i+1)+'.png';
+     return
+    }
     const substitute=pictures.find(p=>p.complete&&p.naturalWidth);
     if(substitute){photo.replaceChildren(substitute.cloneNode());return}
     photo.textContent='С днём рождения, Егион!';
