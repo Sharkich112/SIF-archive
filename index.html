@@ -4409,12 +4409,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGlass .vas .vPlay{left:50%;top:50%;translate:-50% -50%;width:13cqw;aspect-ratio:1;border-radius:50%;border:.24cqw solid #b6f7ff;background:#0b2836;box-shadow:0 0 2cqw #36cbff88,inset 0 0 2cqw #36cbff66;transition:scale .18s,filter .18s}
 #egionGlass .vas .vPlay:is(:hover,:focus-visible){scale:1.08;filter:brightness(1.35)}
 .vPlay span{display:block;margin-left:37%;width:39%;height:45%;background:#c9faff;clip-path:polygon(0 0,100% 50%,0 100%)}
-.vLogo{position:absolute;left:40%;top:10%;width:20%;mix-blend-mode:screen;pointer-events:none}
+.vLogo{position:absolute;left:38.5%;top:6%;width:23%;animation:vFloat 4.2s ease-in-out infinite;mix-blend-mode:screen;pointer-events:none}
 .vWords{position:absolute;top:56%;left:12%;width:76%;text-align:center;white-space:pre-line;font:500 4.2cqw/1.12 EgionJost,sans-serif;color:white;text-shadow:0 0 .9cqw #80deff91,0 .2cqw .4cqw black}
 .vTrack{position:absolute;bottom:7%;left:32%;width:36%;height:.18cqw;background:#508fb844}
 .vTrack i{display:block;width:100%;height:100%;transform-origin:left;background:#8eeaff;box-shadow:0 0 .5cqw #43ceff}
 .vTag{font:500 3.9cqw EgionJost,sans-serif;color:#d9f6ff;padding:1.3cqw 3.8cqw;border-block:1px solid #78d7ff70;background:linear-gradient(90deg,transparent,#12374f99,transparent);text-shadow:0 0 1.4cqw #5dc5ff}
 .vRoll{mix-blend-mode:screen}
+@keyframes vFloat{0%,100%{transform:translateY(-4%)}50%{transform:translateY(4%)}}
+.vEq{position:absolute;width:100%;height:3.85cqw;bottom:100%;left:0}
+.vLane{position:absolute;top:100%;height:185%;left:1.75%;color:#a7efff;font:500 1.53cqw/2.98cqw EgionJost,sans-serif;white-space:pre;text-shadow:0 0 .45cqw #53bde2;will-change:transform}
+.vLane:last-child{left:auto;right:1.75%;text-align:right}
+.vLane div:nth-child(4n+1){color:#ffdc91}
+#egionGlass .vas .vPlay.loading span{clip-path:none;border-radius:50%;margin:auto;width:40%;height:40%;background:none;border:4px solid #5ccfff;border-top-color:transparent;animation:vLoad .65s linear infinite}
+@keyframes vLoad{to{transform:rotate(360deg)}}
 #egionStage.instant,#egionStage.instant *{transition:none!important}
 :is(#egionSkip,#egionBack){all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
 :is(#egionSkip,#egionBack):is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
@@ -5963,10 +5970,41 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  // Hazy's source timecodes include the 14 seconds cut before the greeting.
  let vasRun=null;
- const vasSong=new Audio('egion59/vasiliy.mp3');
- vasSong.preload='none';
+ let vasBuffer,vasLoading;
+ function warmVas(){
+  if(vasBuffer||vasLoading)return;
+  connect();
+  if(!ctx)return;
+  vasLoading=fetch('egion59/vasiliy.mp3').then(r=>{
+   if(!r.ok)throw Error('audio');return r.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data)).then(b=>vasBuffer=b).catch(()=>{vasLoading=null})
+ }
+ function vasPlayer(){
+  const meter=ctx.createAnalyser(),gain=ctx.createGain();
+  meter.fftSize=1024;meter.smoothingTimeConstant=.72;meter.minDecibels=-85;meter.maxDecibels=-16;
+  meter.connect(gain);gain.connect(ctx.destination);
+  let node=null,offset=0,start=0;
+  const player={
+   meter,duration:vasBuffer.duration,
+   get currentTime(){return node?Math.min(this.duration,offset+ctx.currentTime-start):offset},
+   set currentTime(t){const running=!!node;this.pause();offset=t;if(running)this.play()},
+   get ended(){return this.currentTime>=this.duration},
+   get paused(){return !node},
+   set muted(v){gain.gain.value=v?0:1},
+   play(){
+    if(node)return Promise.resolve();
+    const res=ctx.state==='running'?Promise.resolve():ctx.resume();
+    node=ctx.createBufferSource();node.buffer=vasBuffer;node.connect(meter);
+    node.onended=()=>{offset=this.duration;node.disconnect();node=null;this.onended?.()};
+    start=ctx.currentTime;node.start(0,offset);return res
+   },
+   pause(){if(node){offset=this.currentTime;node.onended=null;node.stop();node.disconnect();node=null}},
+   dispose(){this.pause();meter.disconnect();gain.disconnect()}
+  };
+  return player
+ }
  function vasGreeting(reduced,complete){
-  const stamp=session,song=vasSong;
+  const stamp=session;let song=null;
   const lyrics=[
    [0,'Пельмени с майонезом'],[1.64,'Вкусные — пипец!'],
    [4.78,'А с кетчупом да с мазиком'],[6.15,'Полный пиздец!'],
@@ -6022,7 +6060,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <path d="M16 912H484M36 860H464" opacity=".5"/>
 </svg></button></div>
    <div class="vScreen" hidden><button type="button" class="vPlay" aria-label="Включить песню Василия"><span></span></button>
-   <div class="vRoll" hidden><canvas class="vEffects" width="1600" height="900"></canvas><img class="vLogo" alt="" src="${faces['./mascot/vasiliy.webp']}"><div class="vWords"></div><div class="vTrack"><i></i></div></div></div>`;
+   <div class="vRoll" hidden><canvas class="vEffects" width="1600" height="900"></canvas><img class="vLogo" alt="" src="${faces['./mascot/vasiliy.webp']}"><div class="vWords"></div><div class="vTrack"><i></i><canvas class="vEq" width="768" height="86"></canvas></div></div></div>`;
   glass.append(host);
   const el=k=>host.querySelector('.v'+k);
   const machine=el('Machine'),cam=el('Camera'),screen=el('Screen'),play=el('Play'),roll=el('Roll'),words=el('Words'),bar=el('Track').firstElementChild;
@@ -6047,6 +6085,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   const flakes=sprite(true),food=sprite(false);
   const particles=Array.from({length:reduced?30:108},(_,i)=>({x:rand()*1600,s:rand(),r:rand()*6.28,turn:rand()*4-2,d:rand(),start:rand()}));
+  const tag=guest.firstElementChild;
+  tag.animate([{opacity:0,transform:'translateY(12px) scale(.93)'},{offset:.21,opacity:1,transform:'none'},{offset:.69,opacity:1,transform:'none'},{opacity:0,transform:'translateY(-18px) scale(1.05)'}],{duration:1100,fill:'both',easing:'linear'});
+  const bins=new Uint8Array(512),eq=el('Eq').getContext('2d');
+  const lanes=[0,1].map(side=>{
+   const lane=document.createElement('div');lane.className='vLane';lane.setAttribute('aria-hidden','true');
+   for(let j=0;j<16;j++){
+    const row=document.createElement('div');row.textContent='□  '+tasks[(j+8*side)%16];lane.append(row)
+   }
+   roll.append(lane);return lane
+  });
+  let turns=[],laneOn=false;
+  function resetTurn(){for(const a of turns)a.cancel();turns=[]}
+  function rotateSite(t){
+   if(t<18.02||t>=20.02){if(turns.length)resetTurn();return}
+   if(!turns.length){
+    const layers=stage.matches(':modal')?[document.body,stage]:[document.body];
+    turns=layers.map(layer=>{
+     const origin=layer===stage?'50% 50%':(innerWidth/2+scrollX)+'px '+(innerHeight/2+scrollY)+'px';
+     const a=layer.animate([0,180,180,360].map((deg,i)=>({rotate:deg+'deg',transformOrigin:origin,offset:[0,.25,.75,1][i],easing:'ease-in-out'})),{duration:2000,fill:'both'});
+     a.pause();return a
+    })
+   }
+   for(const a of turns)a.currentTime=(t-18.02)*1000
+  }
+  function meterPaint(){
+   song.meter.getByteFrequencyData(bins);
+   eq.clearRect(0,0,768,86);
+   for(let i=0;i<96;i++){
+    const f=Math.floor(Math.pow(236,i/96)),v=Math.max(bins[f],bins[f+1])/255,h=2+80*v*v;
+    eq.fillStyle=i/96<song.currentTime/song.duration?'#aaf7ff':'#378fb4';
+    eq.fillRect(i*8+1,86-h,5,h)
+   }
+  }
   function paint(t){
    let i=lyrics.length-1;while(i>0&&lyrics[i][0]>t)i--;
    if(verse!==i){
@@ -6054,8 +6125,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(!reduced)words.animate([{opacity:.25,translate:'0 .65cqw'},{opacity:1,translate:'0 0'}],{duration:125})
    }
    bar.style.transform='scaleX('+cap(t/(song.duration||29.23))+')';
-   const turn=180*(ease((t-18.02)/.5)-ease((t-19.52)/.5));
-   roll.style.transform='rotate('+turn+'deg)';
+   rotateSite(t);
+   if(t>=9.39&&t<13.06){
+    laneOn=true;
+    lanes.forEach((lane,i)=>lane.style.transform='translate3d(0,'+(-100*(t-9.39)/(3.56)+i*2.7)+'%,0)')
+   }else if(laneOn){laneOn=false;lanes.forEach(l=>l.style.transform='')}
    if(t-lastPaint<.031&&t>=lastPaint)return;
    lastPaint=t;c.clearRect(0,0,1600,900);
    const snow=t>=7.23;
@@ -6073,19 +6147,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      c.drawImage(snow?flakes:food,-size/2,-size/2,size,size);c.restore()
     }
    }
-   if(t>=9.39&&t<13.06){
-    c.globalAlpha=ease((t-9.39)/.12)*(1-ease((t-12.89)/.17));
-    c.font='600 25px EgionJost, sans-serif';c.shadowColor='#65d8ff';c.shadowBlur=6;
-    for(let side=0;side<2;side++){
-     c.textAlign=side?'right':'left';
-     for(let j=0;j<16;j++){
-      const y=990-((t-9.39)*(reduced?160:825)+j*70+side*35)%1120;
-      c.fillStyle=j%4?'#a2e8ff':'#ffcf68';
-      c.fillText('□  '+tasks[(j+side*7)%16],side?1570:30,y,330)
-     }
-    }
-    c.globalAlpha=1;c.shadowBlur=0
-   }
+   meterPaint()
   }
   function thud(){
    if(!reduced)shake=stage.animate([0,-14,10,-8,6,-3,1,0].map((n,i)=>({translate:(i%2?n*.46:-n*.4)+'px '+n+'px'})),{duration:345});
@@ -6115,9 +6177,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(k==='idle'){
     host.style.opacity=1;cam.style.transform='none';machine.disabled=false;thud()
    }
-   if(k==='zoom'){machine.disabled=true}
+   if(k==='zoom'){machine.disabled=true;connect();warmVas()}
    if(k==='play'){
-    zoom(1);screen.hidden=false;play.hidden=false;roll.hidden=true;
+    zoom(1);cam.hidden=true;screen.hidden=false;
+    play.disabled=!vasBuffer;
+    if(!vasBuffer){
+     warmVas();play.classList.add('loading');
+     vasLoading?.then(()=>{if(!ended){play.disabled=false;play.classList.remove('loading');if(!vasBuffer)play.title='Повторить загрузку'}})
+    }
+    play.hidden=false;roll.hidden=true;
     if(!reduced)play.animate([{opacity:0,scale:.7},{opacity:1,scale:1}],{duration:320,easing:'ease-out'});
    }
    if(k==='song'){
@@ -6125,7 +6193,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(mapStarted){volumeMusic(0)}
    }
    if(k==='out'){
-    song.pause();roll.hidden=true;screen.hidden=true;zoom(1);lower(false)
+    resetTurn();cam.hidden=false;song.pause();roll.hidden=true;screen.hidden=true;zoom(1);lower(false)
    }
    if(k==='stand')zoom(0);
    if(k==='exit'){
@@ -6137,7 +6205,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function cleanup(){
    if(ended)return;
    ended=true;cancelAnimationFrame(frame);shake?.cancel();try{impact?.stop()}catch{}
-   song.onended=song.onerror=null;song.pause();host.remove();vasRun=null;setSkipAction(null);lower(false)
+   resetTurn();song?.dispose();host.remove();vasRun=null;setSkipAction(null);lower(false)
   }
   function finish(){
    if(ended)return;
@@ -6149,15 +6217,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    song.pause();lower(true);phaseTo('play');play.title='Повторить загрузку песни';play.focus({preventScroll:true})
   }
   function sync(){
-   last=performance.now();song.muted=!audible();
+   last=performance.now();if(!song)return;song.muted=!audible();
    if(document.hidden){song.pause();return}
    if(phase==='song'&&song.paused&&!song.ended)song.play().catch(retry)
   }
   machine.onclick=()=>{if(phase==='idle')phaseTo('zoom')};
   play.onclick=()=>{
    if(phase!=='play')return;
-   if(song.error)song.load();
-   song.currentTime=0;phaseTo('song');sync()
+   if(!vasBuffer){phaseTo('play');return}
+   song?.dispose();song=vasPlayer();song.muted=!audible();
+   song.onended=()=>{if(phase==='song')phaseTo('out')};
+   song.play().catch(retry);phaseTo('song')
   };
   function step(){
    if(phase==='tag')phaseTo('fall');
@@ -6165,7 +6235,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    else if(phase==='idle'||phase==='zoom')phaseTo('play');
    else if(phase==='song'){
     const n=[4.78,7.23,9.39,14.43,18.02,21.75,26.04].find(x=>x>song.currentTime+.1);
-    if(n&&song.readyState){song.currentTime=n;paint(n)}else phaseTo('out')
+    if(n){song.currentTime=n;paint(n)}else phaseTo('out')
    }else if(phase==='out')phaseTo('stand');
    else if(phase==='stand')phaseTo('exit');
    else finish()
@@ -6177,7 +6247,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(!document.hidden){
     age+=dt;
     switch(phase){
-     case 'tag':if(age>=1)phaseTo('fall');break;
+     case 'tag':if(age>=1.1)phaseTo('fall');break;
      case 'fall':{
       const k=cap(age/(reduced?.18:.59));
       cam.style.transform=reduced?'none':'translateY('+(-110*(1-k*k))+'%)';
@@ -6196,7 +6266,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    }
    if(!ended)frame=requestAnimationFrame(tick)
   }
-  vasRun={finish,cleanup,sync};song.onended=()=>{if(phase==='song')phaseTo('out')};song.onerror=retry;
+  vasRun={finish,cleanup,sync};
   phaseTo('tag');setSkipAction(step);frame=requestAnimationFrame(tick)
  }
  let hazyScene=null;
@@ -6722,7 +6792,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const [name,from,color,icon,art]=entry;
   const isHazy=entry===guests[2];
   const isVas=entry===guests[3];
-  if(isVas){vasSong.preload='auto';if(vasSong.error||vasSong.readyState===0)vasSong.load()}
+  if(isVas)warmVas();
   if(isHazy){if(preview&&!mapStarted)mapTrack.preload='auto';hazyVoice.preload='auto';if(hazyVoice.readyState===0||hazyVoice.error)hazyVoice.load()}
   const memeBack=from?null:b.firstElementChild.cloneNode(true);
   const title=from?'Поздравление от '+from:'Мем-карта';
@@ -6833,6 +6903,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   glass.classList.remove('dealing');
  }
  function deal(){
+  warmVas();
   clearCards();glass.classList.add('dealing');deck.hidden=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const border='M70 12 H114 Q124 12 124 22 V158 Q124 168 114 168 H26 Q16 168 16 158 V22 Q16 12 26 12 Z';
