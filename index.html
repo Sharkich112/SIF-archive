@@ -4253,6 +4253,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
+#egionDeck button[data-gelya]:not([data-open]){color:#93ffe3}
+#egionDeck button[data-gelya] .back{filter:drop-shadow(0 0 4px #50ffd699)}
+#egionGuest p.gelyaWish{margin:0;color:white;font:3.5cqw EgionJost,sans-serif}
 #egionDeck button[data-open]{color:var(--neon)}
 #egionDeck .seenTick,#egionDeck button[data-checked] .faceArt{display:none}
 #egionDeck button[data-checked] .seenTick{display:inline}
@@ -5591,6 +5594,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   clip.play().catch(()=>start(false));
   aux(()=>start(false),3000);
  }
+ const gelya=['Геля','Гели','#7dffdc',
+  'M64 65a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M67.0 59.0C49.0 29.0 91.0 29.0 73.0 59.0 M73.7 59.4C90.7 28.8 111.7 65.2 76.7 64.6 M76.7 65.4C111.7 64.8 90.7 101.2 73.7 70.6 M73.0 71.0C91.0 101.0 49.0 101.0 67.0 71.0 M66.3 70.6C49.3 101.2 28.3 64.8 63.3 65.4 M63.3 64.6C28.3 65.2 49.3 28.8 66.3 59.4 M70 94Q73 100 68 108 M71 103Q74 92 90 93Q84 102 71 103Z M70 103Q55 103 51 93Q65 91 70 103Z'];
+ function replaceMeme(card,back,reduced,resume){
+  const b=card.b,old=b.firstElementChild;
+  const instant=reduced||skipping||!old.animate;
+  function reveal(){
+   resetFall();b.style.removeProperty('z-index');
+   card.guest=gelya;delete b.dataset.open;
+   b.style.removeProperty('--neon');b.dataset.gelya='1';
+   b.setAttribute('aria-label','Новая карта · Открыть поздравление');
+   b.replaceChildren(back);
+   if(instant||skipping){resume();return}
+   const entrance=back.animate([
+    {transform:'perspective(45cqw) translateY(-18%) rotateY(-76deg) scale(.7)',opacity:0},
+    {transform:'perspective(45cqw) translateY(3%) rotateY(9deg) scale(1.05)',opacity:1,offset:.64},
+    {transform:'perspective(45cqw) translateY(-1%) rotateY(-3deg) scale(.99)',offset:.84},
+    {transform:'none',opacity:1}
+   ],{duration:620,easing:'ease-out',fill:'both'});
+   falls.push(entrance);
+   later(()=>{resetFall();resume()},620)
+  }
+  if(instant){reveal();return}
+  b.style.zIndex='4';
+  const paper=old.querySelector('rect');
+  paper.setAttribute('fill','#0b1009');paper.setAttribute('fill-opacity','1');
+  // A brief pivot on the upper corner, then free fall with a light flutter.
+  const frames=Array.from({length:49},(_,j)=>{
+   const t=j/48,u=Math.max(0,(t-.24)/.76),p=Math.min(1,t/.24);
+   const swing=Math.sin(p*Math.PI/2),flutter=Math.sin(6*u);
+   const x=-5*swing-18*u+6*flutter*u,y=6*swing+355*u*u;
+   const tilt=9*swing+37*u+7*flutter;
+   return {transform:'perspective(55cqw) translate3d('+x+'%,'+y+'%,0) rotateZ('+tilt+'deg) rotateX('+(-49*u+19*flutter)+'deg) rotateY('+(24*flutter)+'deg)'}
+  });
+  falls.push(old.animate(frames,{duration:1040,fill:'forwards'}));
+  later(reveal,1040)
+ }
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
@@ -5605,7 +5644,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   stopTracking();actor?.cue({emotion:'Спокойствие',gaze:[-1,0]});
   playingCard=true;
   if(!cards.some(c=>c.b.dataset.open))document.dispatchEvent(new Event("egion-first-card"));
-  const [name,from,color,icon,art]=guests[i];
+  const card=cards[i],entry=card.guest||guests[i];
+  const [name,from,color,icon,art]=entry;
+  const memeBack=from?null:b.firstElementChild.cloneNode(true);
   const title=from?'Поздравление от '+from:'Мем-карта';
   cards.forEach(c=>c.b.disabled=true);
   next.disabled=true;next.classList.remove('visible');
@@ -5630,7 +5671,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    function greet(){
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
-    if(preview&&from)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
+    if((preview&&from)||entry===gelya)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
+    if(entry===gelya)guest.querySelector('p').className='gelyaWish';
     glass.classList.add('watching');
     if(!reduced){const clean=()=>{b.classList.remove('spotlight');resetFall()};if(skipping)clean();else aux(clean,520)}
     const duration=preview?4600:3000;
@@ -5638,6 +5680,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      playingCard=false;chooseMode();
      cards.forEach(c=>c.b.disabled=false);
      b.focus({preventScroll:true});
+    }
+    // The bonus card never advances the numbered story scenes.
+    if(memeBack){
+     later(()=>{
+      glass.classList.remove('watching');
+      join(()=>{guest.replaceChildren();replaceMeme(card,memeBack,reduced,resume)},reduced?0:450);
+     },duration);
+     return
     }
     const openedCount=cards.filter(c=>c.b.dataset.open).length;
     if(openedCount===6){
@@ -5658,7 +5708,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(reduced)greet();
    else later(()=>{
     b.classList.remove('revealing');
-    dropDeck(cards,b,greet);
+    if(memeBack)greet();else dropDeck(cards,b,greet);
    },750);
   },reduced?0:260);
  }
