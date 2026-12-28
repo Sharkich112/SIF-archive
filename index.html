@@ -4285,6 +4285,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
 #egionGuest p.gelyaWish{margin:0;color:white;font:3.5cqw EgionJost,sans-serif}
 #egionDeck button[data-open]{color:var(--neon)}
+/* Key out the black matte on the small neon portraits before the card glow. */
+#egionDeck .faceArt image:not([data-art="meme.webp"]){filter:url(#egionNeonAlpha)}
+#egionDeck .faceArt image[data-art="meme.webp"]{
+ clip-path:polygon(12% 0,88% 0,100% 12%,100% 86%,88% 98%,12% 98%,0 86%,0 12%) fill-box
+}
 #egionDeck .seenTick,#egionDeck button[data-checked] .faceArt{display:none}
 #egionDeck button[data-checked] .seenTick{display:inline}
 @media(prefers-reduced-motion:no-preference){
@@ -4500,6 +4505,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <p>Нажми на карточку, чтобы убрать её</p>
 </dialog>
 <div id="giftReturn" hidden>Повернись обратно к монитору</div>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="egionNeonAlpha" color-interpolation-filters="sRGB">
+   <feColorMatrix type="matrix" values="1.13 0 0 0 .03  0 1.13 0 0 .03  0 0 1.13 0 .03  1.38 .72 .76 0 0"/>
+  </filter>
+ </defs>
+</svg>
 <dialog id="egionStage" aria-label="Egion"><button id="egionSkip" type="button" hidden>Пропустить »</button><button id="egionBack" type="button" hidden title="Отменить последнее открытие карты"><svg aria-hidden="true" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8H2m6-6L2 8l6 6"/></svg>Назад</button><div id="egionGlass">
 <canvas id="sharkInk" width="960" height="540" aria-hidden="true"></canvas><canvas id="sharkIntro" width="960" height="540" aria-label="SHARK ПРЕДСТАВЛЯЕТ"></canvas>
 <div id="egionGuest" role="status" aria-live="polite"></div>
