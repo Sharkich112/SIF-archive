@@ -4327,9 +4327,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
 }
 #egionGlass.watching #egionGuest{opacity:1}
-#egionGlass.hazyAside #egionGuest{visibility:hidden}
-#egionGlass.speaking.dealing.hazyAside #egionText{inset:67% 5% 13%;transform:translateX(var(--aside-x));transition:none}
-#egionGlass.speaking.dealing.wireAway.hazyAside #egionHead{transform:translate(-50%,-50%) translate3d(var(--aside-x),10%,0) scale(1.08);transition:none}
 #egionGlass.watching #egionGuest svg{transform:none}
 @media(prefers-reduced-motion:reduce){#egionGuest,#egionGuest svg{transition:none;transform:none}}
 #egionGlass.wireCenter #egionHead{top:33%}
@@ -5678,21 +5675,14 @@ html[data-interlude] #cardControls{display:none}
   function fadeMusic(){
    if(mapStarted)level(mapTrack,.046+.164*(1-Math.cos(Math.PI*intro/3))/2)
   }
-  function hideAside(){
-   glass.classList.remove('hazyAside');glass.style.removeProperty('--aside-x');
-   line.classList.remove('visible')
-  }
+  // Source recording times. Keep the deck and mascot offscreen through both takes.
+  const firstPaw=43.2,stumble=43.84,secondPaw=47.1,drop=50.45;
   function paint(t){
-   const phase=t<16.78?'logo':t<19.68?'reach':t<29?'logo':t<32?'earth':t<32.55?'blast':t<38?'error':t<43.2?'logo':t<43.63?'paw':t<44.67?'fall':t<47.1?'mascot':'paw';
+   const phase=t<16.78?'logo':t<19.68?'reach':t<29?'logo':t<32?'earth':t<32.55?'blast':t<38?'error':t<firstPaw?'logo':
+    t<stumble?'paw':t<stumble+1.24?'fall':t<secondPaw?'pause':t<drop?'paw':'fall';
    const changed=phase!==mode;
    if(changed){
-    if(mode==='mascot')hideAside();
     mode=phase;guest.dataset.hazy=phase;
-    if(phase==='mascot'){
-     glass.classList.add('hazyAside');
-     actor.cue({emotion:'Спокойствие',gaze:[0,0]});
-     replace('Выбирай карту.','')
-    }
     logo[1].style.opacity=phase==='reach'?'0':'1';
     canvas.hidden=phase==='logo';
     canvas.style.background=phase==='reach'?'transparent':'#03070c';
@@ -5700,10 +5690,9 @@ html[data-interlude] #cardControls{display:none}
     canvas.setAttribute('aria-label',({reach:'Тянущиеся лапы',fall:'Лапка падает',earth:'Ростов-на-Дону на планете',blast:'Взрыв планеты',error:'Синий экран ошибки',paw:'Кошачья лапка'})[phase]||'');
     if(phase==='earth'||phase==='blast')globe()
    }
-   if(phase==='mascot'){
-    const enter=Math.min(1,(t-44.67)/.66),exit=Math.max(0,(t-46.67)/.43);
-    const x=reduced?0:80*((1-enter)**3+exit*exit);
-    glass.style.setProperty('--aside-x',x+'cqw');return
+   if(phase==='pause'){
+    if(changed)ctx.clearRect(0,0,1080,608);
+    return
    }
    if(phase==='logo'||(!changed&&phase!=='fall'&&phase!=='paw'&&t-last<1/30&&t>=last))return;
    last=t;
@@ -5742,10 +5731,12 @@ html[data-interlude] #cardControls{display:none}
     ink(c,'Выполнено '+Math.min(100,Math.floor((t-32.55)*19))+'%',112,395,'32px sans-serif','white');
     ink(c,'Код остановки: ROSTOV_VODOKANAL_ERROR',114,510,'23px monospace','#e2f5ff')
    }else{
-    const second=t>=47.1,s=t-(second?47.1:43.2),fall=Math.max(0,t-43.63)*(second?0:1);
+    const second=t>=secondPaw,s=t-(second?secondPaw:firstPaw);
+    const fall=Math.min(1,Math.max(0,(t-(second?drop:stumble))/(second?.92:1.24)));
     const k=reduced?1:1-Math.exp(-13*s)*Math.cos(17*s);
-    const y=reduced?0:510*fall*fall;
-    const drift=fall*fall*(2-fall);
+    // Launch the first paw slightly upwards. The second drops from rest.
+    const y=reduced?0:second?570*fall*fall:910*fall*fall-350*fall;
+    const drift=(second?-.64:1)*fall*fall*(2-fall);
     if(reduced&&fall)c.globalAlpha=Math.max(0,1-fall*3);
     const bg=c.createRadialGradient(540,304,0,540,304,360);
     bg.addColorStop(0,'rgba(57,17,48,'+Math.max(0,1-fall*fall)+')');bg.addColorStop(1,'#03070c');c.fillStyle=bg;c.fillRect(0,0,1080,608);
@@ -5775,7 +5766,6 @@ html[data-interlude] #cardControls{display:none}
   function cleanup(){
    ended=true;cancelAnimationFrame(frame);voice.onended=voice.onerror=null;voice.pause();
    for(const a of shakes)a.cancel();
-   if(mode==='mascot')hideAside();
    glass.classList.remove('wireAway');delete guest.dataset.hazy;
    if(previewMusic){mapTrack.pause();mapStarted=false}
    hazyScene=null;lower(false);setSkipAction(null)
@@ -5811,7 +5801,7 @@ html[data-interlude] #cardControls{display:none}
   hazyScene={cleanup,finish,sync};
   setSkipAction(()=>{
    if(intro){intro=0;fadeMusic();sync();return}
-   const target=[16.78,29,32,38,43.2,43.63,44.67,47.1,49.07].find(t=>t>clock+14+.05);
+   const target=[16.78,29,32,38,firstPaw,stumble,secondPaw,49.07,drop].find(t=>t>clock+14+.05);
    if(!target){finish();return}
    clock=target-14;stall=0;prior=performance.now();
    if(!fallback)voice.currentTime=clock;
