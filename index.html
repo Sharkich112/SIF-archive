@@ -4268,8 +4268,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
-#egionDeck button[data-gelya]:not([data-open]){color:#93ffe3}
-#egionDeck button[data-gelya] .back{filter:drop-shadow(0 0 4px #50ffd699)}
 #egionGuest p.gelyaWish{margin:0;color:white;font:3.5cqw EgionJost,sans-serif}
 #egionDeck button[data-open]{color:var(--neon)}
 #egionDeck .seenTick,#egionDeck button[data-checked] .faceArt{display:none}
@@ -4879,7 +4877,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    leading=!(mapTrack.readyState>=3);
    const music=leading?lead:mapTrack;music.currentTime=0;level(music,.21);playMusic();
   }
-  if(blending&&fadeAt)level(face,.21*Math.sin(exitAngle)*(1-rise(now-fadeAt,510)));
+  if(blending&&fadeAt)level(face,faceVolume*Math.sin(exitAngle)*(1-rise(now-fadeAt,510)));
   if(mapStarted&&!solo&&fadeAt)level(leading?lead:mapTrack,.21*Math.cos(exitAngle)*(1-rise(now-fadeAt,510)));
   raf=requestAnimationFrame(score);
  }
@@ -5190,6 +5188,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   crab.removeAttribute('src');stage.append(skip)
  });
  const stageHome=stage.parentNode;
+ const faceVolume=.60,fadeSeconds=8;
  const face=new Audio();
  face.preload='none';face.src='egion59/face.m4a';
  tracks.push(face);
@@ -5216,9 +5215,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function mix(){
   if(!blending||solo||fadeAt||!stage.open)return;
   // Follow playback, so buffering or hiding the tab never fades into silence.
-  const t=Math.min(1,face.currentTime/10);
+  const t=Math.min(1,face.currentTime/fadeSeconds);
   const a=t*Math.PI/2;
-  volumeMusic(.21*Math.cos(a));level(face,.21*Math.sin(a));
+  volumeMusic(.21*Math.cos(a));level(face,faceVolume*Math.sin(a));
   if(t===1){
    solo=true;mapTrack.pause();joining=false;lead.pause()
   }else if(!face.paused)mixFrame=requestAnimationFrame(mix)
@@ -5253,7 +5252,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    actor.cue({emotion,gaze:[x,y]});replace(text,'');
    if(ms){
     aux(()=>line.classList.remove('visible'),ms-420);
-    later(()=>{if(i===4)crossfade();say(i+1)},ms)
+    later(()=>{if(i===2)crossfade();say(i+1)},ms)
    }else later(ready,3800)
   }
   say(0)
@@ -5618,7 +5617,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    resetFall();b.style.removeProperty('z-index');
    card.guest=gelya;delete b.dataset.open;
    b.style.removeProperty('--neon');b.dataset.gelya='1';
-   b.setAttribute('aria-label','Новая карта · Открыть поздравление');
+   b.setAttribute('aria-label','Карта '+(Array.from(deck.children).indexOf(b)+1));
    b.replaceChildren(back);
    if(instant||skipping){resume();return}
    const entrance=back.animate([
@@ -5958,7 +5957,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(!stage.open)return;
   neon=null;cancelAnimationFrame(dealFrame);drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
   silenceClip();
-  exitAngle=blending?Math.min(1,face.currentTime/10)*Math.PI/2:0;
+  exitAngle=blending?Math.min(1,face.currentTime/fadeSeconds)*Math.PI/2:0;
   fadeAt=performance.now();session++;resetSkip();stage.classList.remove('lit');next.disabled=true;
   later(()=>{
    clearCards();actor?.stop();stage.querySelector('#egionGlass').classList.remove('speaking');stage.close();delete root.dataset.egion;
