@@ -4428,6 +4428,12 @@ html[data-interlude] #cardControls{display:none}
 .vLane div:nth-child(4n+1){color:#ffdc91}
 #egionGlass .vas .vPlay.loading span{clip-path:none;border-radius:50%;margin:auto;width:40%;height:40%;background:none;border:4px solid #5ccfff;border-top-color:transparent;animation:vLoad .65s linear infinite}
 @keyframes vLoad{to{transform:rotate(360deg)}}
+#egionStage .steveSign{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483644}
+#egionGlass .steveMic{all:unset;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,#09243a,#030914 51%,#010307 85%);z-index:12;opacity:0;transition:opacity .32s ease}
+#egionGlass .steveMic.visible{opacity:1}
+#egionGlass .steveMic:enabled{pointer-events:auto;cursor:pointer}
+#egionGlass .steveMic svg{width:100%;height:100%;filter:drop-shadow(0 0 .36cqw #2ae5ff99);transition:filter .25s,scale .25s}
+#egionGlass .steveMic:enabled:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 .6cqw #27e9ff) brightness(1.2);scale:1.035}
 #egionStage.instant,#egionStage.instant *{transition:none!important}
 :is(#egionSkip,#egionBack){all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
 :is(#egionSkip,#egionBack):is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
@@ -4896,7 +4902,7 @@ html[data-interlude] #cardControls{display:none}
   // A greeting or the closing lines can be interrupted before the gift lands.
   // Never run the "finished" callbacks that would advance the story.
   if(playingCard){
-   session++;cancelHold();resetSkip();resetFall();hazyScene?.cleanup();vasRun?.cleanup();
+   session++;cancelHold();resetSkip();resetFall();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
    playingCard=finalSequence=false;
    glass.classList.remove('watching','wireAway');
    glass.classList.add('speaking','dealing');
@@ -4988,6 +4994,7 @@ html[data-interlude] #cardControls{display:none}
   // Finish the active flip and greeting through their normal callbacks.
   // Stop as soon as the deck is interactive, a story begins or the gift starts.
   for(let i=0;i<12&&playingCard&&!sceneExit&&!finalSequence;i++){
+   if(steveRun){steveRun.finish();continue}
    if(vasRun){vasRun.finish();continue}
    if(hazyScene){hazyScene.finish();continue}
    if(skip.hidden)break;
@@ -5218,6 +5225,7 @@ html[data-interlude] #cardControls{display:none}
  let preview='cards';
  // Optional link for testing this interlude in isolation on the mini-site.
  const previewArtem=new URLSearchParams(location.search).get('scene')==='artem';
+ const previewSteve=new URLSearchParams(location.search).get('scene')==='steve';
  const previewVas=new URLSearchParams(location.search).get('scene')==='vasiliy';
  function office(seal=false){
   const detail={seal};
@@ -5784,6 +5792,173 @@ html[data-interlude] #cardControls{display:none}
   later(reveal,1040)
  }
  // Hazy's source timecodes include the 14 seconds cut before the greeting.
+ let steveRun=null,steveBoard;
+ function burnBoard(){
+  const b=document.createElement('canvas');b.width=1200;b.height=500;
+  const g=b.getContext('2d');let seed=572;
+  const r=()=>((seed=seed*16807%2147483647)/2147483647);
+  const contour=new Path2D();
+  contour.moveTo(37,49);
+  for(let i=37;i<1160;i+=5)contour.lineTo(i,42+7*r()+25*Math.max(0,1-Math.abs(i-899)/49)*r());
+  for(let i=50;i<449;i+=5)contour.lineTo(1168-r()*14-(i>320?28*r():0),i);
+  for(let i=1150;i>34;i-=5)contour.lineTo(i,454-r()*9-48*Math.max(0,1-Math.abs(i-185)/84)*r());
+  for(let i=445;i>47;i-=5)contour.lineTo(32+13*r()+30*r()*Math.max(0,1-Math.abs(i-140)/42),i);
+  contour.closePath();
+  g.save();g.clip(contour);
+  const bg=g.createRadialGradient(590,211,12,590,260,660);
+  ['#533327','#37221b','#1d1615','#060608'].forEach((col,i)=>bg.addColorStop(i/3,col));
+  g.fillStyle=bg;g.fillRect(0,0,1200,500);
+  for(let i=0;i<4700;i++){
+   const x=r()*1310-240,y=r()*480;
+   g.strokeStyle=r()<.5?'#ffb86a18':'#00000051';g.lineWidth=.4+2*r();g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+65,y-3,x+130,y+4,x+320*r(),y+4*r());g.stroke()
+  }
+  for(const y of [216,394]){
+   g.fillStyle='#ffae582e';g.fillRect(0,y+3,1200,2);g.fillStyle='#080604';g.fillRect(0,y,1200,3)
+  }
+  for(let i=0;i<1350;i++){
+   let x=r()*1200,y=r()*500;
+   if(i%2)y=(i%4===1?45:450)+(r()-.5)*53;else x=(i%4===0?37:1160)+(r()-.5)*46;
+   g.fillStyle=r()<.08?'#da612a48':'#060507a6';g.beginPath();g.ellipse(x,y,5+29*r(),3+18*r(),r(),0,7);g.fill()
+  }
+  g.lineWidth=7;g.strokeStyle='#ff813c88';g.stroke(contour);
+  for(let i=0;i<170;i++){
+   g.fillStyle=i%4?'#cc4b16':'#ffe99a';g.fillRect(40+r()*1110,(i%2?48:445)+16*(r()-.5),r()*10,1+r()*2)
+  }
+  const letters={
+   П:'M3 96L6 5L61 3L60 99',О:'M35 3C-7 0-5 102 28 98C66 98 77 2 32 4',
+   З:'M2 16Q50-13 56 13Q64 36 17 48Q74 37 56 78Q42 105 0 94',
+   Д:'M2 95L15 91L26 5L56 2L58 92M2 110V92L66 91V110',
+   Р:'M6 100L8 4M3 8C79 -16 74 53 7 55',А:'M0 99L32 2L61 99M8 66L56 62',
+   В:'M5 98L7 5M3 8C66 -14 70 34 8 48C82 25 74 100 6 96',
+   Л:'M-2 99Q12 94 21 6L57 4L58 100',Е:'M61 2L7 8L4 97L58 91M8 50L46 45',
+   Н:'M7 2L3 100M60 2L56 98M5 52L57 45',И:'M6 2L3 99L61 2L57 100',
+   Т:'M-2 8L67 2M34 7L28 100',С:'M61 15C7 -44-30 143 60 86'
+  };
+  function brush(path,width){
+   const p=new Path2D(path);g.lineJoin='round';g.lineCap='butt';
+   g.strokeStyle='#fff9ed';g.lineWidth=width;g.stroke(p);
+   for(let j=0;j<28;j++){
+    g.save();g.translate((r()-.5)*width*1.52,(r()-.5)*width*1.34);
+    g.strokeStyle=j%3?'#fffef982':'#ffffff53';g.lineWidth=.3+1.6*r();g.stroke(p);g.restore()
+   }
+  }
+  function line(s,y,size,weight){
+   const pitch=83;let x=600-(s.length*pitch-21)*size/2;
+   for(const a of s){
+    if(letters[a]){
+     g.save();g.translate(x,y+7*r());g.scale(size,size);g.transform(1,0,-.105,1,6,0);g.rotate((r()-.5)*.09);
+     brush(letters[a],weight);g.restore()
+    }
+    x+=size*pitch
+   }
+  }
+  g.save();g.translate(0,16);g.rotate(-.025);
+  line('ПОЗДРАВЛЕНИЕ',100,1,12);line('ОТ СТИВА',234,1.42,14);
+  brush('M451 410 Q712 387 1047 397 Q831 399 658 410',5);g.restore();
+  for(let i=0;i<4800;i++){g.fillStyle='#170f0b52';g.fillRect(120+960*r(),80+320*r(),1+r()*4,1.5*r())}
+  for(const x of [91,1109])for(const y of [101,395]){
+   const bolt=g.createLinearGradient(x,y-15,x,y+14);['#ffe2ac','#817b75','#221f1c','#8c6951'].forEach((color,i)=>bolt.addColorStop(i/3,color));
+   g.fillStyle=bolt;g.strokeStyle='#080605';g.lineWidth=6;g.beginPath();g.arc(x,y,14,0,7);g.stroke();g.fill();g.lineWidth=4;g.beginPath();g.moveTo(x-6,y+5);g.lineTo(x+6,y-5);g.stroke()
+  }
+  g.restore();
+  for(const x of [208,992]){
+   g.strokeStyle='#100c0b';g.lineWidth=24;g.beginPath();g.ellipse(x,47,19,29,0,0,7);g.stroke();g.strokeStyle='#99887a';g.lineWidth=12;g.stroke();g.strokeStyle='#ffcf91';g.lineWidth=2;g.stroke()
+  }
+  const lit=document.createElement("canvas");lit.width=1200;lit.height=500;const light=lit.getContext("2d");light.shadowColor="#ff873859";light.shadowBlur=22;light.drawImage(b,0,0);return lit
+ }
+ function steveGreeting(reduced,complete){
+  guest.replaceChildren();
+  const stamp=session,sign=document.createElement('canvas'),mic=document.createElement('button');
+  sign.className='steveSign';sign.setAttribute('role','img');sign.setAttribute('aria-label','Поздравление от Стива');
+  mic.type='button';mic.className='steveMic';mic.disabled=true;mic.setAttribute('aria-label','Микрофон Стива · Продолжить');
+  mic.innerHTML=`<svg viewBox="0 0 640 360" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <defs>
+    <linearGradient id="stSteel" x2="1" y2=".35"><stop stop-color="#08152a"/><stop offset=".48" stop-color="#173a50"/><stop offset="1" stop-color="#030916"/></linearGradient>
+    <linearGradient id="stNeon" x2=".12" y2="1"><stop stop-color="#dfffff"/><stop offset=".45" stop-color="#46e7ff"/><stop offset="1" stop-color="#577cff"/></linearGradient>
+   </defs>
+   <g stroke="#2182af" stroke-width="1" opacity=".58"><circle cx="320" cy="166" r="118" stroke-dasharray="1 9"/><circle cx="320" cy="166" r="110" stroke-dasharray="64 12 4 25"/></g>
+   <g stroke="#64eeff" stroke-width="2">${Array.from({length:2},(_,s)=>Array.from({length:19},(_,i)=>{const h=[1,4,8,2,13,28,8,42,18,4,11,25,7,3,14,7,2,5,1][i];return '<path d="M'+(320+(s?1:-1)*(141+i*7))+' '+(166-h)+'v'+2*h+'"/>'}).join('')).join('')}</g>
+   <g stroke="url(#stNeon)" stroke-width="3.1" fill="url(#stSteel)">
+    <path d="M315 242h10v45h-10zM283 299Q287 287 320 287T357 299Z"/>
+    <path d="M258 158v29a62 62 0 0 0 124 0v-29h-9v29a53 53 0 0 1-106 0v-29Z"/>
+    <g transform="rotate(12 320 166)">
+     <rect x="275" y="71" width="90" height="152" rx="43"/>
+     <rect x="282" y="78" width="76" height="138" rx="36" stroke-width="1.1"/>
+     <path d="M304 98v-8m16 8V86m16 12v-8M304 193v10m16-10v14m16-14v10" stroke="#88ffff" stroke-width="4"/>
+     ${Array.from({length:7},(_,i)=>'<path d="M290 '+(110+i*12)+'h21m18 0h21" stroke="#66e5ff" stroke-width="5"/>').join('')}
+     <path d="M320 108v76" stroke="#e0ffff"/>
+    </g>
+    <circle cx="262" cy="163" r="8"/><circle cx="378" cy="163" r="8"/>
+   </g>
+   <path d="M289 298h63M255 167v19M281 126l4-16" stroke="#fff" stroke-width="1.6"/>
+  </svg>`;
+  glass.append(mic);stage.append(sign);
+  const c=sign.getContext('2d'),board=steveBoard??=burnBoard();
+  let active=true,frame=0,last=performance.now(),time=0,w,h,cx,cy,k,shown=false;
+  function fit(){
+   const screen=glass.getBoundingClientRect(),box=stage.getBoundingClientRect();
+   w=box.width;h=box.height;cx=screen.left+screen.width/2-box.left;cy=screen.top+screen.height/2-box.top;
+   k=Math.min(w*.93,screen.width*(preview?.87:1.16),h*1.64)/1200;
+   cx=Math.max(641*k,Math.min(w-641*k,cx));
+   const d=Math.min(2,devicePixelRatio,2100/w);
+   sign.width=Math.round(w*d);sign.height=Math.round(h*d);c.setTransform(d,0,0,d,0,0)
+  }
+  fit();const observer=new ResizeObserver(fit);observer.observe(glass);observer.observe(stage);
+  function chain(side,x,y,slack){
+   const top=cx+side*405*k;
+   const point=u=>[top+(x-top)*u+side*slack*Math.sin(u*Math.PI),-40*k+(y+40*k)*u];
+   const count=Math.max(1,Math.ceil((y+40*k)/(27*k)));
+   for(let i=0;i<count;i++){
+    const u=1-i/count,[px,py]=point(u),[nx,ny]=point(u-1/count);
+    c.save();c.translate(px,py);c.rotate(Math.atan2(px-nx,ny-py)+Math.PI);c.scale(k,k);
+    const wide=i%2?4:11;
+    const metal=c.createLinearGradient(-wide-4,0,wide+4,0);
+    ['#443836','#cec3b4','#5b5656','#27272b','#c49165'].forEach((col,j)=>metal.addColorStop(j/4,col));
+    c.beginPath();c.roundRect(-wide,-28,wide*2,39,wide);
+    c.strokeStyle='#09090b';c.lineWidth=11;c.stroke();c.strokeStyle=metal;c.lineWidth=7;c.stroke();
+    c.strokeStyle='#ffdcad';c.lineWidth=1.6;c.beginPath();c.moveTo(-wide-2,-18);c.lineTo(-wide-2,-6);c.stroke();c.restore()
+   }
+  }
+  function draw(t){
+   c.clearRect(0,0,w,h);
+   const u=Math.max(0,t-.54),lift=Math.min(1,Math.max(0,(t-4.1)/.68)),drop=Math.min(1,t/.54);
+   const bounce=Math.exp(-5.1*u)*Math.sin(15*u),swing=Math.sin(4.5*u+.65)*Math.exp(-.32*u);
+   const a=reduced?0:.05*swing+.068*bounce-.055*lift;
+   const x=cx+(reduced?0:41*k*swing),y=cy-(cy+336*k)*(1-drop*drop+lift*lift)-k*154*bounce;
+   if(y+320*k<0)return;
+   for(const side of [-1,1]){
+    const dx=side*392,dy=-224;
+    chain(side,x+k*(dx*Math.cos(a)-dy*Math.sin(a)),y+k*(dx*Math.sin(a)+dy*Math.cos(a)),k*Math.max(0,bounce)*95)
+   }
+   c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);
+   c.drawImage(board,-600,-250);c.restore()
+  }
+  function reveal(){
+   if(shown)return;
+   shown=true;mic.classList.add('visible')
+  }
+  function ready(){
+   reveal();cancelAnimationFrame(frame);observer.disconnect();sign.remove();mic.disabled=false;setSkipAction(finish)
+  }
+  function tick(now){
+   if(!active)return;
+   if(stamp!==session||!stage.open){cleanup();return}
+   if(!document.hidden)time+=Math.min(.15,Math.max(0,(now-last)/1000));
+   last=now;
+   if(time>=4.78){ready();return}
+   if(time>=3.76)reveal();
+   draw(time);frame=requestAnimationFrame(tick)
+  }
+  function cleanup(){
+   if(!active)return;
+   active=false;cancelAnimationFrame(frame);observer.disconnect();sign.remove();mic.remove();steveRun=null;setSkipAction(null)
+  }
+  function finish(){
+   if(!active)return;cleanup();
+   if(stamp===session&&stage.open)complete()
+  }
+  mic.onclick=finish;steveRun={cleanup,finish};setSkipAction(ready);frame=requestAnimationFrame(tick)
+ }
  let vasRun=null;
  let vasBuffer,vasLoading;
  function warmVas(){
@@ -6628,7 +6803,8 @@ html[data-interlude] #cardControls{display:none}
   const card=cards[i],entry=card.guest||guests[i];
   const [name,from,color,icon,art]=entry;
   const isHazy=entry===guests[2];
-  const isVas=entry===guests[3];
+  const isVas=entry===guests[3],isSteve=entry===guests[4];
+  if(isSteve)steveBoard??=burnBoard();
   if(isVas)warmVas();
   if(isHazy){if(preview&&!mapStarted)mapTrack.preload='auto';hazyVoice.preload='auto';if(hazyVoice.readyState===0||hazyVoice.error)hazyVoice.load()}
   const memeBack=from?null:b.firstElementChild.cloneNode(true);
@@ -6668,6 +6844,14 @@ html[data-interlude] #cardControls{display:none}
      },duration);
      return
     }
+    if(isSteve){
+     steveGreeting(reduced,()=>{
+      b.classList.remove('spotlight');resetFall();glass.classList.remove('watching');guest.replaceChildren();
+      deck.hidden=false;actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','');
+      afterGreeting(0)
+     });
+     return
+    }
     if(isVas){
      vasGreeting(reduced,()=>{
       b.classList.remove('spotlight');resetFall();
@@ -6696,13 +6880,13 @@ html[data-interlude] #cardControls{display:none}
      sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
     }
     if(openedCount===9){
-     later(()=>finale(reduced),(isHazy||isVas)?duration:duration-(reduced?0:700));
+     later(()=>finale(reduced),(isHazy||isVas||isSteve)?duration:duration-(reduced?0:700));
     }else if(openedCount===4){
-     later(()=>wireScene(resume,reduced),(isHazy||isVas)?duration:duration-(reduced?0:700));
+     later(()=>wireScene(resume,reduced),(isHazy||isVas||isSteve)?duration:duration-(reduced?0:700));
     }else if(openedCount===2){
      // The return starts with the final second of the approach.
-     later(()=>pairScene(resume,reduced),(isHazy||isVas)?duration:duration-1350);
-    }else if(isHazy||isVas)later(resume,duration);
+     later(()=>pairScene(resume,reduced),(isHazy||isVas||isSteve)?duration:duration-1350);
+    }else if(isHazy||isVas||isSteve)later(resume,duration);
     else later(()=>{
      glass.classList.remove('watching');
      join(()=>{guest.replaceChildren();resume()},reduced?0:450);
@@ -6721,7 +6905,7 @@ html[data-interlude] #cardControls{display:none}
   cardTrail.length=0;backButton.hidden=true;
   artemRun?.cleanup();artemPending=false;
   if(artemBed){mapTrack.pause();mapStarted=artemBed=false}
-  hazyScene?.cleanup();vasRun?.cleanup();
+  hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
   endScene();atCards=false;returning=finalSequence=false;
   cancelMom?.();
   sixthPending=false;clips[2].onplaying=clips[2].onerror=null;
@@ -6896,6 +7080,7 @@ html[data-interlude] #cardControls{display:none}
     if(!reduced)aux(()=>c.b.classList.add('drifting'),Math.random()*550);
    });
    drawing=false;level(beam,0);aux(()=>beam.pause(),160);
+   if(previewSteve)openGuest(cards,4,reduced);
    if(previewVas)openGuest(cards,3,reduced);
   }
   setSkipAction(()=>{cancelAnimationFrame(dealFrame);tick(start+4000)});
@@ -6959,7 +7144,7 @@ html[data-interlude] #cardControls{display:none}
   join(()=>{video.pause();show()},1220);
  }
  function leave(){
-  hazyScene?.cleanup();vasRun?.cleanup();
+  hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
   artemRun?.cleanup();
   if(preview){document.getElementById('restart').click();return}
   if(!stage.open)return;
@@ -6990,7 +7175,7 @@ html[data-interlude] #cardControls{display:none}
   if(preview){
    root.dataset.egion='on';stage.classList.add('lit');
    ending=true;page=preview==='skip'?11:10;
-   actor??=sharkHead(document.getElementById('egionHead'));actor.play(null,previewArtem||previewVas);
+   actor??=sharkHead(document.getElementById('egionHead'));actor.play(null,previewArtem||previewVas||previewSteve);
    actor.cue({emotion:'Радость',gaze:[0,0]});
    if(page===11){glass.classList.add('dealing');actor.cue({emotion:'Спокойствие',gaze:[-1,0]})}
    later(show,page===11?0:750);return;
@@ -7021,8 +7206,8 @@ html[data-interlude] #cardControls{display:none}
    document.dispatchEvent(new Event('egion-start'));
   };
   document.getElementById('skip').onclick=()=>restart(true);
-  document.getElementById('restart').onclick=()=>restart(previewArtem||previewVas);
-  restart(previewArtem||previewVas);
+  document.getElementById('restart').onclick=()=>restart(previewArtem||previewVas||previewSteve);
+  restart(previewArtem||previewVas||previewSteve);
  }
 })();
 </script></body></html>
