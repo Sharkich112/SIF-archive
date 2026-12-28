@@ -5494,7 +5494,7 @@ html[data-interlude] #cardControls{display:none}
    const dir=i%2?-1:1;
    for(const [ms,x,y,r,z] of [[0,0,0,0,0],[24,5,14,.62,.046],[62,-7,-9,-.45,.032],
     [98,4,5,.24,.021],[139,-2,-3,-.13,.013],[183,1,1,.05,.006],[221,0,0,0,0]]){
-    const k=strength,d=dir*k;
+    const k=strength*0.5,d=dir*k;
     const transform=z?'translate3d('+x*d+'px,'+y*k+'px,0) rotate('+r*d+'deg) scale('+(1+z*k)+')':'none';
     frames.push({offset:(at+ms)/11200,transform})
    }
