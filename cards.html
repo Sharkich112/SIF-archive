@@ -4661,7 +4661,8 @@ html[data-interlude] #cardControls{display:none}
   }
   if(!audible()){tracks.forEach(a=>a.pause());return}
   if(root.dataset.egion==='blackout')return;
-  if(mapStarted&&mapTrack.paused)mapTrack.play().catch(()=>{});
+  if(!solo&&mapStarted&&mapTrack.paused)mapTrack.play().catch(()=>{});
+  resumeFace();
   if((!ending||drawing)&&beam.paused)beam.play().catch(()=>{});
  }
  function score(now){
@@ -4677,7 +4678,8 @@ html[data-interlude] #cardControls{display:none}
    mapStarted=true;
    cue(mapTrack,.21);
   }
-  if(mapStarted&&fadeAt)level(mapTrack,.21*(1-rise(now-fadeAt,510)));
+  if(blending&&fadeAt)level(face,.21*Math.sin(exitAngle)*(1-rise(now-fadeAt,510)));
+  if(mapStarted&&!solo&&fadeAt)level(mapTrack,.21*Math.cos(exitAngle)*(1-rise(now-fadeAt,510)));
   raf=requestAnimationFrame(score);
  }
  function startAudio(){
@@ -4686,6 +4688,8 @@ html[data-interlude] #cardControls{display:none}
   raf=requestAnimationFrame(score);
  }
  document.addEventListener('visibilitychange',syncScene);
+ const soundControl=document.getElementById('soundToggle');
+ if(soundControl)new MutationObserver(syncScene).observe(soundControl,{attributes:true,attributeFilter:['aria-pressed']});
  document.addEventListener('egion-end',()=>{cancelAnimationFrame(raf);tracks.forEach(a=>{a.pause();a.currentTime=0})});
  let page=0,session=0,ending=false,started=false;
  const skip=document.getElementById('egionSkip'),pending=new Set();
@@ -4936,7 +4940,6 @@ html[data-interlude] #cardControls{display:none}
   if(state==='return'){
    if(room.front){
     returnHint.hidden=true;present.dataset.state='done';
-    actor?.cue({emotion:'Радость',gaze:[0,0]});
     document.dispatchEvent(new Event('egion-gift-returned'))
    }
    return
@@ -4980,6 +4983,76 @@ html[data-interlude] #cardControls{display:none}
   if(present.open)present.close();
   crab.removeAttribute('src');stage.append(skip)
  });
+ const stageHome=stage.parentNode;
+ const face=new Audio();
+ face.preload='none';face.src='egion59/face.m4a';
+ tracks.push(face);
+ let blending=false,solo=false,mixFrame=0,exitAngle=0;
+ function stopFinalMusic(){
+  blending=solo=false;cancelAnimationFrame(mixFrame);
+  face.pause();face.currentTime=0;
+  if(preview){mapTrack.pause();mapStarted=false}
+ }
+ document.addEventListener('egion-end',stopFinalMusic);
+ function prepareReturn(){
+  if(face.preload==='none'||face.error){face.preload='auto';face.load()}
+  if(preview&&!mapStarted&&audible()){
+   try{connect()}catch{}
+   mapStarted=true;cue(mapTrack,.21)
+  }
+ }
+ document.addEventListener('egion-unwrapping',prepareReturn);
+ function resumeFace(){
+  if(!blending||!audible()||fadeAt||!stage.open||!face.paused||face.ended||face.error)return;
+  ctx?.resume().catch(()=>{});
+  face.play().catch(()=>{})
+ }
+ function mix(){
+  if(!blending||solo||fadeAt||!stage.open)return;
+  // Follow playback, so buffering or hiding the tab never fades into silence.
+  const t=Math.min(1,face.currentTime/10);
+  const a=t*Math.PI/2;
+  level(mapTrack,.21*Math.cos(a));level(face,.21*Math.sin(a));
+  if(t===1){
+   solo=true;mapTrack.pause();
+  }else if(!face.paused)mixFrame=requestAnimationFrame(mix)
+ }
+ face.onplaying=()=>{cancelAnimationFrame(mixFrame);mix()};
+ face.onerror=()=>{
+  if(!blending||!stage.open||fadeAt)return;
+  stopFinalMusic();mapStarted=true;level(mapTrack,.21);syncScene()
+ };
+ function crossfade(){
+  if(blending)return;
+  blending=true;level(face,0);resumeFace()
+ }
+ function monologue(){
+  stage.close();stageHome.append(stage);delete root.dataset.interlude;stage.showModal();
+  const script=[
+   ['А теперь...',0,0,2700],
+   ['...',0,1,1900],
+   ['Остался только я...?',0,0,3400],
+   ['Знаешь...',0,0,2300],
+   ['Мы через многое прошли...',-1,1,3400],
+   ['В какой-то момент были очень близки...',1,1,4300],
+   ['И не смотря на все наши с тобой ошибки.',0,0,4200],
+   ['Ты мне всё так-же дорог как и год назад.',0,1,4700,'Покой'],
+   ['Я всё вспоминаю, наши первые встречи 2 года назад.',0,1,5100],
+   ['Ночной город... Туман... Холод... Дома в далеке....',0,1,6100],
+   ['...',0,1,2300],
+   ['С днём рождения Егион.',0,0]
+  ];
+  function say(i){
+   const [text,x,y,ms,emotion='Спокойствие']=script[i];
+   actor.cue({emotion,gaze:[x,y]});replace(text,'');
+   if(ms){
+    aux(()=>line.classList.remove('visible'),ms-420);
+    later(()=>{if(i===4)crossfade();say(i+1)},ms)
+   }else if(!preview)later(ready,3800)
+  }
+  say(0)
+ }
+ document.addEventListener('egion-gift-returned',monologue);
  function finale(reduced){
   const script=[
    ['Спокойствие','Ну всё, карты закончились...'],
@@ -5631,6 +5704,7 @@ html[data-interlude] #cardControls{display:none}
   if(!stage.open)return;
   cancelAnimationFrame(dealFrame);drawing=false;beam.pause();if(pa)pa.volume.gain.value=0;
   silenceClip();
+  exitAngle=blending?Math.min(1,face.currentTime/10)*Math.PI/2:0;
   fadeAt=performance.now();session++;resetSkip();stage.classList.remove('lit');next.disabled=true;
   later(()=>{
    clearCards();actor?.stop();stage.querySelector('#egionGlass').classList.remove('speaking');video.pause();video.currentTime=0;stage.close();delete root.dataset.egion;
@@ -5678,6 +5752,8 @@ html[data-interlude] #cardControls{display:none}
   root.classList.remove('sif-loading');
   const restart=skip=>{
    if(root.dataset.interlude)return;
+   resetSkip();
+   if(present.dataset.state==='done')document.dispatchEvent(new Event('egion-end'));
    preview=skip?'skip':'cards';
    session++;beam.pause();actor?.stop();clearCards();
    line.className='';stage.close();
