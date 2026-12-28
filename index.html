@@ -4387,13 +4387,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  box-shadow:inset 0 0 0 max(1px,.087cqw) rgb(var(--tint) / .58),inset 0 0 1.4cqw rgb(var(--tint) / .1)}
 #egionGlass .artemPhoto img{border-radius:inherit;width:100%;height:100%;display:block;object-fit:contain}
 #egionStage.instant,#egionStage.instant *{transition:none!important}
-#egionSkip{all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
-#egionSkip:is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
-#egionSkip[hidden]{display:none!important}
+:is(#egionSkip,#egionBack){all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
+:is(#egionSkip,#egionBack):is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
+:is(#egionSkip,#egionBack)[hidden]{display:none!important}
 #egionSkip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
 #egionSkip.holding{border-color:#99dfff;color:white;background:linear-gradient(90deg,#477a9c8c,#507b9866) left center/0% 100% no-repeat,#020911ed;animation:holdScene 2s linear forwards}
 @keyframes holdScene{to{background-size:100% 100%}}
 #egionSkip::before,#egionSkip::after{display:none!important}
+#egionBack::before,#egionBack::after{display:none!important}
+#egionBack{left:max(5vw,36px);right:auto;touch-action:manipulation;user-select:none;transition:color .18s,border-color .18s}
+#egionBack svg{width:1.04em;height:.84em;vertical-align:-.052em;margin-right:.46em;transition:transform .18s}
+#egionBack:is(:hover,:focus-visible) svg{transform:translateX(-.14em)}
+#egionBack:focus-visible{outline:2px solid #aee4ff;outline-offset:3px}
+#egionBack:active{background:#193048e8}
+@media (orientation:landscape) and (min-height:741px) and (max-height:880px){
+ #egionBack{top:max(6px,env(safe-area-inset-top));padding:6px 11px}
+}
+@media (orientation:landscape) and (max-height:740px){
+ #egionBack{left:48vw;padding:8px 11px}
+}
+@media (orientation:landscape) and (max-width:760px){
+ #egionBack{left:46.5vw;top:max(6px,env(safe-area-inset-top));font-size:12px;padding:6px 8px}
+}
+@media (orientation:landscape) and (max-width:560px){
+ #egionBack svg{display:none}
+ #egionSkip:not([hidden])~#egionBack{left:12px}
+}
+@media (prefers-reduced-motion:reduce){#egionBack,#egionBack svg{transition:none}}
+
 </style><style>
 #egionPresent{position:fixed;inset:0;margin:auto;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:transparent;color:#fff;--cardWidth:min(72vw,89dvh,520px)}
 #egionPresent[open]{display:grid;place-items:center}
@@ -4479,7 +4500,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <p>Нажми на карточку, чтобы убрать её</p>
 </dialog>
 <div id="giftReturn" hidden>Повернись обратно к монитору</div>
-<dialog id="egionStage" aria-label="Egion"><button id="egionSkip" type="button" hidden>Пропустить »</button><div id="egionGlass">
+<dialog id="egionStage" aria-label="Egion"><button id="egionSkip" type="button" hidden>Пропустить »</button><button id="egionBack" type="button" hidden title="Отменить последнее открытие карты"><svg aria-hidden="true" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8H2m6-6L2 8l6 6"/></svg>Назад</button><div id="egionGlass">
 <canvas id="sharkInk" width="960" height="540" aria-hidden="true"></canvas><canvas id="sharkIntro" width="960" height="540" aria-label="SHARK ПРЕДСТАВЛЯЕТ"></canvas>
 <div id="egionGuest" role="status" aria-live="polite"></div>
 <div id="egionDeck" hidden role="group" aria-label="Выбор карты"></div>
@@ -4999,7 +5020,56 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  });
  window.addEventListener('blur',cancelHold);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold()});
+ // Keep the finished question-mark SVG, including the pen strokes from deal().
+ // A bonus meme and the guest that replaces it are two separate choices.
+ const backButton=document.getElementById('egionBack'),cardTrail=[];
+ function rememberPick(cards,i){
+  const card=cards[i];
+  cardTrail.push({cards,i,guest:card.guest,back:card.b.firstElementChild})
+ }
+ function canGoBack(){
+  return stage.open&&atCards&&cardTrail.length>0&&!fadeAt&&!returning&&!sceneExit&&
+   !root.dataset.interlude&&!artemRun&&
+   (!playingCard||glass.classList.contains('watching')||finalSequence)
+ }
+ function refreshBack(){
+  backButton.hidden=!canGoBack()
+ }
+ backButton.onclick=()=>{
+  if(backButton.hidden||!canGoBack())return;
+  const {cards,i,guest:priorGuest,back}=cardTrail.pop(),card=cards[i],b=card.b;
+  // A greeting or the closing lines can be interrupted before the gift lands.
+  // Never run the "finished" callbacks that would advance the story.
+  if(playingCard){
+   session++;cancelHold();resetSkip();resetFall();hazyScene?.cleanup();
+   playingCard=finalSequence=false;
+   glass.classList.remove('watching','wireAway');
+   glass.classList.add('speaking','dealing');
+   guest.replaceChildren();deck.hidden=false;
+   cards.forEach(c=>c.b.disabled=false);
+   actor?.cue({emotion:'Спокойствие',gaze:[-1,0]});
+   replace('Выбирай карту.','');chooseMode()
+  }
+  sixthPending=artemPending=false;
+  clearTimeout(card.checkTimer);
+  delete b.dataset.checked;delete b.dataset.open;
+  card.guest=priorGuest;
+  if(priorGuest===gelya)b.dataset.gelya='1';else delete b.dataset.gelya;
+  b.classList.remove('spotlight','flipping','revealing');
+  for(const key of ['--neon','--liftX','--liftY','z-index'])b.style.removeProperty(key);
+  b.setAttribute('aria-label','Карта '+(i+1));
+  b.replaceChildren(back);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   back.animate([
+    {transform:'perspective(45cqw) rotateY(86deg) scale(.93)',opacity:.4},
+    {transform:'perspective(45cqw) rotateY(-7deg) scale(1.045)',opacity:1,offset:.7},
+    {transform:'none',opacity:1}
+   ],{duration:320,easing:'ease-out'})
+  }
+  cue(blip,.32);refreshSkip();b.focus({preventScroll:true})
+ };
  function refreshSkip(){
+  refreshBack();
   skip.hidden=returning||!stage.open||!!fadeAt||(!sceneExit&&!manualSkip&&ending&&next.disabled&&![...pending].some(j=>j.step));
   skip.title=canHold()?'Нажми для одного шага · Удерживай 2 с до выбора карт':'Пропустить шаг';
   if(!canHold())cancelHold()
@@ -5242,6 +5312,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(actor?.track(x/dist,y/dist))eyeFrame=requestAnimationFrame(sampleCursor);
  }
  function chooseMode(){
+  refreshBack();
   choosing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(choosing&&pointer&&!eyeFrame)eyeFrame=requestAnimationFrame(sampleCursor);
  }
@@ -6368,6 +6439,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    return;
   }
   if(artemPending){artemScene(cards,b,reduced);return}
+  rememberPick(cards,i);
   stopTracking();actor?.cue({emotion:'Спокойствие',gaze:[-1,0]});
   playingCard=true;
   if(!cards.some(c=>c.b.dataset.open))document.dispatchEvent(new Event("egion-first-card"));
@@ -6462,6 +6534,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   },reduced?0:260);
  }
  function clearCards(){
+  cardTrail.length=0;backButton.hidden=true;
   artemRun?.cleanup();artemPending=false;
   if(artemBed){mapTrack.pause();mapStarted=artemBed=false}
   hazyScene?.cleanup();
