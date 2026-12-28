@@ -4312,6 +4312,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGuest svg{width:19cqw;filter:drop-shadow(0 0 .8cqw currentColor);transform:scale(.82);transition:transform .65s ease-out}
 #egionGuest svg:has(image){filter:none;mix-blend-mode:screen;width:25cqw}
 #egionGuest svg:has(image[data-art="meme.webp"]){mix-blend-mode:normal}
+@media (prefers-reduced-motion:no-preference){
+ #egionGuest[data-hazy] > svg:has(image[data-art="hazy.webp"]){
+  transform-origin:50% 56%;
+  animation:hazyFloat 4.8s ease-in-out infinite,hazySway 6.4s ease-in-out infinite;
+ }
+ @keyframes hazyFloat{
+  0%,100%{translate:-1.7% 1.5%}
+  50%{translate:1.7% -7%}
+ }
+ @keyframes hazySway{
+  0%,100%{rotate:-3deg}
+  50%{rotate:3deg}
+ }
+}
 #egionGlass.watching #egionGuest{opacity:1}
 #egionGlass.hazyAside #egionGuest{visibility:hidden}
 #egionGlass.speaking.dealing.hazyAside #egionText{inset:67% 5% 13%;transform:translateX(var(--aside-x));transition:none}
