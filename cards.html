@@ -4415,15 +4415,15 @@ html[data-interlude] #cardControls{display:none}
 #egionGlass .vas .vPlay{left:50%;top:50%;translate:-50% -50%;width:13cqw;aspect-ratio:1;border-radius:50%;border:.24cqw solid #b6f7ff;background:#0b2836;box-shadow:0 0 2cqw #36cbff88,inset 0 0 2cqw #36cbff66;transition:scale .18s,filter .18s}
 #egionGlass .vas .vPlay:is(:hover,:focus-visible){scale:1.08;filter:brightness(1.35)}
 .vPlay span{display:block;margin-left:37%;width:39%;height:45%;background:#c9faff;clip-path:polygon(0 0,100% 50%,0 100%)}
-.vLogo{position:absolute;left:38.5%;top:6%;width:23%;animation:vFloat 4.2s ease-in-out infinite;mix-blend-mode:screen;pointer-events:none}
+.vLogo{position:absolute;left:38.5%;top:6%;width:23%;transition:scale 65ms linear;animation:vFloat 4.2s ease-in-out infinite;mix-blend-mode:screen;pointer-events:none}
 .vWords{position:absolute;top:56%;left:12%;width:76%;text-align:center;white-space:pre-line;font:500 4.2cqw/1.12 EgionJost,sans-serif;color:white;text-shadow:0 0 .9cqw #80deff91,0 .2cqw .4cqw black}
-.vTrack{position:absolute;bottom:7%;left:32%;width:36%;height:.18cqw;background:#508fb844}
+.vTrack{position:absolute;bottom:7%;left:29%;width:42%;height:.18cqw;background:#508fb844}
 .vTrack i{display:block;width:100%;height:100%;transform-origin:left;background:#8eeaff;box-shadow:0 0 .5cqw #43ceff}
 .vTag{font:500 3.9cqw EgionJost,sans-serif;color:#d9f6ff;padding:1.3cqw 3.8cqw;border-block:1px solid #78d7ff70;background:linear-gradient(90deg,transparent,#12374f99,transparent);text-shadow:0 0 1.4cqw #5dc5ff}
 .vRoll{mix-blend-mode:screen}
 @keyframes vFloat{0%,100%{transform:translateY(-4%)}50%{transform:translateY(4%)}}
-.vEq{position:absolute;width:100%;height:3.85cqw;bottom:100%;left:0}
-.vLane{position:absolute;top:100%;height:185%;left:1.75%;color:#a7efff;font:500 1.53cqw/2.98cqw EgionJost,sans-serif;white-space:pre;text-shadow:0 0 .45cqw #53bde2;will-change:transform}
+.vEq{position:absolute;width:100%;height:5cqw;bottom:100%;left:0}
+.vLane{position:absolute;top:100%;height:auto;left:1.75%;color:#a7efff;font:500 1.53cqw/2.98cqw EgionJost,sans-serif;white-space:pre;text-shadow:0 0 .45cqw #53bde2;will-change:transform}
 .vLane:last-child{left:auto;right:1.75%;text-align:right}
 .vLane div:nth-child(4n+1){color:#ffdc91}
 #egionGlass .vas .vPlay.loading span{clip-path:none;border-radius:50%;margin:auto;width:40%;height:40%;background:none;border:4px solid #5ccfff;border-top-color:transparent;animation:vLoad .65s linear infinite}
@@ -5829,7 +5829,7 @@ html[data-interlude] #cardControls{display:none}
    [19.89,'Пусть каждый улыбнётся!'],[21.75,'Ведь празднует рожденье'],
    [23.49,'Уже какой раз'],[24.44,'Наш Егич!'],[26.04,'С днём рождения тебя!']
   ];
-  const tasks=['Нарядить ёлку','Купить подарки','Найти гирлянду','Сварить картошку','Достать мандарины','Допилить сайт','Починить гирлянду','Убрать квартиру','Налепить пельменей','Закрыть хвосты','Позвонить маме','Порезать оливье','Сдать отчёт','Записать песню','Купить майонез','Успеть до курантов'];
+  const tasks=['Нарядить ёлку','Купить подарки','Найти гирлянду','Сварить картошку','Достать мандарины','Допилить сайт','Починить гирлянду','Убрать квартиру','Налепить пельменей','Закрыть хвосты','Позвонить маме','Порезать оливье','Сдать отчёт','Записать песню','Купить майонез','Успеть до курантов',"Достать ёлку", "Найти верхушку", "Размотать дождик", "Купить горошек", "Замочить фасоль", "Проверить часы", "Позвать друзей", "Скачать плейлист", "Достать колонки", "Зарядить телефон", "Подписать открытки", "Разморозить рыбу", "Почистить морковь", "Выгулять пса", "Спрятать провода", "Вымыть бокалы", "Достать скатерть", "Накрыть на стол", "Завернуть подарки", "Проверить духовку", "Поставить таймер", "Выключить духовку", "Разобрать балкон", "Достать санки", "Слепить снеговика", "Купить бенгальские", "Найти спички", "Развесить шары", "Снять кота с ёлки", "Поднять ёлку", "Успокоить кота", "Поздравить Егича", "Свести вокал", "Сделать монтаж", "Дорисовать кадр", "Сохранить проект", "Вернуть автосейв", "Победить рендер", "Проверить звук", "Обновить мемы", "Вернуть долги", "Закончить уборку", "Добыть лёд", "Спасти салат", "Натереть сыр", "Спрятать сладкое", "Нарезать хлеб", "Вскипятить чайник", "Написать бабушке", "Загадать желание", "Найти ручку", "Вспомнить пароль", "Сменить календарь", "Собрать хлопушки", "Открыть горошек", "Найти консервный нож", "Сделать селфи", "Достать штатив", "Убрать лишний стул", "Позвать соседей", "Вернуть стул", "Проветрить зал", "Почистить снег", "Встретить гостей", "Достать торт", "Найти свечи", "Купить кетчуп", "Не забыть мазик", "Найти большую миску", "Сварить яйца", "Поставить воду", "Закинуть пельмени", "Не проспать полночь", "Достать костюм", "Придумать тост", "Надеть колпак", "Зарядить камеру", "Проверить микрофон", "Снять поздравление", "Успеть всё"]
   guest.innerHTML='<div class="vTag">Поздравление от Василия</div>';
   const host=document.createElement('div');host.className='vas';host.hidden=true;
   host.innerHTML=`<div class="vRoom"></div><div class="vCamera"><button type="button" class="vMachine" disabled aria-label="Открыть терминал Василия"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 940" fill="none" stroke="#ffd14f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -5903,22 +5903,24 @@ html[data-interlude] #cardControls{display:none}
   const tag=guest.firstElementChild;
   tag.animate([{opacity:0,transform:'translateY(12px) scale(.93)'},{offset:.21,opacity:1,transform:'none'},{offset:.69,opacity:1,transform:'none'},{opacity:0,transform:'translateY(-18px) scale(1.05)'}],{duration:1100,fill:'both',easing:'linear'});
   const bins=new Uint8Array(512),eq=el('Eq').getContext('2d');
+  const logo=el('Logo');
+  let pulse=0,base=0;
   const lanes=[0,1].map(side=>{
    const lane=document.createElement('div');lane.className='vLane';lane.setAttribute('aria-hidden','true');
-   for(let j=0;j<16;j++){
-    const row=document.createElement('div');row.textContent='□  '+tasks[(j+8*side)%16];lane.append(row)
+   for(let j=0;j<80;j++){
+    const row=document.createElement('div');row.textContent='□  '+tasks[(j+47*side)%tasks.length];lane.append(row)
    }
    roll.append(lane);return lane
   });
   let turns=[],laneOn=false;
   function resetTurn(){for(const a of turns)a.cancel();turns=[]}
   function rotateSite(t){
-   if(t<18.02||t>=20.02){if(turns.length)resetTurn();return}
+   if(t<18.02||t>=18.02+5/3){if(turns.length)resetTurn();return}
    if(!turns.length){
     const layers=stage.matches(':modal')?[document.body,stage]:[document.body];
     turns=layers.map(layer=>{
      const origin=layer===stage?'50% 50%':(innerWidth/2+scrollX)+'px '+(innerHeight/2+scrollY)+'px';
-     const a=layer.animate([0,180,180,360].map((deg,i)=>({rotate:deg+'deg',transformOrigin:origin,offset:[0,.25,.75,1][i],easing:'ease-in-out'})),{duration:2000,fill:'both'});
+     const a=layer.animate([0,180,180,360].map((deg,i)=>({rotate:deg+'deg',transformOrigin:origin,offset:[0,.2,.8,1][i],easing:'ease-in-out'})),{duration:5000/3,fill:'both'});
      a.pause();return a
     })
    }
@@ -5926,6 +5928,11 @@ html[data-interlude] #cardControls{display:none}
   }
   function meterPaint(){
    song.meter.getByteFrequencyData(bins);
+   const bass=(bins[1]+bins[2]+bins[3]+bins[4])/1020;
+   base+=.12*(bass-base);
+   const beat=cap((bass-base)*5+.28*bass*bass);
+   pulse+=(beat-pulse)*(beat>pulse?.81:.23);
+   logo.style.scale=1+(reduced?.015:.067)*pulse;
    eq.clearRect(0,0,768,86);
    for(let i=0;i<96;i++){
     const f=Math.floor(Math.pow(236,i/96)),v=Math.max(bins[f],bins[f+1])/255,h=2+80*v*v;
@@ -5943,26 +5950,30 @@ html[data-interlude] #cardControls{display:none}
    rotateSite(t);
    if(t>=9.39&&t<13.06){
     laneOn=true;
-    lanes.forEach((lane,i)=>lane.style.transform='translate3d(0,'+(-100*(t-9.39)/(3.56)+i*2.7)+'%,0)')
+    lanes.forEach((lane,i)=>{
+     const p=cap((t-9.39-i*.045)/3.62);
+     lane.style.transform='translate3d(0,calc(-'+(100*p)+'% - '+(57*p)+'cqw),0)'
+    })
    }else if(laneOn){laneOn=false;lanes.forEach(l=>l.style.transform='')}
    if(t-lastPaint<.031&&t>=lastPaint)return;
    lastPaint=t;c.clearRect(0,0,1600,900);
-   const snow=t>=7.23;
-   if(snow||t<7.2){
+   if(t<10.13)rain(t,false);
+   if(t>=7.23)rain(t,true);
+   meterPaint()
+  }
+  function rain(t,snow){
     for(const [j,p] of particles.entries()){
      if(!snow&&j>=38)break;
      const duration=snow?4+p.d*5:1.55+p.d*1.35;
      const a=(t-(snow?7.23:0))/duration-p.start*(snow?.83:.64);
-     if(a<0)continue;
+     if(a<0||(!snow&&t-(a%1)*duration>=7.23))continue;
      const q=a%1,x=p.x+Math.sin(p.r+t*1.45)*(snow?48:19),y=-75+1050*(snow?q:.32*q+.68*q*q);
      const size=snow?16+51*p.s:74+p.s*94;
      c.save();c.translate(x,y);c.rotate(p.r+t*p.turn*(snow?.34:1));
      const center=cap((Math.abs(x-800)-330)/280);
-     c.globalAlpha=(.15+.8*center)*(snow?.36+p.s*.6:1-ease((t-6.78)/.42));
+     c.globalAlpha=(.15+.8*center)*(snow?.36+p.s*.6:1);
      c.drawImage(snow?flakes:food,-size/2,-size/2,size,size);c.restore()
     }
-   }
-   meterPaint()
   }
   function thud(){
    if(!reduced)shake=stage.animate([0,-14,10,-8,6,-3,1,0].map((n,i)=>({translate:(i%2?n*.46:-n*.4)+'px '+n+'px'})),{duration:345});
