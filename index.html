@@ -4219,7 +4219,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionText.greeting:not(.dots){font-size:4.7cqw;letter-spacing:.04em}
 #egionGlass #egionNext{font-family:EgionJost,sans-serif;-webkit-text-stroke:.018em #fff}
 #egionText span{display:block;color:inherit;font:inherit;letter-spacing:inherit;text-shadow:inherit;visibility:hidden;opacity:0;transition:opacity .55s ease}
-#egionText span.shown{visibility:inherit;opacity:1}
+#egionText span.shown{visibility:inherit;opacity:1;transition-duration:.19s}
 #egionText.dots{font-size:6cqw;letter-spacing:.18em}
 #egionGlass #egionNext{position:absolute;inset:auto 2.5% 2.5% auto;display:flex;align-items:center;justify-content:center;gap:1.35cqw;padding:1.6cqw;min-height:40px;font-size:clamp(13px,2.7cqw,26px);background:transparent;border:0;box-shadow:none;clip-path:none;letter-spacing:.05em;text-transform:none;transform:none;touch-action:manipulation}
 #egionGlass #egionNext::before,#egionGlass #egionNext::after{content:none!important;display:none!important}
@@ -4758,20 +4758,55 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   ['...'],
   ['Привет, Егион.', 'Это я, Шарк.'],
   ['Как тебе антуражик? Надеюсь, атмосферно?',
-   'Если захочешь погрузиться ещё больше, нажми F11...',
-   'Ну... или какая там кнопка делает полноэкранный режим в браузере.'],
-  ['Это твоё поздравление на твой прекрасный день рождения.',
+   'Если хочешь погрузиться ещё больше, нажми F11...',
+   'Ну... или какая там кнопка делает полноэкранный режим в твоём браузере.'],
+  ['Это моё поздравление на твой прекрасный день рождения.',
    'И я тут буду не один.'],
   ['Привет, Егион, узнаёшь меня?'],
   ['Да, Диана тоже будет здесь...', 'Но не только она!'],
   ['Ну а моё поздравление будет в кон...'],
   ['Диан, отойди, пожалуйста, от пуль...'],
-  ['Так... воооот.... О, есть идея, секунду.'],
+  ['Так... воооот.... О, есть идея, секундочку.'],
   [{text:'Ну как? Прикольно, да?',emotion:'Радость',gaze:[0,0]}],
   [{text:'Так вот...',emotion:'Спокойствие',gaze:[-1,0]}],
   ['Выбирай карту.']
  ];
  const phraseDelay=3000;
+ const sharkCuts={"hello": [0, 0.86], "shark": [1.06, 0.99], "mood": [2.25, 2.61], "f11": [5.06, 2.63], "browser": [7.89, 2.84], "bday": [10.93, 2.64], "notalone": [13.77, 1.51], "diana": [15.48, 1.71], "others": [17.39, 1.18], "cut1": [18.77, 1.77], "cut2": [20.74, 1.93], "idea": [22.87, 4.43], "cool": [27.5, 1.82], "well": [29.52, 1.19], "pick": [30.91, 1.06], "yin": [32.17, 4.21], "breaker": [36.58, 1.99], "lucky": [38.77, 1.9], "game": [40.87, 3.415], "close": [44.485, 1.485], "right": [46.17, 1.21], "ok": [47.58, 2.18], "long": [49.96, 1.86], "pickY": [52.02, 1.38], "where": [53.6, 2.84], "aha": [56.64, 1.7], "wire": [58.54, 2.63], "tape": [61.37, 2.2], "pickW": [63.77, 1.05], "shout": [65.02, 2.06], "who": [67.28, 2.36], "wait": [69.84, 0.73], "mom": [70.77, 0.7], "sudden": [71.67, 1.09], "okay": [72.96, 0.73], "pickM": [73.89, 1.11], "over": [75.2, 2.08], "together": [77.48, 1.82], "however": [79.5, 0.97], "more": [80.67, 1.15], "bring": [82.02, 1.51], "gift": [83.73, 1.71], "now": [85.64, 1.07], "hm": [86.91, 0.46], "alone": [87.57, 1.32], "know": [89.09, 0.85], "through": [90.14, 1.82], "near": [92.16, 2.07], "errors": [94.43, 2.97], "dear": [97.6, 2.08], "first": [99.88, 3.05], "city": [103.13, 1.05], "mist": [104.38, 0.79], "cold": [105.37, 0.54], "houses": [106.11, 1.13], "sigh": [107.44, 0.75], "happy": [108.39, 1.75]};
+ const sharkIntro=[[],['hello','shark'],['mood','f11','browser'],['bday','notalone'],[],['diana','others'],['cut1'],['cut2'],['idea'],['cool'],['well'],['pick']];
+ let sharkAudio=null,sharkNode=null,sharkBus=null,sharkLoad=null,sharkTicket=0;
+ function loadShark(){
+  if(sharkLoad)return sharkLoad;
+  try{connect()}catch{return Promise.resolve(null)}
+  if(!ctx)return Promise.resolve(null);
+  sharkLoad=fetch('egion59/shark-voice.mp3').then(r=>{
+   if(!r.ok)throw Error('voice');return r.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data)).then(a=>sharkAudio=a).catch(()=>{sharkLoad=null;return null});
+  return sharkLoad
+ }
+ function hushShark(){
+  ++sharkTicket;
+  if(sharkNode){sharkNode.onended=null;sharkNode.stop();sharkNode.disconnect();sharkNode=null}
+  if(sharkBus)sharkBus.gain.setTargetAtTime(1,ctx.currentTime,.11)
+ }
+ function lengthOf(key,gap=400){return Math.round(sharkCuts[key][1]*1000)+gap}
+ function speakShark(key){
+  hushShark();
+  if(!key||!audible()||!stage.open)return;
+  const ticket=sharkTicket,stamp=session;
+  const play=()=>{
+   if(!sharkAudio||ticket!==sharkTicket||stamp!==session||!stage.open||!audible())return;
+   const [from,len]=sharkCuts[key];
+   const node=sharkNode=ctx.createBufferSource();
+   node.buffer=sharkAudio;node.connect(ctx.destination);
+   if(sharkBus)sharkBus.gain.setTargetAtTime(.42,ctx.currentTime,.032);
+   node.onended=()=>{if(sharkNode===node){node.disconnect();sharkNode=null;if(sharkBus)sharkBus.gain.setTargetAtTime(1,ctx.currentTime,.14)}};
+   node.start(0,from,len)
+  };
+  if(sharkAudio)play();else loadShark().then(play)
+ }
+ document.addEventListener('egion-end',hushShark);
+
  const mapTrack=new Audio(),beam=new Audio(),cut=new Audio(),blip=new Audio();
  const tracks=[mapTrack,beam,cut,blip];
  tracks.forEach((a,i)=>{a.preload='none';a.loop=i<2;a.src=['map-full.mp3','egion59/trace.mp3','egion59/shutdown.mp3','egion59/bloop.mp3'][i]});
@@ -4965,12 +5000,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function connect(){
   if(!ctx&&window.AudioContext){
    ctx=new AudioContext();
+   sharkBus=ctx.createGain();sharkBus.connect(ctx.destination);
    gains=tracks.map(a=>{const g=ctx.createGain();g.gain.value=0;let src=ctx.createMediaElementSource(a);
     if(a===beam){
      const soft=ctx.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2900;soft.Q.value=.55;
      src=src.connect(soft);
     }
-    src.connect(g).connect(ctx.destination);return g});
+    src.connect(g).connect(a===mapTrack||a===face||a===lead?sharkBus:ctx.destination);return g});
   }
   ctx?.resume().catch(()=>{});
  }
@@ -4984,6 +5020,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function syncScene(){
   if(!stage.open)return;
+  if(!audible())hushShark();
   hazyScene?.sync();
   vasRun?.sync();steveRun?.sync();
   artemRun?.sync();
@@ -5128,6 +5165,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function setSkipAction(fn){manualSkip=fn;refreshSkip()}
  function resetSkip(){
+  hushShark();
   for(const job of pending)clearTimeout(job.id);
   pending.clear();setSkipAction(null)
  }
@@ -5232,6 +5270,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  skip.onclick=()=>{
   if(skipping||skip.hidden||!stage.open)return;
+  hushShark();
   skipping=true;stage.classList.add('instant');
   try{
    if(!ending){
@@ -5268,7 +5307,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   clipWired=true;
  }
  function silenceClip(){
-  stopSixthBeat?.();
+  stopSixthBeat?.();if(liveClip===clips[2])liveClip.volume=1;
   liveClip?.pause();liveClip=null;
   if(pa)pa.volume.gain.value=0;
  }
@@ -5533,20 +5572,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    ['Знаешь...',0,0,2300],
    ['Мы через многое прошли...',-1,1,3400],
    ['В какой-то момент были очень близки...',1,1,4300],
-   ['И не смотря на все наши с тобой ошибки.',0,0,4200],
-   ['Ты мне всё так-же дорог как и год назад.',0,1,4700,'Покой'],
+   ['И несмотря на все наши с тобой ошибки…',0,0,4200],
+   ['Ты мне всё так же дорог, как и год назад.',0,1,4700,'Покой'],
    ['Я всё вспоминаю, наши первые встречи 2 года назад.',0,1,5100],
-   ['Ночной город... Туман... Холод... Дома в далеке....',0,1,6100],
+   ['Ночной город...',0,1],['Туман...',0,1],['Холод...',0,1],['Дома вдалеке...',0,1],
    ['...',0,1,2300],
-   ['С днём рождения Егион.',0,0]
+   ['С днём рождения, Егион!',0,0]
   ];
   function say(i){
-   const [text,x,y,ms,emotion='Спокойствие']=script[i];
+   const [text,x,y,,emotion='Спокойствие']=script[i];
+   const key=['now','hm','alone','know','through','near','errors','dear','first','city','mist','cold','houses','sigh','happy'][i];
+   const ms=lengthOf(key,[1260,1040,1370,360,600,1080,1100,920,560,470,280,470,2080,2490,1450][i]);
+   speakShark(key);
    actor.cue({emotion,gaze:[x,y]});replace(text,'');
-   if(ms){
-    aux(()=>line.classList.remove('visible'),ms-420);
+   if(i+1<script.length){
+    aux(()=>line.classList.remove('visible'),ms-240);
     later(()=>{if(i===2)crossfade();say(i+1)},ms)
-   }else later(ready,3800)
+   }else later(ready,ms)
   }
   say(0)
  }
@@ -5562,9 +5604,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   ];
   function say(i){
    const [emotion,text,y=0]=script[i];
+   const key=['over','together','however','more','bring'][i];
+   const wait=lengthOf(key,[145,540,95,250,450][i]);speakShark(key);
    actor.cue({emotion,gaze:[0,y]});replace(text,'');
-   aux(()=>line.classList.remove('visible'),phraseDelay-320);
-   later(()=>i+1<script.length?say(i+1):land(),phraseDelay)
+   aux(()=>line.classList.remove('visible'),wait-120);
+   later(()=>i+1<script.length?say(i+1):land(),wait)
   }
   function land(){
    stage.close();root.dataset.interlude='landing';
@@ -5574,7 +5618,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    later(()=>{
     actor.cue({emotion:'Радость',gaze:[0,0]});
     if(skipping)document.dispatchEvent(new Event('egion-settle'));
-    replace('Твой подарок у тебя за спиной.','');
+    speakShark('gift');replace('Твой подарок у тебя за спиной.','');
     root.dataset.interlude='gift'
    },690)
   }
@@ -5602,16 +5646,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    later(()=>{
     guest.replaceChildren();
     later(()=>face('Спокойствие',-1),4000);
-    later(()=>say('Иии... что, и где?'),6000);
-    later(()=>{hide();face('Спокойствие',1)},6000+phraseDelay);
-    later(()=>{face('Удивление',1);say('Ааа... понял.')},8000+phraseDelay);
+    const look=6000+lengthOf('where',340),got=look+960;
+    later(()=>{speakShark('where');say('Иии... что, и где?')},6000);
+    later(()=>{hide();face('Спокойствие',1)},look);
+    later(()=>{face('Удивление',1);speakShark('aha');say('Ааа... понял.')},got);
     later(()=>{
      hide();glass.classList.add('wireAway');
      later(()=>{
       glass.classList.remove('dealing');glass.classList.add('wireCenter');
       later(()=>count(5),5000);
      },slide);
-    },8000+2*phraseDelay);
+    },got+lengthOf('aha',480));
    },reduced?0:430);
   },reduced?0:700);
   function count(n){
@@ -5654,17 +5699,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     later(()=>{
      glass.classList.remove('wireAway');
      later(()=>{
-      face('Усталость');say('Кто-то порвал провода симуляции...');
-      aux(hide,phraseDelay-350);
-      later(()=>{face('Подмигивание');say('Но синяя изолента всё исправила :)')},phraseDelay);
-      aux(()=>face('Радость'),phraseDelay+950);
-      aux(hide,2*phraseDelay-350);
+      const second=lengthOf('wire',610),choice=second+lengthOf('tape',480);
+      speakShark('wire');face('Усталость');say('Кто-то порвал провода симуляции...');
+      aux(hide,second-260);
+      later(()=>{face('Подмигивание');speakShark('tape');say('Но синяя изолента всё исправила :)')},second);
+      aux(()=>face('Радость'),second+950);
+      aux(hide,choice-270);
       later(()=>{
        face('Удивление',-1);glass.classList.remove('wireCenter');glass.classList.add('dealing');
-       say('Выбирай карту.');deck.hidden=false;
+       speakShark('pickW');say('Выбирай карту.');deck.hidden=false;
        if(!reduced)deck.animate([{opacity:0,transform:'translate(-50%,9%)'},{opacity:1,transform:'translate(-50%,0%)'}],{duration:980,easing:'ease-out'});
-       later(resume,slide);
-      },2*phraseDelay);
+       later(resume,Math.max(slide,lengthOf('pickW',50)));
+      },choice);
      },slide+420);
     },850);
    }
@@ -5700,41 +5746,43 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const rows=[
     ['Так... Это был Z-663-1, его зовут Инь.'],
     ['Пролетая мимо, он выбивает пробки.',-1],
-    ['Тебе повезло, дверь была закрыта.'],
-    ['Чтобы в случае его следующего пролёта ты не увидел экран гейм овера...',1,1,'Усталость'],
+    ['Тебе повезло, что дверь была закрыта.'],
+    ['Чтобы в случае его следующего полёта ты не увидел экран гейм овера...',1,1,'Усталость'],
     ['Предлагаю снова закрыть дверь.'],
     ['Кнопка двери справа.',1]
    ];
-   say(...rows[i]);
+   const key=['yin','breaker','lucky','game','close','right'][i];
+   const wait=lengthOf(key,[300,290,420,65,370,230][i]);
+   speakShark(key);say(...rows[i]);
    if(i+1<rows.length){
-    aux(()=>line.classList.remove('visible'),phraseDelay-300);
-    later(()=>talk(i+1),phraseDelay);
+    aux(()=>line.classList.remove('visible'),wait-145);
+    later(()=>talk(i+1),wait);
     return;
    }
    root.dataset.interlude='door';
    poll(()=>{if(root.dataset.interlude==='door')actor?.cue({gaze:[0,0]})},5000);
-   waitFront(true,()=>{
+   later(()=>waitFront(true,()=>{
     line.classList.remove('visible');
-    later(()=>say('Так, отлично, теперь...'),360);
+    later(()=>{speakShark('ok');say('Так, отлично, теперь...')},250);
     later(()=>{
      pass('336-2');
      actor?.cue({emotion:'Испуг',gaze:[0,0]});
      line.classList.remove('visible');
-    },1950);
-    later(()=>say('Таааак....',-1,1,'Испуг'),4370);
+    },250+lengthOf('ok',50));
+    later(()=>{speakShark('long');say('Таааак....',-1,1,'Испуг')},4900);
     aux(()=>line.classList.remove('visible'),7050);
     later(()=>{
      stage.close();home.append(stage);delete root.dataset.interlude;stage.append(skip);stage.showModal();
-     say('Выбирай карту.');
+     speakShark('pickY');say('Выбирай карту.');
      glass.classList.add('dealing');
      later(()=>{
       deck.hidden=false;
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
        deck.animate([{opacity:0,transform:'translate(-50%,6%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
       resume();
-     },840);
-    },7400);
-   });
+     },lengthOf('pickY',80));
+    },7120);
+   }),wait);
   }
   document.addEventListener('egion-trip',()=>{
    setSkipAction(null);
@@ -5897,12 +5945,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    later(()=>{
     if(withAudio&&skipping)try{clip.currentTime=8}catch{}
     actor.cue({emotion:'Злость',gaze:[0,-1]});
-    replace('ДИАН! НУ Я ЖЕ ПРОСИЛ!','');
+    if(withAudio)clip.volume=.17;speakShark('shout');replace('ДИАН! НУ Я ЖЕ ПРОСИЛ!','');
    },8000);
    later(()=>{
-    silenceClip();line.classList.remove('visible');
+    silenceClip();clip.volume=1;line.classList.remove('visible');
     join(()=>conversation(0),350);
-   },8000+phraseDelay);
+   },8000+lengthOf('shout',360));
   }
   const dialogue=[
    ['На этот раз это была не я, честно.',null,-1,'diana'],
@@ -5919,18 +5967,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     glass.classList.add('dealing');lower(false);actor.cue({emotion:'Спокойствие',gaze:[0,0]});
     replace('Выбирай карту.','');deck.hidden=false;
     if(!reduced)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
-    later(resumeSixth,reduced?0:760);
+    speakShark('pickM');later(resumeSixth,lengthOf('pickM',100));
     return;
    }
    const [text,emotion,y,role='']=dialogue[i];
    if(emotion)actor.cue({emotion,gaze:[0,y]});
    if(role==='mother'){momGreeting(()=>conversation(i+1));return}
+   const key=[null,'who','wait','mom',null,null,'sudden','okay'][i];
+   const wait=key?lengthOf(key,[0,100,590,500,0,0,640,600][i]):phraseDelay;
+   if(key)speakShark(key);
    if(role==='diana')intercom();
    if(text){
     replace(text,'family '+role);
-    aux(()=>line.classList.remove('visible'),phraseDelay-320);
+    aux(()=>line.classList.remove('visible'),wait-140);
    }else line.replaceChildren();
-   later(()=>conversation(i+1),text?phraseDelay:3000);
+   later(()=>conversation(i+1),text?wait:3000);
   }
   setSkipAction(()=>start(false));
   if(!audible()){start(false);return}
@@ -6981,6 +7032,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
   if(playingCard||b.disabled)return;
+  hushShark();
   if(sixthPending){sixthScene(cards,reduced);return}
   if(b.dataset.open){
    const card=cards[i];
@@ -7318,15 +7370,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(page===10)glass.classList.add('dealing');
    if(page>8&&typeof group[i]==='object')actor?.cue(group[i]);
    rows[i].classList.add('shown');
-   if(i+1<rows.length)later(()=>reveal(i+1),phraseDelay);
-   else if(page===6)later(()=>interruption(0,'Оооо май гад, май бед, май бед, сорри гайс.'),phraseDelay);
-   else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),phraseDelay);
-   else if(page===8)later(animateHead,phraseDelay);
+   const key=sharkIntro[page]?.[i];
+   if(key&&!(page>=10&&preview&&ctx?.state==='suspended'))speakShark(key);
+   const wait=key?lengthOf(key,page===6||page===7?15:190):phraseDelay;
+   if(i+1<rows.length)later(()=>reveal(i+1),wait);
+   else if(page===6)later(()=>interruption(0,'Оооо май гад, май бед, май бед, сорри гайс.'),wait);
+   else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),wait);
+   else if(page===8)later(animateHead,wait);
    else if(page===10)later(()=>{
     line.classList.remove('visible');join(()=>{page++;show()},500);
-   },phraseDelay);
+   },Math.max(300,wait-370));
    else if(page===11)later(deal,380);
-   else later(ready,450);
+   else later(ready,key?wait:450);
   }
   reveal(0);
  }
@@ -7337,6 +7392,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   join(()=>{show()},1220);
  }
  function leave(){
+  hushShark();
   hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
   artemRun?.cleanup();
   if(preview){location.reload();return}
@@ -7360,7 +7416,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
  document.addEventListener('egion-start',()=>{
   if(stage.open)return;
-  session++;resetSkip();page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
+  session++;resetSkip();loadShark();page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
   root.dataset.egion='blackout';stage.classList.remove('lit');
   next.disabled=true;next.classList.remove('visible');line.classList.remove('visible');line.textContent='';
   neon=null;origin=null;introTime=0;painted=-1;video.style.transitionDuration='.35s';video.style.opacity='0';document.getElementById('sharkInk').style.opacity='0';stage.showModal();
