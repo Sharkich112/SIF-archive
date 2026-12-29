@@ -4422,6 +4422,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .vLane div:nth-child(4n+1){color:#ffdc91}
 #egionGlass .vas .vPlay.loading span{clip-path:none;border-radius:50%;margin:auto;width:40%;height:40%;background:none;border:4px solid #5ccfff;border-top-color:transparent;animation:vLoad .65s linear infinite}
 @keyframes vLoad{to{transform:rotate(360deg)}}
+#egionGlass .steveSpectrum{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#egionGlass .steveSpin{transform-origin:320px 181px;transform-box:view-box}
 #egionStage .steveSign{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483644}
 #egionGlass .steveMic{all:unset;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,#09243a,#030914 51%,#010307 85%);z-index:12;opacity:0;transition:opacity .32s ease}
 #egionGlass .steveMic.visible{opacity:1}
@@ -5981,7 +5983,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  steveBoard.src='egion59/steve-board.webp';
  const steveReady=steveBoard.decode().catch(()=>{});
  function prepareSteve(){
-  for(const name of ['chains','beat']){
+  for(const name of ['chains','rap']){
    if(!ctx||steveSounds[name])continue;
    steveSounds[name]=fetch('egion59/steve-'+name+'.mp3').then(r=>{
     if(!r.ok)throw Error('audio');return r.arrayBuffer()
@@ -5991,15 +5993,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function steveAudio(){
   connect();prepareSteve();
   const master=ctx.createGain(),nodes=new Map();master.connect(ctx.destination);
+  const meter=ctx.createAnalyser();meter.fftSize=2048;meter.minDecibels=-85;meter.maxDecibels=-20;meter.smoothingTimeConstant=.65;meter.connect(master);
   let live=true,done=false,start=ctx.currentTime,hiddenAt=null,elapsed=0;
   function play(name){
    steveSounds[name]?.then(buffer=>{
     if(!live||!buffer||document.hidden||nodes.has(name)||(done&&name==='chains'))return;
-    const age=ctx.currentTime-start,loop=name==='beat';
-    if(!loop&&age>=buffer.duration)return;
+    const age=ctx.currentTime-start;
+    if(age>=buffer.duration)return;
     const node=ctx.createBufferSource(),gain=ctx.createGain();
-    node.buffer=buffer;node.loop=loop;gain.gain.value=loop?.45:.88;
-    node.connect(gain);gain.connect(master);node.start(0,age%buffer.duration);nodes.set(name,node)
+    node.buffer=buffer;gain.gain.value=name==='rap'?1:.88;
+    node.connect(gain);gain.connect(name==="rap"?meter:master);node.start(0,age%buffer.duration);nodes.set(name,node)
    })
   }
   function stop(){for(const n of nodes.values())n.stop();nodes.clear()}
@@ -6009,13 +6012,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(hiddenAt===null){hiddenAt=ctx.currentTime;elapsed=hiddenAt-start;stop()}
    }else{
     if(hiddenAt!==null){start=ctx.currentTime-elapsed;hiddenAt=null}
-    play('chains');play('beat')
+    play('chains');play('rap')
    }
   }
   sync();
-  return {sync,clock:()=>ctx.currentTime-start,skip(){done=true;nodes.get('chains')?.stop();nodes.delete('chains')},close(){
+  return {meter,sync,clock:()=>ctx.currentTime-start,skip(){done=true;stop();elapsed=4.78;start=ctx.currentTime-elapsed;sync()},close(){
    live=false;master.gain.setTargetAtTime(0,ctx.currentTime,.043);
-   setTimeout(()=>{stop();master.disconnect()},240)
+   setTimeout(()=>{stop();meter.disconnect();master.disconnect()},240)
   }}
  }
  function steveGreeting(reduced,complete){
@@ -6024,7 +6027,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   guest.replaceChildren();
   const stamp=session,sign=document.createElement('canvas'),mic=document.createElement('button');
   sign.className='steveSign';sign.setAttribute('role','img');sign.setAttribute('aria-label','Поздравление от Стива');
-  mic.type='button';mic.className='steveMic';mic.disabled=true;mic.setAttribute('aria-label','Микрофон Стива · Продолжить');
+  mic.type='button';mic.className='steveMic';mic.disabled=true;mic.setAttribute('aria-label','Микрофон Стива');
   mic.innerHTML=`<svg viewBox="0 0 640 360" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <defs>
     <linearGradient id="stSteel" x2="1" y2=".35"><stop stop-color="#08152a"/><stop offset=".48" stop-color="#173a50"/><stop offset="1" stop-color="#030916"/></linearGradient>
@@ -6032,7 +6035,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    </defs>
    <g stroke="#2182af" stroke-width="1" opacity=".58"><circle cx="320" cy="166" r="118" stroke-dasharray="1 9"/><circle cx="320" cy="166" r="110" stroke-dasharray="64 12 4 25"/></g>
    <g stroke="#64eeff" stroke-width="2">${Array.from({length:2},(_,s)=>Array.from({length:19},(_,i)=>{const h=[1,4,8,2,13,28,8,42,18,4,11,25,7,3,14,7,2,5,1][i];return '<path d="M'+(320+(s?1:-1)*(141+i*7))+' '+(166-h)+'v'+2*h+'"/>'}).join('')).join('')}</g>
-   <g stroke="url(#stNeon)" stroke-width="3.1" fill="url(#stSteel)">
+   <g class="steveSpin"><g stroke="url(#stNeon)" stroke-width="3.1" fill="url(#stSteel)">
     <path d="M315 242h10v45h-10zM283 299Q287 287 320 287T357 299Z"/>
     <path d="M258 158v29a62 62 0 0 0 124 0v-29h-9v29a53 53 0 0 1-106 0v-29Z"/>
     <g transform="rotate(12 320 166)">
@@ -6044,7 +6047,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </g>
     <circle cx="262" cy="163" r="8"/><circle cx="378" cy="163" r="8"/>
    </g>
-   <path d="M289 298h63M255 167v19M281 126l4-16" stroke="#fff" stroke-width="1.6"/>
+   <path d="M289 298h63M255 167v19M281 126l4-16" stroke="#fff" stroke-width="1.6"/></g>
   </svg>`;
   glass.append(mic);stage.append(sign);
   const c=sign.getContext('2d'),board=steveBoard;
@@ -6096,17 +6099,60 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(shown)return;
    shown=true;mic.classList.add('visible')
   }
+  const spectrum=document.createElement('canvas'),pen=spectrum.getContext('2d');
+  spectrum.width=1536;spectrum.height=864;spectrum.className='steveSpectrum';spectrum.setAttribute('aria-hidden','true');
+  mic.append(spectrum);
+  const capsule=mic.querySelector('.steveSpin'),freq=new Uint8Array(1024);
+  const edges=Array.from({length:145},(_,i)=>Math.round(2*Math.pow(251,i/144)));
+  const heights=new Float32Array(144);
+  const downbeats=[4.78,7.25,10.20,12.84,15.27,18.04,20.88,23.72];
+  const gradient=pen.createLinearGradient(0,0,0,112);
+  gradient.addColorStop(0,'#487eff');gradient.addColorStop(.33,'#38ceff');gradient.addColorStop(.8,'#93faff');gradient.addColorStop(1,'#eaffff');
+  let lastDraw=-1;
+  function perform(t){
+   const cap=x=>Math.max(0,Math.min(1,x));
+   let bar=0;while(bar<6&&t>=downbeats[bar+1])bar++;
+   const beat=4*(t-downbeats[bar])/(downbeats[bar+1]-downbeats[bar]);
+   const kick=Math.exp(-5.3*(beat%1))*(Math.floor(beat)%2?.62:1);
+   const spin=at=>{const f=cap((t-at)/.82);return f*f*(3-2*f)};
+   const angle=reduced?0:360*(spin(9.43)+spin(17.24));
+   capsule.style.transform='rotate('+angle+'deg) scale('+(1+(reduced?.018:.104)*kick)+')';
+   if(t-lastDraw<.025)return;
+   lastDraw=t;sound.meter.getByteFrequencyData(freq);
+   pen.clearRect(0,0,1536,864);
+   for(let i=0;i<144;i++){
+    let amp=0;
+    for(let j=edges[i];j<Math.max(edges[i]+1,edges[i+1]);j++)amp=Math.max(amp,freq[j]);
+    const h=3+105*Math.pow(amp/255,2.1);
+    heights[i]+=(h-heights[i])*(h>heights[i]?.84:.34)
+   }
+   for(let s=0;s<2;s++){
+    pen.save();
+    if(s){pen.translate(1536,864);pen.rotate(Math.PI)}
+    pen.fillStyle=gradient;
+    for(let i=0;i<144;i++)pen.fillRect(1+1536*i/144,0,8.5,heights[i]);
+    pen.fillStyle='#98edff';pen.fillRect(0,0,1536,2);pen.restore()
+   }
+  }
   function ready(){
-   reveal();cancelAnimationFrame(frame);observer.disconnect();sign.remove();mic.disabled=false;setSkipAction(finish)
+   if(!sign.isConnected)return;
+   reveal();observer.disconnect();sign.remove();setSkipAction(finish);
+   mic.setAttribute('aria-label','Поздравление Стива')
   }
   function tick(now){
    if(!active)return;
    if(stamp!==session||!stage.open){cleanup();return}
    if(!document.hidden)time=ctx.state==='running'?Math.max(time,sound.clock()):time+Math.max(0,(now-last)/1000);
    last=now;
-   if(time>=4.78){ready();return}
-   if(time>=3.76)reveal();
-   draw(time);frame=requestAnimationFrame(tick)
+   if(time>=21.88){finish();return}
+   if(time>=4.78){
+    ready();perform(time);
+    if(time>21.36)mic.style.opacity=Math.max(0,(21.88-time)/.52)
+   }else{
+    if(time>=3.76)reveal();
+    draw(time)
+   }
+   frame=requestAnimationFrame(tick)
   }
   function cleanup(){
    if(!active)return;
@@ -6116,7 +6162,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(!active)return;cleanup();
    if(stamp===session&&stage.open)complete()
   }
-  mic.onclick=finish;steveRun={cleanup,finish,sync:sound.sync};setSkipAction(()=>{sound.skip();ready()});draw(0);frame=requestAnimationFrame(tick)
+  steveRun={cleanup,finish,sync:sound.sync};setSkipAction(()=>{sound.skip();ready()});draw(0);frame=requestAnimationFrame(tick)
  }
  let vasRun=null;
  let vasBuffer,vasLoading;
