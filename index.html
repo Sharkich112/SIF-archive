@@ -4422,6 +4422,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .vLane div:nth-child(4n+1){color:#ffdc91}
 #egionGlass .vas .vPlay.loading span{clip-path:none;border-radius:50%;margin:auto;width:40%;height:40%;background:none;border:4px solid #5ccfff;border-top-color:transparent;animation:vLoad .65s linear infinite}
 @keyframes vLoad{to{transform:rotate(360deg)}}
+#egionGuest .salutShow{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#311643 0%,#100e28 49%,#040616 84%);color:#fff4d0;text-shadow:none}
+.salutShow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.salutPlate{position:absolute;inset:33% 21%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(112deg,#170e29f5,#311834f5,#140d29f5);border:.16cqw solid #ffdc92;border-radius:1.6cqw;box-shadow:0 0 2cqw #f392665e,inset 0 0 1.8cqw #feac763b;line-height:1}
+.salutPlate:before{content:"";position:absolute;inset:.55cqw;border:.09cqw solid #f6bf7d80;border-radius:1.1cqw}
+.salutPlate small{font:500 1.92cqw EgionJost,sans-serif;letter-spacing:.42cqw;text-transform:uppercase}
+.salutPlate strong{font:600 8cqw/1.05 EgionJost,sans-serif;letter-spacing:.12cqw;text-shadow:0 0 .45cqw #ffc164,0 0 2.4cqw #ff9562}
+.salutPlate i{position:absolute;top:50%;left:0;translate:-50% -50%;width:3.3cqw;aspect-ratio:1;background:#fff2bf;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%)}
+.salutPlate i:last-child{left:100%}
+.salutFilm{position:absolute;top:4%;left:50%;translate:-50% 0;height:78%;aspect-ratio:1;background:black;opacity:0;box-shadow:0 0 0 .12cqw #ffe6ae,0 0 0 .55cqw #21112c,0 0 0 .64cqw #eeab7477,0 0 3cqw #dd75dc55}
+#egionGlass .salutFilm video{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:none;object-fit:contain;pointer-events:none}
+#egionGlass .salutFilm button{all:unset;position:absolute;left:50%;top:50%;translate:-50% -50%;width:29%;aspect-ratio:1;border-radius:50%;border:.22cqw solid #ffe7b0;box-shadow:0 0 1.8cqw #ffbd62a3,inset 0 0 2cqw #ec976966;background:#291525;pointer-events:auto;cursor:pointer;transition:scale .18s,filter .18s}
+#egionGlass .salutFilm button:disabled{opacity:0;pointer-events:none}
+#egionGlass .salutFilm button:is(:hover,:focus-visible){scale:1.1;filter:brightness(1.35)}
+.salutFilm button:before{content:"";position:absolute;inset:29% 26% 29% 36%;clip-path:polygon(0 0,100% 50%,0 100%);background:#fff1c8}
+.salutFilm button:after{content:"";position:absolute;inset:-9%;border:.11cqw dashed #ffd594aa;border-radius:50%;animation:salutSpin 24s linear infinite}
+@keyframes salutSpin{to{transform:rotate(360deg)}}
+.salutCaption{position:absolute;inset:84% 3% 1%;display:grid;place-items:center;text-align:center;color:#fff8e6;font:500 3.24cqw/1.1 EgionJost,sans-serif;text-shadow:0 0 1cqw #cd90ff7a}
+@media(prefers-reduced-motion:reduce){.salutFilm button:after{animation:none}}
 #egionGlass .steveSpectrum{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #egionGlass .steveSpin{transform-origin:320px 181px;transform-box:view-box}
 #egionStage .steveSign{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483644}
@@ -5079,7 +5097,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(!stage.open)return;
   if(!audible()){hushShark();stopPA()}
   hazyScene?.sync();
-  vasRun?.sync();steveRun?.sync();
+  vasRun?.sync();steveRun?.sync();salutRun?.sync();
   artemRun?.sync();
   if(pa)pa.volume.gain.value=audible() ? .78 : 0;
   if(liveClip){
@@ -5187,7 +5205,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // A greeting or the closing lines can be interrupted before the gift lands.
   // Never run the "finished" callbacks that would advance the story.
   if(playingCard){
-   session++;cancelHold();resetSkip();resetFall();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
+   session++;cancelHold();resetSkip();resetFall();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();
    playingCard=finalSequence=false;
    glass.classList.remove('watching','wireAway');
    glass.classList.add('speaking','dealing');
@@ -5281,6 +5299,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // Finish the active flip and greeting through their normal callbacks.
   // Stop as soon as the deck is interactive, a story begins or the gift starts.
   for(let i=0;i<12&&playingCard&&!sceneExit&&!finalSequence;i++){
+   if(salutRun){salutRun.finish();continue}
    if(steveRun){steveRun.finish();continue}
    if(vasRun){vasRun.finish();continue}
    if(hazyScene){hazyScene.finish();continue}
@@ -6134,6 +6153,136 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   later(reveal,1040)
  }
  // Hazy's source timecodes include the 14 seconds cut before the greeting.
+ let salutRun=null;
+ function salutGreeting(reduced,complete){
+  const scene=document.createElement('div');
+  scene.className='salutShow';
+  scene.innerHTML='<canvas aria-hidden="true" width="1000" height="570"></canvas><div class="salutPlate"><i></i><small>Поздравление от</small><strong>Салют</strong><i></i></div><div class="salutFilm"><video playsinline preload="auto" src="egion59/salut.mp4"></video><button type="button" aria-label="Начать видео Салют" title="Начать" disabled></button></div><div class="salutCaption" aria-live="polite"></div>';
+  guest.replaceChildren(scene);
+  const [canvas,plate,film,caption]=scene.children,[movie,play]=film.children;
+  const g=canvas.getContext('2d'),start=performance.now(),tau=2*Math.PI;
+  let active=true,frame=0,state='intro',sfx=null,last=-1;
+  lower(true);
+  try{connect();if(ctx){sfx=ctx.createGain();sfx.connect(ctx.destination)}}catch{}
+  function sync(){movie.muted=!audible();if(sfx)sfx.gain.value=audible()?1:0}
+  sync();
+  function pop(){
+   if(!sfx||!audible())return;
+   const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.52),ctx.sampleRate),a=b.getChannelData(0);
+   let v=0;
+   for(let j=0;j<a.length;j++){
+    const t=j/ctx.sampleRate;
+    v=.93*v+.07*(Math.random()*2-1);
+    a[j]=(v*.55+.08*Math.sin(440*t+13*(1-Math.exp(-45*t))))*Math.exp(-12*t)+.014*(Math.random()*2-1)*Math.exp(-6*t)
+   }
+   const src=ctx.createBufferSource();src.buffer=b;src.connect(sfx);src.start()
+  }
+  const colors=['#ffc16a','#ff64bb','#58eaff','#b08aff','#ffe69c'];
+  const events=[[.08,166,196,146,0],[.19,823,228,162,2],[.52,565,100,107,1],[.94,310,416,107,3],[1.26,756,434,107,0],[1.62,110,310,131,2],[1.91,693,131,136,3],[2.25,331,117,131,0],[2.52,890,319,140,1],[2.74,173,351,113,1]];
+  const dots=Array.from({length:155},()=>[Math.random()*1000,Math.random()*570,Math.random()*tau,1+Math.random()*3]);
+  const sparks=Array.from({length:82},(_,j)=>[j*2.4,.46+.54*Math.random(),.78+Math.random()*.56]);
+  function star(x,y,r,c){
+   g.fillStyle=c;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r*.19,y-r*.2);g.lineTo(x+r*.78,y);g.lineTo(x+r*.19,y+r*.2);g.lineTo(x,y+r);g.lineTo(x-r*.19,y+r*.2);g.lineTo(x-r*.78,y);g.lineTo(x-r*.19,y-r*.2);g.fill()
+  }
+  function halo(x,y,r,c){
+   const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,c);f.addColorStop(.24,c+'55');f.addColorStop(1,c+'00');g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)
+  }
+  function sky(t){
+   g.clearRect(0,0,1000,570);g.globalCompositeOperation='lighter';
+   for(const [x,y,a,r] of dots){
+    g.globalAlpha=.5+.36*Math.sin(a+2*t);star(x,y,r,'#ffe4bf')
+   }
+   g.globalAlpha=1
+  }
+  function draw(t){
+   sky(t);
+   for(const e of events){
+    const [when,x,y,r,k]=e,u=t-when,c=colors[k];
+    if(u<-.44||u>1.55)continue;
+    if(u<0){
+     const y0=y+u*u*2200;halo(x,y0,14,c);g.fillStyle=c;g.fillRect(x-1,y0,2,35);continue
+    }
+    if(!e.fired&&!reduced){e.fired=true;if(u<.11)pop()}
+    g.globalAlpha=Math.exp(-5*u);halo(x,y,r*.84,c);star(x,y,44,'#ffffff');
+    g.lineCap='round';
+    for(const [a,m,life] of sparks){
+     if(u>life)continue;
+     const dx=r*m*Math.cos(a+k),dy=r*m*Math.sin(a+k),p=1-Math.exp(-3.6*u),q=1-Math.exp(-3.6*Math.max(0,u-.115));
+     const X=x+p*dx,Y=y+p*dy+u*u*61;
+     g.beginPath();g.moveTo(x+q*dx,y+q*dy+Math.max(0,u-.115)**2*61);g.lineTo(X,Y);
+     const alpha=(1-u/life)**.65;
+     g.globalAlpha=alpha*.21;g.strokeStyle=c;g.lineWidth=7;g.stroke();
+     g.globalAlpha=alpha;g.lineWidth=2;g.stroke();g.fillStyle='#fff9e0';g.fillRect(X-1.1,Y-1.1,2.2,2.2)
+    }
+    g.globalAlpha=1
+   }
+   if(t>3.32){
+    const p=Math.min(1,(t-3.32)/1.45);
+    for(const [a,m,l] of sparks){
+     const angle=a+6*p,rad=(1-p)*320*m+p*214/Math.max(Math.abs(Math.cos(angle)),Math.abs(Math.sin(angle)));
+     const x=500+rad*Math.cos(angle),y=245+rad*Math.sin(angle)+(1-p)*40*Math.sin(a);
+     g.globalAlpha=Math.sin(Math.PI*p)*.95;halo(x,y,12*l,colors[Math.floor(m*4)]);star(x,y,8*l,'#fff6cb')
+    }
+    g.globalAlpha=1
+   }
+  }
+  const captions=[[0,''],[.98,'Поздравления мои'],[2.15,'В этот особый день.'],[3.77,'Пусть исполнится всё желаемое,'],[5.6,'Да будет счастье и веселье.'],[7.39,'От души наилучших благ тебе!'],[9.55,'']];
+  function subtitles(){
+   const i=captions.findLastIndex(c=>movie.currentTime>=c[0]);
+   if(i!==last){last=i;caption.textContent=captions[i][1]}
+  }
+  function tick(now){
+   if(!active)return;
+   if(state==='intro'){
+    const t=(now-start)/1000;
+    if(!reduced)draw(t);
+    if(t>=(reduced?3.5:4.78)){ready();return}
+   }else if(state==='playing')subtitles();
+   else return;
+   frame=requestAnimationFrame(tick)
+  }
+  function ready(){
+   if(!active||state!=='intro')return;
+   state='ready';cancelAnimationFrame(frame);plate.remove();film.getAnimations().forEach(a=>a.cancel());
+   sky(0);film.style.opacity='1';play.disabled=false;setSkipAction(finish)
+  }
+  function retry(){
+   if(!active||state==='ready')return;
+   cancelAnimationFrame(frame);state='ready';movie.style.opacity='0';play.disabled=false;
+   caption.textContent='Не удалось запустить видео. Нажми ещё раз.'
+  }
+  play.onclick=()=>{
+   if(!active||state!=='ready')return;
+   state='loading';play.disabled=true;caption.textContent='';last=-1;sync();
+   if(movie.error)movie.load();
+   movie.play().catch(retry)
+  };
+  movie.onplaying=()=>{
+   if(!active||state!=='loading')return;
+   state='playing';movie.style.opacity='1';frame=requestAnimationFrame(tick)
+  };
+  movie.onerror=()=>{if(state==='loading'||state==='playing')retry()};
+  movie.onended=finish;
+  function cleanup(){
+   if(!active)return;
+   active=false;cancelAnimationFrame(frame);movie.onended=movie.onerror=movie.onplaying=null;
+   movie.pause();movie.removeAttribute('src');movie.load();sfx?.disconnect();scene.remove();
+   salutRun=null;lower(false);setSkipAction(null)
+  }
+  function finish(){if(active){cleanup();complete()}}
+  salutRun={finish,cleanup,sync};setSkipAction(ready);
+  if(reduced)draw(.62);
+  plate.animate(reduced?[{opacity:1},{opacity:0}]:[
+   {opacity:0,transform:'scale(.64)'},{opacity:1,transform:'scale(1.04)',offset:.075},
+   {opacity:1,transform:'scale(1)',offset:.11},{opacity:1,transform:'scale(1)',offset:.84},
+   {opacity:.85,transform:'scale(1.07,.08)',filter:'brightness(3)',offset:.95},
+   {opacity:0,transform:'scale(0,0)',filter:'brightness(4)'}],{duration:reduced?300:4100,delay:reduced?3000:0,fill:'forwards'});
+  film.animate(reduced?[{opacity:0},{opacity:1}]:[
+   {opacity:0,transform:'scale(.5) rotate(-8deg)',clipPath:'circle(0%)'},
+   {opacity:1,transform:'scale(1.035)',clipPath:'circle(75%)',offset:.8},
+   {opacity:1,transform:'scale(1)',clipPath:'circle(75%)'}],{duration:reduced?220:780,delay:reduced?3280:3980,easing:'ease-out',fill:'both'});
+  frame=requestAnimationFrame(tick)
+ }
  let steveRun=null;
  const steveBoard=new Image(),steveSounds={};
  steveBoard.src='egion59/steve-board.webp';
@@ -7154,7 +7303,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const card=cards[i],entry=card.guest||guests[i];
   const [name,from,color,icon,art]=entry;
   const isHazy=entry===guests[2];
-  const isVas=entry===guests[3],isSteve=entry===guests[4];
+  const isVas=entry===guests[3],isSteve=entry===guests[4],isSalut=entry===guests[7];
 
   if(isVas)warmVas();
   if(isHazy){if(preview&&!mapStarted)mapTrack.preload='auto';hazyVoice.preload='auto';if(hazyVoice.readyState===0||hazyVoice.error)hazyVoice.load()}
@@ -7203,8 +7352,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      },duration);
      return
     }
-    if(isSteve){
-     steveGreeting(reduced,()=>{
+    if(isSteve||isSalut){
+     const greeting=isSalut?salutGreeting:steveGreeting;
+     greeting(reduced,()=>{
       b.classList.remove('spotlight');resetFall();glass.classList.remove('watching');guest.replaceChildren();
       deck.hidden=false;actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','');
       afterGreeting(0)
@@ -7239,13 +7389,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
     }
     if(openedCount===9){
-     later(()=>finale(reduced),(isHazy||isVas||isSteve)?duration:duration-(reduced?0:700));
+     later(()=>finale(reduced),(isHazy||isVas||isSteve||isSalut)?duration:duration-(reduced?0:700));
     }else if(openedCount===4){
-     later(()=>wireScene(resume,reduced),(isHazy||isVas||isSteve)?duration:duration-(reduced?0:700));
+     later(()=>wireScene(resume,reduced),(isHazy||isVas||isSteve||isSalut)?duration:duration-(reduced?0:700));
     }else if(openedCount===2){
      // The return starts with the final second of the approach.
-     later(()=>pairScene(resume,reduced),(isHazy||isVas||isSteve)?duration:duration-1350);
-    }else if(isHazy||isVas||isSteve)later(resume,duration);
+     later(()=>pairScene(resume,reduced),(isHazy||isVas||isSteve||isSalut)?duration:duration-1350);
+    }else if(isHazy||isVas||isSteve||isSalut)later(resume,duration);
     else later(()=>{
      glass.classList.remove('watching');
      join(()=>{guest.replaceChildren();resume()},reduced?0:450);
@@ -7265,7 +7415,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   cardTrail.length=0;backButton.hidden=true;
   artemRun?.cleanup();artemPending=false;
   if(artemBed){mapTrack.pause();mapStarted=artemBed=false}
-  hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
+  hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();
   endScene();atCards=false;returning=finalSequence=false;
   cancelMom?.();
   sixthPending=false;clips[2].onplaying=clips[2].onerror=null;
@@ -7499,7 +7649,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function leave(){
   hushShark();
-  hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();
+  hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();
   artemRun?.cleanup();
   if(preview){location.reload();return}
   if(!stage.open)return;
