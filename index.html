@@ -4779,7 +4779,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(sharkLoad)return sharkLoad;
   try{connect()}catch{return Promise.resolve(null)}
   if(!ctx)return Promise.resolve(null);
-  sharkLoad=fetch('egion59/shark-voice.mp3?v=155').then(r=>{
+  sharkLoad=fetch('egion59/shark-studio.mp3').then(r=>{
    if(!r.ok)throw Error('voice');return r.arrayBuffer()
   }).then(data=>ctx.decodeAudioData(data)).then(a=>sharkAudio=a).catch(()=>{sharkLoad=null;return null});
   return sharkLoad
