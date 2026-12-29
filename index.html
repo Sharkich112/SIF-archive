@@ -4801,7 +4801,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    node.buffer=sharkAudio;node.connect(sharkVoiceGain);
    if(sharkBus)sharkBus.gain.setTargetAtTime(.42,ctx.currentTime,.032);
    node.onended=()=>{if(sharkNode===node){node.disconnect();sharkNode=null;if(sharkBus)sharkBus.gain.setTargetAtTime(1,ctx.currentTime,.14)}};
-   node.start(0,from,len)
+   const start=ctx.currentTime;
+   node.start(start,from,len);
+   if(key==='cut1'||key==='cut2'){
+    const hit=start+len-cutLead[key]/1000;
+    if(playPA(key==='cut1'?0:1,hit)){
+     const fade=ctx.createGain();
+     node.disconnect();node.connect(fade).connect(sharkVoiceGain);
+     fade.gain.setValueAtTime(1,hit+.055);
+     fade.gain.linearRampToValueAtTime(0,hit+.065);
+     node.stop(hit+.066)
+    }
+   }
   };
   if(sharkAudio)play();else loadShark().then(play)
  }
@@ -5021,7 +5032,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function syncScene(){
   if(!stage.open)return;
-  if(!audible())hushShark();
+  if(!audible()){hushShark();stopPA()}
   hazyScene?.sync();
   vasRun?.sync();steveRun?.sync();
   artemRun?.sync();
@@ -5166,6 +5177,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function setSkipAction(fn){manualSkip=fn;refreshSkip()}
  function resetSkip(){
+  stopPA();
   hushShark();
   for(const job of pending)clearTimeout(job.id);
   pending.clear();setSkipAction(null)
@@ -5298,6 +5310,45 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  let pa,actor=null,drawing=false;
  const clips=[new Audio('egion59/pa1.mp3'),new Audio('egion59/pa2.mp3'),new Audio('pa-six.mp3'),new Audio('pa-mom.mp3')];
  clips.forEach(a=>a.preload='none');
+ // Place the PA attack inside the last syllable of each interrupted line.
+ const cutLead={cut1:170,cut2:145};
+ const paBuffers=[],paLoads=[];
+ let paShot=null;
+ function preparePA(i){
+  if(!ctx||paLoads[i])return;
+  paLoads[i]=fetch(clips[i].src).then(r=>{
+   if(!r.ok)throw Error('PA');return r.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data)).then(buffer=>{
+   const rate=buffer.sampleRate,block=Math.round(rate*.005);
+   const chans=Array.from({length:buffer.numberOfChannels},(_,c)=>buffer.getChannelData(c));
+   const energy=[];
+   for(let j=0;j<Math.min(buffer.length,rate*.6);j+=block){
+    let sum=0;
+    for(const channel of chans)for(let k=j;k<Math.min(j+block,buffer.length);k++)sum+=channel[k]*channel[k];
+    energy.push(sum/(block*chans.length))
+   }
+   const threshold=Math.max(.000001,Math.max(...energy)*.008);
+   const attack=energy.findIndex(e=>e>=threshold);
+   paBuffers[i]={buffer,offset:Math.max(0,attack-1)*block/rate}
+  }).catch(()=>{paLoads[i]=null;clips[i].preload='auto'})
+ }
+ function stopPA(){
+  if(!paShot)return;
+  const {src,volume}=paShot;paShot=null;
+  src.onended=null;src.stop();src.disconnect();volume.disconnect()
+ }
+ function playPA(i,when){
+  const take=paBuffers[i];if(!take)return false;
+  stopPA();
+  const src=ctx.createBufferSource(),volume=ctx.createGain();
+  src.buffer=take.buffer;volume.gain.value=1.48;
+  const output=speaker();output.volume.gain.value=.78;
+  src.connect(volume).connect(output.input);
+  paShot={src,volume,i,when};
+  src.onended=()=>{src.disconnect();volume.disconnect();if(paShot?.src===src)paShot=null};
+  src.start(when,take.offset,i===0?4:6.26);
+  return true
+ }
  let liveClip=null,clipWired=false;
  function connectClips(){
   if(!ctx||clipWired)return;
@@ -5308,6 +5359,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   clipWired=true;
  }
  function silenceClip(){
+  stopPA();
   stopSixthBeat?.();if(liveClip===clips[2])liveClip.volume=1;
   liveClip?.pause();liveClip=null;
   if(pa)pa.volume.gain.value=0;
@@ -5358,7 +5410,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const length=index===0?4000:6260;
   replace(index===0?'♪ Барбарики — С днём рождения ♪':'НЕ ДОЛГО ЖИВЕТ ШТУРМОВАЯ ПЕХОТА','radio');
   if(index===1)aux(()=>replace('ВОТ ТОЛЬКО МНЕ НРАВИТСЯ ЭТА РАБОТА...','radio'),3300);
-  if(audible()){
+  if(skipping&&paShot)stopPA();
+  if(audible()&&paShot?.i!==index&&!playPA(index,ctx?.currentTime||0)){
    liveClip=audio;audio.currentTime=0;
    audio.play().catch(()=>{});
   }
@@ -7346,6 +7399,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
 
  function show(){
+  if(page===1||page===5){preparePA(0);preparePA(1)}
   if(page===4){
    lower(true);intercom(true);
    later(()=>{replace(lines[4][0],'diana');lower(false);later(ready,700)},1030);
@@ -7373,7 +7427,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    rows[i].classList.add('shown');
    const key=sharkIntro[page]?.[i];
    if(key&&!(page>=10&&preview&&ctx?.state==='suspended'))speakShark(key);
-   const wait=key?lengthOf(key,page===6||page===7?15:190):phraseDelay;
+   const wait=key?lengthOf(key,cutLead[key]?-cutLead[key]:190):phraseDelay;
    if(i+1<rows.length)later(()=>reveal(i+1),wait);
    else if(page===6)later(()=>interruption(0,'Оооо май гад, май бед, май бед, сорри гайс.'),wait);
    else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),wait);
@@ -7388,7 +7442,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function dialogue(){
   if(ending||!stage.open)return;
-  clips.slice(0,2).forEach(a=>{a.preload="auto";a.load()});
+  preparePA(0);preparePA(1);
   neon=null;ending=true;beam.pause();video.style.transitionDuration='1.15s';video.style.opacity='0';document.getElementById('sharkInk').style.opacity='0';
   join(()=>{show()},1220);
  }
