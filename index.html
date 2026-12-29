@@ -5794,20 +5794,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   sc.lineTo(375,630);sc.lineTo(299,630);sc.lineTo(305,572);sc.lineTo(289,550);
   sc.lineTo(305,504);sc.lineTo(324,494);sc.lineTo(326,482);
   sc.quadraticCurveTo(291,472,301,433);sc.quadraticCurveTo(296,411,301,383);sc.fill();
+  // The field only occupies a narrow strip. Its mist runs at half rate under the static shade.
+  const veil=document.createElement('canvas');veil.width=800;veil.height=64;
+  veil.style.top='51%';veil.style.height='14.222222%';
+  scene.append(veil);scene.append(shade);scene.append(snow);
+  const fog=veil.getContext('2d');fog.scale(.5,.5);fog.translate(0,-459);
+  let fogTime=-1;
   function weather(){
-   if(mistAt!==null){
+   if(mistAt!==null&&(still||elapsed-fogTime>=.06)){
+    fogTime=elapsed;fog.clearRect(0,459,1600,128);
     const t=still?4:elapsed-mistAt;
-    c.save();c.beginPath();c.rect(0,0,1600,900);
-    c.moveTo(319,477);c.lineTo(336,487);c.lineTo(349,481);c.lineTo(352,494);c.lineTo(367,503);c.lineTo(383,548);c.lineTo(372,573);c.lineTo(373,592);c.lineTo(302,592);c.lineTo(305,572);c.lineTo(290,547);c.lineTo(307,504);c.lineTo(324,494);c.closePath();c.clip('evenodd');
+    fog.save();fog.beginPath();fog.rect(0,0,1600,900);
+    fog.moveTo(319,477);fog.lineTo(336,487);fog.lineTo(349,481);fog.lineTo(352,494);fog.lineTo(367,503);fog.lineTo(383,548);fog.lineTo(372,573);fog.lineTo(373,592);fog.lineTo(302,592);fog.lineTo(305,572);fog.lineTo(290,547);fog.lineTo(307,504);fog.lineTo(324,494);fog.closePath();fog.clip('evenodd');
     for(let i=0;i<3;i++){
      const w=1630+i*210,x=((t*(24+i*12)+i*493)%w)-w;
      const h=[87,72,48][i],y=[473,500,532][i]+3*Math.sin(t*.61+i);
-     c.globalAlpha=[.27,.32,.24][i]*(1-Math.exp(-t*(1.25-i*.29)));
-     c.drawImage(banks[i%2],x,y,w,h);c.drawImage(banks[i%2],x+w,y,w,h)
+     fog.globalAlpha=[.27,.32,.24][i]*(1-Math.exp(-t*(1.25-i*.29)));
+     fog.drawImage(banks[i%2],x,y,w,h);fog.drawImage(banks[i%2],x+w,y,w,h)
     }
-    c.restore()
+    fog.restore()
    }
-   c.save();c.globalAlpha=1;c.drawImage(shade,0,0);c.restore();
    if(coldAt!==null){
     const t=still?.62:elapsed-coldAt,cycle=Math.floor(t/3.35),age=t-cycle*3.35;
     // One finite puff, then an empty inhalation interval.
@@ -5844,7 +5850,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const gust=17*Math.sin(wind*.62);
    for(let i=0;i<groups.length;i++){
     c.globalAlpha=.145+i*.046;
-    c.beginPath();
     for(const f of groups[i]){
      const p=f.phase+wind*f.drift;
      const x=(f.x+f.z*(wind*30+gust+18*Math.sin(p)))%1800-90;
@@ -5853,9 +5858,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      const r=f.r*Math.min(1,(465+f.z*680-y)/80);
      if(r<=.1)continue;
      if(f.z>.84){const d=r*2.7;c.drawImage(soft,x-d,y-d,d*2,d*2)}
-     else{c.moveTo(x+r,y);c.arc(x,y,r,0,6.2832)}
+     else if(r<1.17)c.fillRect(x-r,y-r,1.8*r,1.8*r);else{c.beginPath();c.arc(x,y,r,0,6.2832);c.fill()}
     }
-    c.fill()
    }
    c.globalAlpha=1;
   }
