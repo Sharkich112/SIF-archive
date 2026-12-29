@@ -5977,7 +5977,7 @@ html[data-interlude] #cardControls{display:none}
  function salutGreeting(reduced,complete){
   const scene=document.createElement('div');
   scene.className='salutShow';
-  scene.innerHTML='<canvas aria-hidden="true" width="1000" height="570"></canvas><div class="salutPlate"><i></i><small>Поздравление от</small><strong>Салют</strong><i></i></div><div class="salutFilm"><video playsinline preload="auto" src="egion59/salut.mp4"></video><button type="button" aria-label="Начать видео Салют" title="Начать" disabled></button></div><div class="salutCaption" aria-live="polite"></div>';
+  scene.innerHTML='<canvas aria-hidden="true" width="1000" height="570"></canvas><div class="salutPlate"><i></i><small>Поздравление от</small><strong>Салют</strong><i></i></div><div class="salutFilm"><video playsinline preload="auto" src="egion59/salut.mp4"></video><button type="button" aria-label="Начать видео Салют" title="Начать" disabled><span></span><b></b></button></div><div class="salutCaption" aria-live="polite"></div>';
   guest.replaceChildren(scene);
   const [canvas,plate,film,caption]=scene.children,[movie,play]=film.children;
   const g=canvas.getContext('2d'),start=performance.now(),tau=2*Math.PI;
