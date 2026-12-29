@@ -5760,9 +5760,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const slide=reduced?0:1380;
   // Keep the deal pose through both glances and the whole rightward exit.
   deck.hidden=true;hide();face();
+  glass.classList.remove('watching');
   later(()=>{
-   glass.classList.remove('watching');
-   later(()=>{
     guest.replaceChildren();
     later(()=>face('Спокойствие',-1),4000);
     const look=6000+lengthOf('where',340),got=look+960;
@@ -5776,8 +5775,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       later(()=>count(5),5000);
      },slide);
     },got+lengthOf('aha',480));
-   },reduced?0:430);
-  },reduced?0:700);
+  },reduced?0:430);
   function count(n){
    if(!n){playClip();return}
    if(n===5)replace('Скример через 5...','wireCount');
@@ -6504,7 +6502,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   };
   return player
  }
- function vasGreeting(reduced,complete){
+ function vasGreeting(reduced,complete,wireNext){
   const stamp=session;let song=null;
   const lyrics=[
    [0,'Пельмени с майонезом'],[1.64,'Вкусные — пипец!'],
@@ -6710,6 +6708,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(k==='stand')zoom(0);
    if(k==='exit'){
     host.style.background='transparent';glass.classList.remove('watching');guest.replaceChildren();
+    if(wireNext){actor.cue({emotion:'Спокойствие',gaze:[0,0]});return}
     deck.hidden=false;actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','');
     if(!reduced)deck.animate([{opacity:0},{opacity:1}],{duration:670})
    }
@@ -7332,6 +7331,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    b.classList.remove('flipping');
    if(!isSteve&&!reduced&&!skipping)b.classList.add('revealing');
    function greet(){
+    // Count the revealed face, not the physical slot. The meme is a bonus turn.
+    const openedCount=cards.filter(c=>c.b.dataset.open).length;
+    const wireNext=!memeBack&&openedCount===4;
+    if(wireNext){deck.hidden=true;line.classList.remove('visible')}
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
     if((preview&&from&&!isHazy&&!isVas)||entry===gelya)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
@@ -7353,37 +7356,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      },duration);
      return
     }
-    if(isSteve||isSalut){
-     const greeting=isSalut?salutGreeting:steveGreeting;
+    if(isSteve||isSalut||isVas||isHazy){
+     const greeting=isSteve?steveGreeting:isSalut?salutGreeting:isVas?vasGreeting:hazyGreeting;
      greeting(reduced,()=>{
-      b.classList.remove('spotlight');resetFall();glass.classList.remove('watching');guest.replaceChildren();
-      deck.hidden=false;actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','');
-      afterGreeting(0)
-     });
-     return
-    }
-    if(isVas){
-     vasGreeting(reduced,()=>{
       b.classList.remove('spotlight');resetFall();
-      afterGreeting(0)
-     });
-     return
-    }
-    if(isHazy){
-     hazyGreeting(reduced,()=>{
-      b.classList.remove('spotlight');resetFall();
-      if(cards.every(c=>c.b.dataset.open)){finale(reduced);return}
+      if(wireNext){wireScene(resume,reduced);return}
+      if(isVas){afterGreeting(0);return}
+      if(isHazy&&openedCount===9){finale(reduced);return}
       glass.classList.remove('watching');guest.replaceChildren();
       deck.hidden=false;
       actor.cue({emotion:'Спокойствие',gaze:[-1,0]});
       replace('Выбирай карту.','');
-      if(!reduced&&!skipping)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
-      afterGreeting(skipping||reduced?0:1700)
-     });
+      if(isHazy&&!reduced&&!skipping)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
+      afterGreeting(isHazy&&!skipping&&!reduced?1700:0)
+     },wireNext);
      return
     }
     function afterGreeting(duration){
-     const openedCount=cards.filter(c=>c.b.dataset.open).length;
     if(openedCount===7)prepareArtem();
     if(openedCount===8)artemPending=true;
     if(openedCount===6){
@@ -7391,8 +7380,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     if(openedCount===9){
      later(()=>finale(reduced),(isHazy||isVas||isSteve||isSalut)?duration:duration-(reduced?0:700));
-    }else if(openedCount===4){
-     later(()=>wireScene(resume,reduced),(isHazy||isVas||isSteve||isSalut)?duration:duration-(reduced?0:700));
+    }else if(wireNext){
+     later(()=>wireScene(resume,reduced),duration);
     }else if(openedCount===2){
      // The return starts with the final second of the approach.
      later(()=>pairScene(resume,reduced),(isHazy||isVas||isSteve||isSalut)?duration:duration-1350);
