@@ -4762,7 +4762,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    'Ну... или какая там кнопка делает полноэкранный режим в твоём браузере.'],
   ['Это моё поздравление на твой прекрасный день рождения.',
    'И я тут буду не один.'],
-  ['Привет, Егион, узнаёшь меня?'],
+  ['Привет, Егион!|Узнаёшь меня?'],
   ['Да, Диана тоже будет здесь...', 'Но не только она!'],
   ['Ну а моё поздравление будет в кон...'],
   ['Диан, отойди, пожалуйста, от пуль...'],
@@ -4784,7 +4784,52 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }).then(data=>ctx.decodeAudioData(data)).then(a=>sharkAudio=a).catch(()=>{sharkLoad=null;return null});
   return sharkLoad
  }
+ // Diana's stereo PA recording already contains the speaker response and hallway reflections.
+ // Offsets and lengths include the decay but exclude the gaps between takes.
+ const dianaCuts=[
+  [0,2.92,[0,1140]],
+  [3.12,5.89,[0,1480,3650]],
+  [9.21,4.95,[0,880,2110,3640]],
+  [14.36,3.65,[0,2120]]
+ ];
+ let dianaAudio=null,dianaLoad=null,dianaNode=null,dianaTicket=0;
+ function loadDiana(){
+  if(!ctx)return Promise.resolve(null);
+  if(!dianaLoad)dianaLoad=fetch('egion59/diana-pa.mp3').then(r=>{
+   if(!r.ok)throw Error('intercom');return r.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data)).then(a=>dianaAudio=a).catch(()=>{dianaLoad=null;return null});
+  return dianaLoad
+ }
+ function stopDiana(){
+  ++dianaTicket;
+  if(dianaNode){dianaNode.onended=null;dianaNode.stop();dianaNode.disconnect();dianaNode=null}
+ }
+ function sayDiana(i,text){
+  hushShark();
+  const [offset,length,cues]=dianaCuts[i],ticket=dianaTicket,stamp=session;
+  const role=i===3?'family diana':'diana';
+  const phrases=text.split('|');
+  replace(phrases[0],role);
+  for(let n=1;n<cues.length;n++)aux(()=>replace(phrases[n],role),cues[n]);
+  if(ctx&&audible()&&stage.open){
+   const start=performance.now();
+   const play=()=>{
+    if(!dianaAudio||ticket!==dianaTicket||stamp!==session||!stage.open||!audible())return;
+    const elapsed=(performance.now()-start)/1000;
+    if(elapsed>=length)return;
+    const src=dianaNode=ctx.createBufferSource();
+    src.buffer=dianaAudio;src.connect(ctx.destination);
+    src.onended=()=>{src.disconnect();if(src===dianaNode)dianaNode=null};
+    src.start(ctx.currentTime,offset+elapsed,length-elapsed)
+   };
+   if(dianaAudio)play();else loadDiana().then(play)
+  }
+  const ms=Math.round(length*1000);
+  if(i!==3)aux(()=>lower(false),ms-100);
+  return ms
+ }
  function hushShark(){
+  stopDiana();
   ++sharkTicket;
   if(sharkNode){sharkNode.onended=null;sharkNode.stop();sharkNode.disconnect();sharkNode=null}
   if(sharkBus)sharkBus.gain.setTargetAtTime(1,ctx.currentTime,.11)
@@ -5421,9 +5466,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     volumeMusic(0);
    }
    join(()=>{
-    lower(false);replace(reply,'diana');
-    if(index===0)later(ready,620);
-    else later(()=>{line.classList.remove('visible');join(()=>{page++;show()},590)},phraseDelay)
+    const duration=sayDiana(index+1,reply);
+    if(index===0)later(ready,duration);
+    else later(()=>{line.classList.remove('visible');join(()=>{page++;show()},590)},duration)
    },index===0?500:0);
   },length)
  }
@@ -6007,7 +6052,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    },8000+lengthOf('shout',360));
   }
   const dialogue=[
-   ['На этот раз это была не я, честно.',null,-1,'diana'],
+   ['На этот раз это была не я.|Честно.',null,-1,'diana'],
    ['Ну а кто еще кроме тебя мог включить...'],
    ['Так погоди...','Скепсис',0],
    ['Мам?','Скепсис',-1],
@@ -6030,7 +6075,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const key=[null,'who','wait','mom',null,null,'sudden','okay'][i];
    const wait=key?lengthOf(key,[0,100,590,500,0,0,640,600][i]):phraseDelay;
    if(key)speakShark(key);
-   if(role==='diana')intercom();
+   if(role==='diana'){
+    intercom();
+    const duration=sayDiana(3,text);
+    aux(()=>line.classList.remove('visible'),duration-240);
+    later(()=>conversation(i+1),duration);
+    return
+   }
    if(text){
     replace(text,'family '+role);
     aux(()=>line.classList.remove('visible'),wait-140);
@@ -7402,7 +7453,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(page===1||page===5){preparePA(0);preparePA(1)}
   if(page===4){
    lower(true);intercom(true);
-   later(()=>{replace(lines[4][0],'diana');lower(false);later(ready,700)},1030);
+   later(()=>later(ready,sayDiana(0,lines[4][0])),1030);
    return
   }
   line.classList.remove('diana','radio');
@@ -7429,8 +7480,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(key&&!(page>=10&&preview&&ctx?.state==='suspended'))speakShark(key);
    const wait=key?lengthOf(key,cutLead[key]?-cutLead[key]:190):phraseDelay;
    if(i+1<rows.length)later(()=>reveal(i+1),wait);
-   else if(page===6)later(()=>interruption(0,'Оооо май гад, май бед, май бед, сорри гайс.'),wait);
-   else if(page===7)later(()=>interruption(1,'Ладно, всё, это был последний раз, честно.'),wait);
+   else if(page===6)later(()=>interruption(0,'Оу май гад!|Май бэд, май бэд…|Сорри, гайс!'),wait);
+   else if(page===7)later(()=>interruption(1,'Ладно.|Всё.|Это был последний раз.|Честно.'),wait);
    else if(page===8)later(animateHead,wait);
    else if(page===10)later(()=>{
     line.classList.remove('visible');join(()=>{page++;show()},500);
@@ -7471,7 +7522,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
  document.addEventListener('egion-start',()=>{
   if(stage.open)return;
-  session++;resetSkip();loadShark();page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
+  session++;resetSkip();loadShark();loadDiana();page=0;ending=false;started=false;if(pa)pa.volume.gain.value=.78;
   root.dataset.egion='blackout';stage.classList.remove('lit');
   next.disabled=true;next.classList.remove('visible');line.classList.remove('visible');line.textContent='';
   neon=null;origin=null;introTime=0;painted=-1;video.style.transitionDuration='.35s';video.style.opacity='0';document.getElementById('sharkInk').style.opacity='0';stage.showModal();
