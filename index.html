@@ -4313,6 +4313,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGlass.dealing #egionText.visible.dimmed{opacity:0!important}
 #egionDeck button.revealing svg{animation:egFace .45s ease-out}
 @keyframes egFace{from{transform:perspective(45cqw) rotateY(-90deg)}65%{transform:perspective(45cqw) rotateY(6deg) scale(1.07)}to{transform:none}}
+#egionGlass .egionNight{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 80%,#885384,#122844 52%,#030714 94%);animation:nightRise 2.4s ease both}
+.egionNight svg,.egionNight i,.egionNight b{position:absolute;width:100%;height:100%;inset:0}
+.egionNight i{background:radial-gradient(ellipse 52% 22% at 23% 60%,#86cfff36,transparent),radial-gradient(ellipse 56% 24% at 76% 57%,#bfadff28,transparent);animation:mistDrift 11s ease-in-out infinite alternate}
+.egionNight b{background:radial-gradient(ellipse at 50% 32%,#ffb0ca44,transparent 58%);opacity:0;transition:opacity 1.6s}
+.egionNight.wish b{opacity:1}
+.egionNight:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 46%,#020919cc 75%,#02050e)}
+#egionGlass .egionNight.wish~#egionText{color:#fff3f9;text-shadow:0 0 1.3cqw #ff89c5,0 0 4cqw #d454bd}
+@keyframes nightRise{from{opacity:0;transform:translateY(3%)}to{opacity:1;transform:none}}
+@keyframes mistDrift{from{transform:translateX(-11%)}to{transform:translateX(11%)}}
+@media(prefers-reduced-motion:reduce){#egionGlass .egionNight,#egionGlass .egionNight i{animation:none}}
 #egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
 #egionGuest svg{width:19cqw;filter:drop-shadow(0 0 .8cqw currentColor);transform:scale(.82);transition:transform .65s ease-out}
 #egionGuest svg:has(image){filter:none;mix-blend-mode:screen;width:25cqw}
@@ -5206,7 +5216,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // A greeting or the closing lines can be interrupted before the gift lands.
   // Never run the "finished" callbacks that would advance the story.
   if(playingCard){
-   session++;cancelHold();resetSkip();resetFall();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
+   session++;cancelHold();resetSkip();resetFall();
+   deck.getAnimations().forEach(a=>a.cancel());
+   headBox.getAnimations().filter(a=>a.id==='convoyReturn').forEach(a=>a.cancel());
+   hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
    playingCard=finalSequence=false;
    glass.classList.remove('watching','wireAway');
    glass.classList.add('speaking','dealing');
@@ -5683,8 +5696,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(blending)return;
   blending=true;level(face,0);resumeFace()
  }
+ let night=null;
+ function clearNight(){
+  night?.remove();night=null;next.firstChild.nodeValue='Далее '
+ }
+ function nightFall(){
+  if(night)return;
+  night=document.createElement('div');night.className='egionNight';night.setAttribute('aria-hidden','true');
+  let art='';
+  for(let i=0;i<90;i++){
+   const x=i*347%1280,y=(i*173)%474;
+   art+='<circle cx="'+x+'" cy="'+y+'" r="'+(.7+i%4*.45)+'" fill="#c6eaff" opacity="'+(.25+i%5*.15)+'"/>'
+  }
+  for(let layer=0;layer<2;layer++)for(let i=0;i<30;i++){
+   const x=i*46-22*layer,h=85+(i*137+layer*31)%220+Math.abs(x-640)*.21-60*layer;
+   art+='<rect x="'+x+'" y="'+(720-h)+'" width="45" height="'+h+'" fill="'+(layer?'#060f20':'#152845')+'"/>';
+   for(let j=12;j<h;j+=18)for(let k=0;k<3;k++){
+    if((i*37+k*11+j*7+layer)%13>4)continue;
+    art+='<rect x="'+(x+6+k*12)+'" y="'+(720-h+j)+'" width="6" height="3" fill="'+((i+j+k)%4?'#6acfff':'#ffb88a')+'" opacity=".46"/>'
+   }
+  }
+  night.innerHTML='<svg viewBox="0 0 1280 720" preserveAspectRatio="none">'+art+'</svg><i></i><b></b>';
+  glass.insertBefore(night,headBox)
+ }
  function monologue(){
   stage.close();stageHome.append(stage);delete root.dataset.interlude;stage.showModal();
+  atCards=false;refreshBack();
   const script=[
    ['А теперь...',0,0,2700],
    ['...',0,1,1900],
@@ -5704,6 +5741,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const key=['now','hm','alone','know','through','near','errors','dear','first','city','mist','cold','houses','sigh','happy'][i];
    const ms=lengthOf(key,[1260,1040,1370,360,600,1080,1100,920,560,470,280,470,2080,2490,1450][i]);
    speakShark(key);
+   if(key==='city')nightFall();
+   if(key==='happy'){
+    night?.classList.add('wish');
+    next.firstChild.nodeValue=preview?'Повторить ':'Завершить ';
+   }
    actor.cue({emotion,gaze:[x,y]});replace(text,'');
    if(i+1<script.length){
     aux(()=>line.classList.remove('visible'),ms-240);
@@ -5714,6 +5756,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  document.addEventListener('egion-gift-returned',monologue);
  function finale(reduced){
+  if(finalSequence)return;
   finalSequence=true;cancelHold();
   const script=[
    ['Спокойствие','Ну всё, карты закончились...'],
@@ -5839,13 +5882,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const once=beginScene(resume,true);
   const home=stage.parentNode;
   // Keep the same modal, layout and right-hand pose until the breaker trips.
-  document.addEventListener('egion-approach',()=>{
-   glass.classList.remove('watching');
-   if(!reduced&&!skipping)deck.animate([
-    {opacity:0,transform:'translate(-50%,9%)'},
-    {opacity:1,transform:'translate(-50%,0%)'}
-   ],{duration:1160,easing:'cubic-bezier(.2,.6,.35,1)'});
-  },once);
+  deck.hidden=true;line.classList.remove('visible');
+  glass.classList.remove('watching');guest.replaceChildren();
   function pass(code){
    root.dataset.interlude='strike';
    document.dispatchEvent(new CustomEvent('sif-z336',{detail:code}));
@@ -5895,9 +5933,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      glass.classList.add('dealing');
      later(()=>{
       deck.hidden=false;
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if(!skipping&&!reduced)
        deck.animate([{opacity:0,transform:'translate(-50%,6%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
-      resume();
+      join(resume,reduced?0:760);
      },lengthOf('pickY',80));
     },7120);
    }),wait);
@@ -6468,7 +6506,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    u=t-4.25;
    // The light cone, nose and rear all cross the viewport before pursuit.
    const chase=t-1.80,pan=ease(chase/1.26),zoom=ease((chase-.065)/2.19),exit=clamp((t-37.12)/1.12);
-   const unveil=ease((chase-.08)/1.06)*(1-ease((t-38.4)/.62));
+   const unveil=ease((chase-.08)/1.06)*(1-ease((t-38.32)/.72));
    const scale=1+1.86*(1-zoom);
    const x=chase<0?-2010+2540*t:600+(1962+2540*chase*Math.exp(-10*chase))*(1-ease(chase/2.24))+1230*exit*exit;
    dist=982*t+1230*exit*exit;
@@ -6487,6 +6525,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    }
    if(unveil>0){c.save();c.globalAlpha=unveil;horizon();c.restore()}
    if(t<38.4)drive(x,scale);
+   if(t>37.22&&t<38.98&&!reduced){
+    for(let i=0;i<21;i++){
+     const p=clamp((t-37.22-i*.041)/.86);
+     if(!p||p===1)continue;
+     const x0=317+917*(i/21)**1.55-144*p,y0=520+32*sin(i*7)-175*p*p;
+     c.save();c.globalAlpha=.87*sin(p*Math.PI);
+     glow(x0,y0,27,'#ff48996e');heart(x0,y0,5+i%6,pink,p*.66-.3);c.restore()
+    }
+   }
    if(u>12&&u<17.55)bursts(x);
    if(u>12&&u<17){
     for(const {at,angle} of volley){
@@ -6518,7 +6565,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(ended)return;
    cleanup();if(stamp!==session||!stage.open)return;
    actor.cue({emotion:'Спокойствие',gaze:[wireNext?0:-1,0]});
-   if(!reduced&&!skipping)headBox.animate([{translate:'78cqw 0'},{translate:'-2cqw 0',offset:.79},{translate:'0 0'}],{duration:880,easing:'cubic-bezier(.16,.76,.35,1)'});
+   glass.classList.remove('watching');
+   guest.style.background='transparent';
+   if(!reduced&&!skipping)headBox.animate([{translate:'78cqw 0'},{translate:'-1.6cqw 0',offset:.8},{translate:'0 0'}],{id:'convoyReturn',duration:880,easing:'cubic-bezier(.16,.76,.35,1)'});
    complete()
   }
   function stopSound(){
@@ -7128,9 +7177,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(k==='stand')zoom(0);
    if(k==='exit'){
     host.style.background='transparent';glass.classList.remove('watching');guest.replaceChildren();
-    if(wireNext){actor.cue({emotion:'Спокойствие',gaze:[0,0]});return}
-    deck.hidden=false;actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','');
-    if(!reduced)deck.animate([{opacity:0},{opacity:1}],{duration:670})
+    actor.cue({emotion:'Спокойствие',gaze:[wireNext?0:-1,0]});
    }
   }
   function cleanup(){
@@ -7705,7 +7752,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function openGuest(cards,i,reduced){
   const b=cards[i].b;
-  if(playingCard||b.disabled)return;
+  if(playingCard||b.disabled||finalSequence||returning)return;
+  deck.getAnimations?.().forEach(a=>a.cancel());
   hushShark();
   if(sixthPending){sixthScene(cards,reduced);return}
   if(b.dataset.open){
@@ -7716,6 +7764,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    return;
   }
   if(artemPending){artemScene(cards,b,reduced);return}
+  guest.style.removeProperty('background');
   rememberPick(cards,i);
   stopTracking();actor?.cue({emotion:'Спокойствие',gaze:[-1,0]});
   playingCard=true;
@@ -7754,15 +7803,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // Count the revealed face, not the physical slot. The meme is a bonus turn.
     const openedCount=cards.filter(c=>c.b.dataset.open).length;
     const wireNext=!memeBack&&openedCount===4;
-    if(wireNext&&!isConvoy){deck.hidden=true;line.classList.remove('visible')}
+    const chapter=openedCount===2||openedCount===4||openedCount===9;
+    if(!memeBack){
+     line.classList.remove('visible');
+     if(!isConvoy&&!isSteve)deck.hidden=true
+    }
+
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
     if((preview&&from&&!isHazy&&!isVas)||entry===gelya)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
     if(entry===gelya)guest.querySelector('p').className='gelyaWish';
     glass.classList.add('watching');
-    if(!reduced){const clean=()=>{b.classList.remove('spotlight');resetFall()};if(skipping)clean();else aux(clean,520)}
+    if(!reduced){b.classList.remove('spotlight');resetFall()}
 
     function resume(){
+     if(!playingCard)return;
      endScene();playingCard=false;chooseMode();
      cards.forEach(c=>c.b.disabled=false);
      b.focus({preventScroll:true});
@@ -7776,44 +7831,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      },duration);
      return
     }
+    let settled=false;
+    function finishGreeting(){
+     if(settled)return;
+     settled=true;
+     deck.hidden=true;b.classList.remove('spotlight');resetFall();
+     if(isConvoy&&openedCount===1)document.dispatchEvent(new Event('egion-first-card'));
+     if(openedCount===7)prepareArtem();
+     if(openedCount===8)artemPending=true;
+     if(openedCount===6){
+      sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
+     }
+     if(openedCount===9){finale(reduced);return}
+     if(wireNext){wireScene(resume,reduced);return}
+     if(openedCount===2){pairScene(resume,reduced);return}
+     glass.classList.remove('watching');guest.replaceChildren();
+     actor.cue({emotion:'Спокойствие',gaze:[-1,0]});
+     const instant=skipping||reduced;
+     deck.hidden=false;
+     replace('Выбирай карту.','');
+     if(instant){resume();return}
+     const anim=deck.animate([{opacity:0,translate:'0 7%'},{opacity:1,translate:'0 0'}],{duration:690,easing:'cubic-bezier(.2,.7,.25,1)'});
+     join(()=>{anim?.cancel();resume()},isConvoy?880:isHazy?1200:700)
+    }
     if(isConvoy||isSteve||isSalut||isVas||isHazy){
      const greeting=isConvoy?convoyGreeting:isSteve?steveGreeting:isSalut?salutGreeting:isVas?vasGreeting:hazyGreeting;
-     greeting(reduced,()=>{
-      b.classList.remove('spotlight');resetFall();
-      if(wireNext){wireScene(resume,reduced);return}
-      if(isConvoy&&openedCount===1)document.dispatchEvent(new Event("egion-first-card"));
-      if(isConvoy&&openedCount===9){finale(reduced);return}
-      if(isVas){afterGreeting(0);return}
-      if(isHazy&&openedCount===9){finale(reduced);return}
-      glass.classList.remove('watching');guest.replaceChildren();
-      deck.hidden=false;
-      actor.cue({emotion:'Спокойствие',gaze:[-1,0]});
-      replace('Выбирай карту.','');
-      if((isHazy||isConvoy)&&!reduced&&!skipping)deck.animate([{opacity:0,transform:'translate(-50%,8%)'},{opacity:1,transform:'translateX(-50%)'}],{duration:760,easing:'ease-out'});
-      afterGreeting(skipping||reduced?0:isHazy?1700:isConvoy?880:0)
-     },wireNext);
+     greeting(reduced,finishGreeting,chapter);
      return
     }
-    function afterGreeting(duration){
-    if(openedCount===7)prepareArtem();
-    if(openedCount===8)artemPending=true;
-    if(openedCount===6){
-     sixthPending=true;for(const a of clips.slice(2)){a.preload='auto';a.load()}
-    }
-    if(openedCount===9){
-     later(()=>finale(reduced),(isHazy||isVas||isSteve||isSalut||isConvoy)?duration:duration-(reduced?0:700));
-    }else if(wireNext){
-     later(()=>wireScene(resume,reduced),duration);
-    }else if(openedCount===2){
-     // The return starts with the final second of the approach.
-     later(()=>pairScene(resume,reduced),(isHazy||isVas||isSteve||isSalut||isConvoy)?duration:duration-1350);
-    }else if(isHazy||isVas||isSteve||isSalut||isConvoy)later(resume,duration);
-    else later(()=>{
-     glass.classList.remove('watching');
-     join(()=>{guest.replaceChildren();resume()},reduced?0:450);
-    },duration);
-    }
-    afterGreeting(duration)
+    later(finishGreeting,openedCount===9&&!reduced?duration-700:openedCount===2?duration-1350:duration)
    }
    if(isSteve||isConvoy||reduced)greet();
    else later(()=>{
@@ -7824,6 +7870,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   later(openFace,reduced?0:260);
  }
  function clearCards(){
+  deck.getAnimations().forEach(a=>a.cancel());
+  headBox.getAnimations().filter(a=>a.id==='convoyReturn').forEach(a=>a.cancel());
+  clearNight();guest.style.removeProperty('background');
   cardTrail.length=0;backButton.hidden=true;
   artemRun?.cleanup();artemPending=false;
   if(artemBed){mapTrack.pause();mapStarted=artemBed=false}
@@ -8080,6 +8129,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  next.onclick=()=>{
   if(next.disabled)return;
   retryMusic();cue(blip,.65);next.disabled=true;line.classList.remove('visible');next.classList.remove('visible');
+  if(finalSequence){join(leave,450);return}
   join(()=>{if(++page<lines.length)show();else leave()},590)
  };
 
