@@ -4322,6 +4322,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGlass.speaking .egionNight~#egionText.visible:before{display:none}
 #egionGlass.speaking .egionNight~#egionText.visible span.shown{animation:none}
 #egionGlass .egionNight~#egionNext{font-size:clamp(12px,1.52cqw,20px);color:#bfcbdd;text-shadow:0 1px 5px #000;bottom:1%;right:1.5%}
+#egionGlass.speaking .egionNight.letter~#egionText:not(.dots){inset:79.5% 3% 3%;line-height:1.28;font-size:2.52cqw;letter-spacing:.015em;text-wrap:balance;transition:opacity .55s ease}
+#egionGlass.speaking .egionNight.letter~#egionText span{transition:opacity .65s ease}
+#egionGlass.speaking .egionNight.thanks~#egionText:not(.dots){font-size:3.05cqw;inset:79% 8% 9%;color:#fff7eb}
+@media(prefers-reduced-motion:reduce){#egionGlass.speaking .egionNight.letter~#egionText:not(.dots),#egionGlass.speaking .egionNight.letter~#egionText span{transition:none}}
 @keyframes fieldIn{0%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#egionGlass .egionNight{animation:none}}
 #egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
@@ -5709,9 +5713,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   scene.className='egionNight';scene.setAttribute('role','img');
   scene.setAttribute('aria-label','Шарк стоит спиной к нам на тротуаре. За дорогой заснеженное поле и четыре дома вокруг двора.');
   const snow=document.createElement('canvas');
-  snow.width=1600;snow.height=900;scene.append(snow);
+  const pixels=Math.max(640,Math.min(1600,Math.round((glass.clientWidth||1280)*Math.min(window.devicePixelRatio||1,1.5))));
+  snow.width=pixels;snow.height=Math.round(pixels*9/16);scene.append(snow);
   glass.insertBefore(scene,line);
   const c=snow.getContext('2d');if(!c)return;
+  c.scale(snow.width/1600,snow.height/900);
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const flakes=Array.from({length:680},(_,i)=>{
    const z=i<450?.18+Math.random()*.25:i<647?.43+.39*Math.random():.85+.5*Math.random();
@@ -5745,10 +5751,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    tc.putImageData(im,0,0);return tile
   }
   const banks=[cloud(423),cloud(6532)];
+  const lamps=[[1074,390],[1191,372],[956,414],[1108,454]],lit=[];
+  let settle=null;
+  function windows(){
+   if(!lit.length)return;
+   c.save();
+   for(let i=0;i<lit.length;i++){
+    if(lit[i]==null)continue;
+    const [x,y]=lamps[i],k=still?1:Math.min(1,(elapsed-lit[i])/.84);
+    c.globalAlpha=k*k*(3-2*k);
+    c.fillStyle='#ffcb837d';c.fillRect(x-2,y-2.7,3.8,5.4);
+    c.fillStyle='#ffce8b40';c.fillRect(x-6,y-2.7,2.4,5.4);
+    c.fillStyle='#ffbc6810';c.fillRect(x-7,y-4,10,8)
+   }
+   c.restore()
+  }
   let mistAt=null,coldAt=null;
   scene.weather=key=>{
    if(key==='mist'&&mistAt===null)mistAt=elapsed;
    if(key==='cold'&&coldAt===null)coldAt=elapsed;
+   if(key.startsWith('letter')){
+    const i=Number(key.slice(6));
+    if(i===0)lit[0]=elapsed;
+    if(i===2)lit[1]=elapsed;
+    if(i===3)lit[2]=elapsed;
+    if(i===4)settle=elapsed;
+    if(i===5)lit[3]=elapsed
+   }
    if(still)paint(prev+40)
   };
   // Distance falloff over the field. Keep the foreground figure outside this layer.
@@ -5799,25 +5828,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     c.restore()
    }
   }
-  let prev=-100,elapsed=0;
+  let prev=-100,elapsed=0,wind=0;
+  const groups=Array.from({length:6},()=>[]);
+  for(const f of flakes)groups[Math.min(5,Math.floor(f.z*5))].push(f);
   function paint(now){
    if(scene!==night)return;
    if(!still)winterFrame=requestAnimationFrame(paint);
    if(now-prev<32)return;
-   elapsed+=Math.min(.075,(now-prev)/1000);prev=now;
+   const dt=Math.min(.075,(now-prev)/1000);elapsed+=dt;prev=now;
+   const calm=settle===null?0:Math.min(1,(elapsed-settle)/4.2);
+   wind+=dt*(1-.83*calm);
    c.clearRect(0,0,1600,900);c.fillStyle='#d2e6ff';
    weather();
-   const gust=17*Math.sin(elapsed*.62);
-   for(const f of flakes){
-    const t=elapsed,p=f.phase+t*f.drift;
-    const x=(f.x+f.z*(t*30+gust+18*Math.sin(p)))%1800-90;
-    const y=(f.y+f.speed*t+5*Math.sin(p*.7))%1020-50;
-    if(x< -12||x>1612||y< -12||y>912)continue;
-    const depthFade=Math.max(0,Math.min(1,(465+f.z*680-y)/80));
-    c.globalAlpha=depthFade*(.14+.195*f.z+.105*Math.sin(p*1.7));
-    if(f.z>.84){const d=f.r*2.7;c.drawImage(soft,x-d,y-d,d*2,d*2)}
-    else{c.beginPath();c.arc(x,y,f.r,0,6.2832);c.fill()}
+   windows();
+   const gust=17*Math.sin(wind*.62);
+   for(let i=0;i<groups.length;i++){
+    c.globalAlpha=.145+i*.046;
+    c.beginPath();
+    for(const f of groups[i]){
+     const p=f.phase+wind*f.drift;
+     const x=(f.x+f.z*(wind*30+gust+18*Math.sin(p)))%1800-90;
+     const y=(f.y+f.speed*elapsed+5*Math.sin(p*.7))%1020-50;
+     if(x< -12||x>1612||y< -12||y>912)continue;
+     const r=f.r*Math.min(1,(465+f.z*680-y)/80);
+     if(r<=.1)continue;
+     if(f.z>.84){const d=r*2.7;c.drawImage(soft,x-d,y-d,d*2,d*2)}
+     else{c.moveTo(x+r,y);c.arc(x,y,r,0,6.2832)}
+    }
+    c.fill()
    }
+   c.globalAlpha=1;
   }
   paint(0)
  }
@@ -5845,15 +5885,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    speakShark(key);
    if(key==='city')nightFall();
    if(key==='mist'||key==='cold')night?.weather(key);
-   if(key==='happy'){
-    night?.classList.add('wish');
-    next.firstChild.nodeValue=preview?'Повторить ':'Завершить ';
-   }
+   if(key==='happy')night?.classList.add('wish');
    actor.cue({emotion,gaze:[x,y]});replace(text,'');
    if(i+1<script.length){
     aux(()=>line.classList.remove('visible'),ms-240);
     later(()=>{if(i===2)crossfade();say(i+1)},ms)
-   }else later(ready,ms)
+   }else{
+    aux(()=>line.classList.remove('visible'),ms-180);
+    later(()=>epilogue(0),ms+750)
+   }
+  }
+  function epilogue(i){
+   const lines=[
+    ['Прости, что огромная часть поздравления сделана ИИ.',5250],
+    ['Надеюсь, это тебя не сильно разочарует.',4450],
+    ['Однако это всё равно было трудно —\nкак физически, так и морально.',6100],
+    ['Я собрал столько людей, сколько смог,\nчтобы сделать поздравление насыщенным и масштабным.',7950],
+    ['Я очень устал…',4250],
+    ['Спасибо за всё…',4800]
+   ];
+   const [words,ms]=lines[i];
+   night?.classList.remove('wish');
+   night?.classList.add('letter');
+   night?.weather('letter'+i);
+   if(i===5)night?.classList.add('thanks');
+   replace(words,'');
+   if(i+1<lines.length){
+    aux(()=>line.classList.remove('visible'),ms-630);
+    later(()=>epilogue(i+1),ms)
+   }else{
+    later(()=>{next.firstChild.nodeValue=preview?'Повторить ':'Завершить ';ready()},ms)
+   }
   }
   say(0)
  }
