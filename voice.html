@@ -4,13 +4,13 @@
 main{width:min(94vw,680px);padding:24px 12px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header,small,time{color:#8aaebd;font:13px monospace}header{letter-spacing:2px;color:#84e8fa}h1{font-size:clamp(28px,6vw,42px);letter-spacing:-.04em;margin:12px 0 20px}
 button,select{font:inherit;cursor:pointer;color:inherit;background:#0d202b;border:1px solid #284857;border-radius:10px;padding:12px 8px;flex:1;min-width:0}button:hover,select:hover{border-color:#75d9e7}button[aria-pressed=true],#play{background:#96f4ff;color:#04171d;font-weight:650}button[aria-pressed=true]{box-shadow:0 0 22px #36c7f224}
 section{margin:22px 0;padding:20px;border:1px solid #214452;border-radius:16px;background:#071219cf}select{width:100%;font-size:15px}p{margin:0;display:grid;place-items:center;text-align:center;min-height:150px;font-size:clamp(18px,4vw,25px);text-wrap:balance}input{width:100%;margin:12px 0 18px;accent-color:#83ecfa;cursor:pointer}small{display:block;line-height:1.55}#play{flex:2}#loop[aria-pressed=true]{background:#194554;color:#adf6ff}button{font-size:clamp(13px,3vw,16px)}#status{white-space:nowrap} 
-@media(max-width:480px){main>.row{gap:5px}main>.row button{padding:12px 1px}#a{flex:1.35}}</style><main><header><span>СИФ / ШАРК</span><span>01 — 57</span></header><h1>Сравнение озвучки</h1>
-<div class="row"><button id="a" aria-pressed="false">А · Исходник</button><button id="b" aria-pressed="false">Б · 155</button><button id="c" aria-pressed="true">В · Чётче</button></div>
+@media(max-width:480px){main>.row{gap:5px}main>.row button{padding:12px 1px}#a{flex:1.35}}@media(max-width:550px){main>.row{display:grid;grid-template-columns:1fr 1fr}main>.row button{padding:10px 2px}}</style><main><header><span>СИФ / ШАРК</span><span>01 — 57</span></header><h1>Сравнение озвучки</h1>
+<div class="row"><button id="a" aria-pressed="false">А · Исходник</button><button id="b" aria-pressed="false">Б · 155</button><button id="c" aria-pressed="false">В · Чётче</button><button id="d" aria-pressed="true">Г · Мягче</button></div>
 <section><select id="scene" aria-label="Фрагмент"></select><p id="caption"></p>
 <div class="row"><time id="clock"></time><small id="status"></small></div>
 <input id="seek" aria-label="Позиция" type="range" min="0" step=".01" value="0">
 <div class="row"><button id="again" aria-label="С начала реплики">↶ Реплика</button><button id="play">▶ Слушать</button><button id="loop" aria-pressed="false">⟳ Повтор</button></div></section>
-<small>Переключай версии прямо во время речи. «↶ Реплика» возвращает к началу фразы. «⟳ Повтор» зацикливает выбранный фрагмент. Оригинал тише, при переходе на Б или В громкость вырастет.</small></main>
+<small>Переключай версии прямо во время речи. «↶ Реплика» возвращает к началу фразы. «⟳ Повтор» зацикливает выбранный фрагмент. Оригинал тише, при переходе на Б, В или Г громкость вырастет.</small></main>
 <script>
 const groups=[[0, 10.93], [10.93, 11.94], [22.87, 9.3], [32.17, 12.315], [44.485, 9.115], [53.6, 11.42], [65.02, 10.18], [75.2, 8.53], [83.73, 6.41], [90.14, 12.99], [103.13, 7.21]], cuts=Object.values({"hello": [0, 0.86], "shark": [1.06, 0.99], "mood": [2.25, 2.61], "f11": [5.06, 2.63], "browser": [7.89, 2.84], "bday": [10.93, 2.64], "notalone": [13.77, 1.51], "diana": [15.48, 1.71], "others": [17.39, 1.18], "cut1": [18.77, 1.77], "cut2": [20.74, 1.93], "idea": [22.87, 4.43], "cool": [27.5, 1.82], "well": [29.52, 1.19], "pick": [30.91, 1.06], "yin": [32.17, 4.21], "breaker": [36.58, 1.99], "lucky": [38.77, 1.9], "game": [40.87, 3.415], "close": [44.485, 1.485], "right": [46.17, 1.21], "ok": [47.58, 2.18], "long": [49.96, 1.86], "pickY": [52.02, 1.38], "where": [53.6, 2.84], "aha": [56.64, 1.7], "wire": [58.54, 2.63], "tape": [61.37, 2.2], "pickW": [63.77, 1.05], "shout": [65.02, 2.06], "who": [67.28, 2.36], "wait": [69.84, 0.73], "mom": [70.77, 0.7], "sudden": [71.67, 1.09], "okay": [72.96, 0.73], "pickM": [73.89, 1.11], "over": [75.2, 2.08], "together": [77.48, 1.82], "however": [79.5, 0.97], "more": [80.67, 1.15], "bring": [82.02, 1.51], "gift": [83.73, 1.71], "now": [85.64, 1.07], "hm": [86.91, 0.46], "alone": [87.57, 1.32], "know": [89.09, 0.85], "through": [90.14, 1.82], "near": [92.16, 2.07], "errors": [94.43, 2.97], "dear": [97.6, 2.08], "first": [99.88, 3.05], "city": [103.13, 1.05], "mist": [104.38, 0.79], "cold": [105.37, 0.54], "houses": [106.11, 1.13], "sigh": [107.44, 0.75], "happy": [108.39, 1.75]});
 const phrases=`Привет, Егион.
@@ -72,7 +72,7 @@ const phrases=`Привет, Егион.
 С днём рождения, Егион!`.split('\n');
 const $=id=>document.getElementById(id),scene=$('scene'),seek=$('seek'),play=$('play'),state=$('status');
 ['Приветствие и F11','Поздравление и Диана','Появление Шарка','Инь и щиток','Дверь и Ян','Провода симуляции','Диана и мама','Последняя карта','Подарок','Воспоминания','Ночной город и финал'].forEach((x,i)=>scene.add(new Option(String(i+1).padStart(2,'0')+'  /  '+x,i)));
-let ctx,nodes=[],cache=new Map(),mode=2,pos=0,index=0,start=0,token=0,running=false,repeat=false,frame=0;
+let ctx,nodes=[],cache=new Map(),mode=3,pos=0,index=0,start=0,token=0,running=false,repeat=false,frame=0;
 const duration=()=>groups[index][1],now=()=>nodes.length?Math.min(duration(),Math.max(0,ctx.currentTime-start)):pos;
 const lineAt=t=>cuts.findLastIndex(c=>c[0]<=groups[index][0]+t+.0001);
 function draw(){
@@ -89,7 +89,7 @@ function stop(){
 }
 function load(i){
  if(!cache.has(i)){
- const url=i===-2?'egion59/shark-focus.mp3':i<0?'egion59/shark-voice.mp3?v=155':'egion59/take-'+String(i).padStart(2,'0')+'.flac';
+ const url=i===-3?'egion59/shark-natural.mp3':i===-2?'egion59/shark-focus.mp3':i<0?'egion59/shark-voice.mp3?v=155':'egion59/take-'+String(i).padStart(2,'0')+'.flac';
  cache.set(i,fetch(url).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(e=>{cache.delete(i);throw e}))
  }return cache.get(i)
 }
@@ -97,7 +97,7 @@ async function run(t){
  stop();const id=token;pos=Math.min(t,duration()-.015);running=true;draw();state.textContent='Загрузка…';
  try{
  ctx??=new AudioContext();await ctx.resume();if(id!==token)return;
- const buffers=await Promise.all([load(index),load(-1),load(-2)]);if(id!==token)return;
+ const buffers=await Promise.all([load(index),load(-1),load(-2),load(-3)]);if(id!==token)return;
  const when=ctx.currentTime+.025;start=when-pos;
  buffers.forEach((buf,j)=>{
  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=+(mode===j);s.connect(g).connect(ctx.destination);nodes.push([s,g]);
@@ -107,8 +107,8 @@ async function run(t){
  state.textContent='';draw();if(index+1<groups.length)load(index+1).catch(()=>{})
  }catch{if(id===token){stop();state.textContent='Повтори запуск'}}
 }
-function choose(j){mode=j;['a','b','c'].forEach((k,i)=>$(k).setAttribute('aria-pressed',String(i===j)));nodes.forEach(([,g],i)=>g.gain.setTargetAtTime(+(i===j),ctx.currentTime,.003))}
-$('a').onclick=()=>choose(0);$('b').onclick=()=>choose(1);$('c').onclick=()=>choose(2);
+function choose(j){mode=j;['a','b','c','d'].forEach((k,i)=>$(k).setAttribute('aria-pressed',String(i===j)));nodes.forEach(([,g],i)=>g.gain.setTargetAtTime(+(i===j),ctx.currentTime,.003))}
+$('a').onclick=()=>choose(0);$('b').onclick=()=>choose(1);$('c').onclick=()=>choose(2);$('d').onclick=()=>choose(3);
 $('loop').onclick=()=>{$('loop').setAttribute('aria-pressed',String(repeat=!repeat))};
 $('again').onclick=()=>run(Math.max(0,cuts[lineAt(now())][0]-groups[index][0]));
 play.onclick=()=>running?stop():run(pos);
