@@ -4326,6 +4326,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionGlass.speaking .egionNight.letter~#egionText span{transition:opacity .65s ease}
 #egionGlass.speaking .egionNight.thanks~#egionText:not(.dots){font-size:3.05cqw;inset:79% 8% 9%;color:#fff7eb}
 @media(prefers-reduced-motion:reduce){#egionGlass.speaking .egionNight.letter~#egionText:not(.dots),#egionGlass.speaking .egionNight.letter~#egionText span{transition:none}}
+#egionGlass .egionNight:before{content:"";position:absolute;inset:69% 0 0;z-index:2;pointer-events:none;background:linear-gradient(transparent,#000 43%);opacity:0;transition:opacity 1.15s ease-in-out}
+#egionGlass .egionNight.blackout:before{opacity:1}
+#egionGlass.speaking .egionNight.blackout~#egionText:not(.dots){inset:82% 3% 1%;font-size:2.43cqw;line-height:1.28;color:#d6eaff;text-shadow:0 0 .45cqw #8cbfff96,0 0 1.2cqw #72a8ff63;transition:opacity .48s}
+#egionGlass.speaking .egionNight.blackout.thanks~#egionText:not(.dots){font-size:3cqw;color:#ffe7c0;text-shadow:0 0 1cqw #ffb267}
+#egionGlass.speaking .egionNight.blackout~#egionText.credit:not(.dots){font-size:2.72cqw;white-space:nowrap;letter-spacing:.015em;-webkit-text-stroke:0}
+#egionGlass #egionText.credit span{align-self:center;position:relative;isolation:isolate;color:var(--tone);text-shadow:0 0 .35em color-mix(in srgb,currentColor 55%,transparent),0 0 .9em color-mix(in srgb,currentColor 30%,transparent);transition:opacity .6s}
+#egionText.credit b{position:relative;font-weight:500;-webkit-text-stroke:.018em currentColor}
+#egionText.credit em{font-style:normal;color:#b9edff}
+#egionText.credit svg{width:2em;height:1.2em;vertical-align:middle;filter:drop-shadow(0 0 .08em currentColor);overflow:visible}
+#egionText.credit .crest{position:absolute;bottom:89%;width:1.8em;left:50%;transform:translateX(-50%)}
+#egionText.credit .shades{bottom:68%;transform:translateX(-50%) rotate(-9deg)}
+#egionText.credit .bat{position:absolute;z-index:-1;top:50%;left:50%;width:6em;height:3.6em;opacity:.62;transform:translate(-50%,-50%) rotate(-18deg)}
+#egionText.credit .horn{position:absolute;bottom:70%;width:1.55em;left:-.87em}
+#egionText.credit .horn+.horn{left:auto;right:-.87em;transform:scaleX(-1)}
+#egionText.credit .paw{transform:rotate(-25deg)}
+#egionText.credit .paw:last-child{transform:rotate(25deg)}
+#egionText.credit .mic,#egionText.credit .heart{margin-left:-.32em}
+#egionText.credit .bot{width:2.9em;height:1.74em}
+#egionText.credit .burst{width:4em;height:2.4em;animation:castBurst 1.55s ease-out infinite}
+#egionText.credit .burst:last-child{animation-delay:-.76s}
+@keyframes castBurst{0%{transform:scale(.06);opacity:0}18%{opacity:1}55%{opacity:.95}100%{transform:scale(1.28) translateY(.15em);opacity:0}}
+@media(prefers-reduced-motion:reduce){#egionText.credit .burst{animation:none}}
 @keyframes fieldIn{0%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#egionGlass .egionNight{animation:none}}
 #egionGuest{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2cqw;pointer-events:none;background:#03070c;opacity:0;transition:opacity .42s;z-index:5;font:4.7cqw EgionJost,sans-serif;color:var(--neon);text-shadow:0 0 1.4cqw currentColor}
@@ -5166,6 +5188,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  let page=0,session=0,ending=false,started=false;
  const skip=document.getElementById('egionSkip'),pending=new Set();
  let skipping=false,manualSkip=null;
+ let continueLetter=null;
  let sceneExit=null,hold=null,atCards=false,finalSequence=false,returning=false;
  const canHold=()=>stage.open&&!fadeAt&&!finalSequence&&!returning&&(!atCards||playingCard);
  function cancelHold(){
@@ -5253,7 +5276,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  };
  function refreshSkip(){
   refreshBack();
-  skip.hidden=returning||!stage.open||!!fadeAt||(!sceneExit&&!manualSkip&&ending&&next.disabled&&![...pending].some(j=>j.step));
+  skip.hidden=!!continueLetter||returning||!stage.open||!!fadeAt||(!sceneExit&&!manualSkip&&ending&&next.disabled&&![...pending].some(j=>j.step));
   skip.title=canHold()?'Нажми для одного шага · Удерживай 2 с до выбора карт':'Пропустить шаг';
   if(!canHold())cancelHold()
  }
@@ -5704,6 +5727,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  let night=null;
  let winterFrame=0;
  function clearNight(){
+  continueLetter=null;
   cancelAnimationFrame(winterFrame);winterFrame=0;
   night?.remove();night=null;next.firstChild.nodeValue='Далее '
  }
@@ -5865,6 +5889,51 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   paint(0)
  }
+ function castRoll(){
+  const icon=(cls,paths)=>'<svg aria-hidden="true" class="'+cls+'" viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
+  const fin=icon('crest','<path fill="#123452" d="M17 49Q41 38 66 6Q60 32 80 46L60 44L43 50Z"/><path d="M4 50q11-6 24 0t24 0t24 0t19 0M33 57h18M58 25L40 41"/>');
+  const shades=icon('crest shades','<path fill="#150e24" stroke-width="4" d="M3 19Q20 14 43 21L57 21Q76 14 97 19L92 37Q87 49 67 44Q61 43 55 27Q50 24 45 27Q40 44 31 45Q10 47 8 37Z"/><path stroke="#fff4fc" d="M18 33L27 24M24 37L35 26M68 33L77 24M75 36L85 26"/>');
+  const bat=icon('bat','<defs><linearGradient id="slug" x2="0" y2="1"><stop stop-color="#63728a"/><stop offset=".36" stop-color="#fff"/><stop offset=".62" stop-color="#79879f"/><stop offset="1" stop-color="#313952"/></linearGradient></defs><path fill="url(#slug)" stroke="#d4e4ff" stroke-width=".6" d="M4 27H30L65 23H92Q99 30 92 37H65L30 33H4Z"/><path stroke="#484261" d="M7 29H28M3 26V34"/><path stroke="#af98fb" stroke-width="1" d="M9 33l3-6m2 6 3-6m2 6 3-6m2 6 3-6"/>');
+  const horn=icon('horn','<path fill="#450909" d="M83 56L47 50L17 23L24 3L31 20L61 29L54 13L82 35Z"/><path d="M37 29L60 41L72 40"/>');
+  const paw=icon('paw','<g fill="#185836"><ellipse cx="25" cy="27" rx="6" ry="9"/><ellipse cx="41" cy="15" rx="6" ry="10"/><ellipse cx="59" cy="15" rx="6" ry="10"/><ellipse cx="75" cy="27" rx="6" ry="9"/><path d="M32 44Q50 12 68 44Q74 59 57 54Q50 50 42 54Q26 59 32 44Z"/></g>');
+  const bot=icon('bot','<path fill="#113062" d="M18 13L38 4L82 9L93 22L83 43L68 45L61 57L39 53L34 44L13 39L7 24Z"/><path fill="#224ea0" d="M12 16L55 11L73 19L56 40L14 38L6 27Z"/><path d="M19 23h21m-19 6h13m41 2 10-10M42 46l15 3"/><ellipse cx="57" cy="27" rx="14" ry="16" fill="#030916"/><ellipse cx="58" cy="27" rx="8" ry="10" stroke="#fff6ac" fill="#ffc632"/><path stroke="#fff" d="M55 23l2-2"/>');
+  const mic=icon('mic','<g transform="rotate(32 50 30)"><circle cx="50" cy="16" r="13" fill="#083450"/><path d="M38 16H62M44 28L46 51H54L56 28M45 34H55M50 51v5M44 11h1m5 0h1m5 0h1m-13 9h1m5 0h1m5 0h1"/></g>');
+  const heart=icon('heart','<path fill="#125349" d="M50 54L24 29C9 6 40 0 50 18C60 0 91 6 76 29Z"/><path stroke="white" d="M29 22q0-7 8-7"/>');
+  const burst=icon('burst',Array.from({length:14},(_,k)=>'<g transform="rotate('+k*360/14+' 50 30)" stroke="'+['#ffcb71','#ff87ac','#fff6c1'][k%3]+'"><path d="M50 21v-'+(k%2?7:13)+'"/><circle cx="50" cy="'+(k%2?9:3)+'" r=".7"/></g>').join(''));
+  const cast=[
+   ['#d7eaff','В поздравлении участвовали:'],
+   ['#c5edff','Shark','Сценарист и руководитель проекта.',fin],
+   ['#ff77bd','Диана','Главная ассистентка.',shades],
+   ['#d6baff','Курт','Озвучивала Диану.'],
+   ['#ffbb90','Моя мама','Нежданчик, да?'],
+   ['#c6baff','Артём','Главный сигма.',bat],
+   ['#ff514e','Абдул','Сапёр',horn+horn],
+   ['#75ff83','Хейзи','Оаоаоаоаоао','',paw],
+   ['#71cfff','Василий',bot],
+   ['#43caff','Сериос Стив','Рэпер? '+mic],
+   ['#7dffdc','Геля','Богиня удовольствия. '+heart],
+   ['#ff97e0','Джестерик','Милашка.'],
+   ['#ffda7c','Салют','Самый добрый журавль.','',burst],
+   ['#83dfff','Nash'],
+   ['#ffe2b7','Спасибо за всё. <em>С наступающим.</em>']
+  ];
+  night?.classList.remove('letter','thanks');
+  function showCredit(i){
+   const [tone,name,role,art='',sides='']=cast[i];
+   replace('','credit');
+   const row=line.firstElementChild;
+   row.style.setProperty('--tone',tone);
+   row.innerHTML=sides+'<b>'+art+name+'</b>'+(role?' — '+role:'')+sides;
+   const ms=i===1?4400:3500;
+   if(i===cast.length-1){
+    later(()=>{next.firstChild.nodeValue=preview?'Повторить ':'Завершить ';ready()},ms)
+   }else{
+    aux(()=>line.classList.remove('visible'),ms-520);
+    later(()=>showCredit(i+1),ms)
+   }
+  }
+  showCredit(0)
+ }
  function monologue(){
   stage.close();stageHome.append(stage);delete root.dataset.interlude;stage.showModal();
   atCards=false;refreshBack();
@@ -5895,8 +5964,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     aux(()=>line.classList.remove('visible'),ms-240);
     later(()=>{if(i===2)crossfade();say(i+1)},ms)
    }else{
-    aux(()=>line.classList.remove('visible'),ms-180);
-    later(()=>epilogue(0),ms+750)
+    later(()=>{
+     continueLetter=()=>{
+      night?.classList.add('blackout');
+      later(()=>epilogue(0),1150)
+     };
+     next.firstChild.nodeValue='Далее ';ready()
+    },ms)
    }
   }
   function epilogue(i){
@@ -5918,7 +5992,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     aux(()=>line.classList.remove('visible'),ms-630);
     later(()=>epilogue(i+1),ms)
    }else{
-    later(()=>{next.firstChild.nodeValue=preview?'Повторить ':'Завершить ';ready()},ms)
+    aux(()=>line.classList.remove('visible'),ms-600);
+    later(castRoll,ms)
    }
   }
   say(0)
@@ -8298,6 +8373,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  next.onclick=()=>{
   if(next.disabled)return;
   retryMusic();cue(blip,.65);next.disabled=true;line.classList.remove('visible');next.classList.remove('visible');
+  if(continueLetter){const start=continueLetter;continueLetter=null;start();return}
   if(finalSequence){join(leave,450);return}
   join(()=>{if(++page<lines.length)show();else leave()},590)
  };
