@@ -6852,6 +6852,8 @@ html[data-interlude] #cardControls{display:none}
    if(rise>0&&driverSprite.naturalWidth){
     c.save();c.beginPath();c.rect(20,-410,278,304);c.clip();
     // Fixed shoulders inside the hatch. The neck is the pivot, not the top of the sprite.
+    // Scale the whole driver around the hatch lip, keeping the neck near its centre.
+    c.translate(204,-106);c.scale(.72,.72);c.translate(-217,106);
     const lift=234*rise;
     c.translate(181,-4-lift);
     path('M-28 160L-22 98Q-14 78 21 75L47 77Q78 77 84 105L96 160Z',pink,2,'#090819');
