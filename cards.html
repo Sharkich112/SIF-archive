@@ -4522,6 +4522,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @keyframes gSpark{from{opacity:.55;transform:scale(.57) rotate(-18deg)}to{opacity:1;transform:scale(1.12) rotate(26deg)}}
 @keyframes gSweep{0%{background-position:110% 0}36%,100%{background-position:-10% 0}}
 @keyframes gLine{from{opacity:.55;scale:.84 1}to{opacity:1;scale:1 1}}
+/* The isolated guest panel cannot screen out black against the falling deck. */
+#egionGlass:is(.gJump,.gDock,.gFiring) #egionGuest image[data-art="gelya.webp"]{filter:url(#gelyaMatte)}
+#egionGlass.gFiring #egionGuest>svg{z-index:3}
+#egionGlass .gLaunchFX{position:absolute;pointer-events:none;display:block;mix-blend-mode:screen}
+#egionGlass .gCharge{z-index:1;translate:-50% -50%;width:48cqw;height:19cqw;background:radial-gradient(ellipse,#fff 0%,#ffb1e6 12%,#ff118fb5 36%,#b21dff45 54%,transparent 72%)}
+#egionGlass .gTail{z-index:2;height:37cqw;translate:-50% -100%;transform-origin:50% 100%;border-radius:80%;background:linear-gradient(transparent,#ff43bf 18%,#fff5fb 72%,#ffcffa);box-shadow:0 0 .58cqw #ff249e,0 0 1.25cqw #e028ff}
+#egionGlass .gFlare{z-index:4;width:90cqw;height:3.2cqw;translate:-50% -50%;background:radial-gradient(ellipse,#fff 7%,#ffcef0 22%,#ff209c9c 45%,transparent 71%)}
 #egionGlass.gJump #egionGuest{transition:none}
 #egionGlass.gJump #egionGuest:before,#egionGlass.gJump .gelyaSky{animation:gVeil .42s .34s both}
 #egionGlass.gJump #egionGuest>div,#egionGlass.gJump .gelyaWish{display:none}
@@ -4775,6 +4782,9 @@ html[data-interlude] #cardControls{display:none}
 <div id="giftReturn" hidden>Повернись обратно к монитору</div>
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
  <defs>
+  <filter id="gelyaMatte" color-interpolation-filters="sRGB">
+   <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 .85 1.55 0 -.065"/>
+  </filter>
   <filter id="egionNeonAlpha" color-interpolation-filters="sRGB">
    <feColorMatrix type="matrix" values="1.13 0 0 0 .03  0 1.13 0 0 .03  0 0 1.13 0 .03  1.38 .72 .76 0 0"/>
   </filter>
@@ -5596,7 +5606,7 @@ html[data-interlude] #cardControls{display:none}
  // Optional link for testing this interlude in isolation on the mini-site.
  const previewArtem=new URLSearchParams(location.search).get('scene')==='artem';
  const previewConvoy=new URLSearchParams(location.search).get('scene')==='btr';
- const previewGelya=new URLSearchParams(location.search).get('scene')==='gelya';
+ const previewGelya=['gelya','gelya4'].includes(new URLSearchParams(location.search).get('scene'));
  const previewSalut=new URLSearchParams(location.search).get('scene')==='salut';
  const previewSteve=new URLSearchParams(location.search).get('scene')==='steve';
  const previewVas=new URLSearchParams(location.search).get('scene')==='vasiliy';
@@ -6451,8 +6461,9 @@ html[data-interlude] #cardControls{display:none}
   sync()
  }
  function clearGelyaFX(){
-  glass.classList.remove('gJump','gDock');
-  glass.querySelectorAll('.gWave,.gShard').forEach(el=>el.remove());
+  glass.classList.remove('gJump','gDock','gFiring');
+  guest.getAnimations?.().filter(a=>a.id==='gKick').forEach(a=>a.cancel());
+  glass.querySelectorAll('.gLaunchFX').forEach(el=>el.remove());
   deck.querySelectorAll('.gEmpty').forEach(el=>el.classList.remove('gEmpty'))
  }
  function decorateGelya(){
@@ -6518,20 +6529,58 @@ html[data-interlude] #cardControls{display:none}
  }
  function launchGelya(done){
   const {svg,frame,start,x,y,angle}=gelyaFlight();
-  svg.animate([start,frame(.19,x,y+1,1.05,.94,angle),frame(.41,x,y+10,1.43,.30),frame(.47,x,y+10.3,1.5,.25),frame(.56,x,y+1,.71,1.43),frame(.84,x,-42,.86,1.27),frame(1,x,-59,.92,1.15)],{duration:830,fill:'both',easing:'linear'});
-  function fx(cls){
-   const el=document.createElement('i');el.className=cls;el.setAttribute('aria-hidden','true');
-   el.style.left=(50+x)+'%';el.style.top='calc(31.5% + '+(y+11)+'cqw)';glass.append(el);return el
+  const fire=1390,end=2070;
+  glass.classList.add('gFiring');
+  const at=(ms,dy,w,h,rot=0)=>frame(ms/end,x,y+dy,w,h,rot);
+  svg.animate([start,at(215,-1.2,.96,1.05,angle*.6),at(480,1.4,1.08,.90),
+   at(875,6.7,1.29,.53),at(1120,8.7,1.4,.39),at(1300,9.7,1.46,.30),
+   at(fire,10.7,1.57,.22),at(fire+48,5,.83,1.13),at(fire+100,-5,.68,1.65),
+   at(fire+186,-33,.82,1.47),at(fire+245,-56,.89,1.2),at(end,-60,.9,1)
+  ],{duration:end,fill:'both'});
+  function fx(cls,dx=0,dy=0){
+   const el=document.createElement('i');el.className='gLaunchFX '+cls;el.setAttribute('aria-hidden','true');
+   el.style.left=(50+x+dx)+'%';el.style.top='calc(31.5% + '+(y+11+dy)+'cqw)';guest.append(el);return el
   }
-  const wave=fx('gWave');
-  wave.animate([{transform:'translate(-50%,-50%) scale(.25,.04)',opacity:0},{opacity:1,offset:.12},{transform:'translate(-50%,-50%) scale(3,.8)',opacity:0}],{delay:372,duration:450,fill:'both',easing:'ease-out'});
-  for(let n=0;n<18;n++){
-   const a=n*Math.PI/9,d=12+Math.random()*17;
-   const bit=fx('gShard');bit.textContent=n%3?'✦':'♥';
-   bit.animate([{transform:'scale(.1)',opacity:0},{opacity:1,offset:.12},{transform:'translate('+Math.cos(a)*d+'cqw,'+(Math.sin(a)*d*.55-5)+'cqw) rotate('+n*23+'deg) scale(.3)',opacity:0}],{delay:390,duration:430,fill:'both',easing:'ease-out'})
+  function run(el,delay,duration,frames,easing='linear'){
+   el.animate(frames,{delay,duration,easing,fill:'both'})
   }
-  guest.querySelectorAll('div,p').forEach(el=>el.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}));
-  later(()=>{clearGelyaFX();done()},830)
+  const pulse=fx('gCharge');
+  run(pulse,160,fire+350-160,[
+   {opacity:0,transform:'scale(.16,.3)'},{offset:.55,opacity:.48,transform:'scale(1.09,.73)'},
+   {offset:.78,opacity:.94,transform:'scale(.74,.36)'},{offset:.82,opacity:1,transform:'scale(1.8,1.6)'},
+   {opacity:0,transform:'scale(2.4,2)'}]);
+  for(let n=0;n<16;n++){
+   const a=n*Math.PI/8,d=18+10*Math.random(),bit=fx('gShard');
+   bit.textContent=n%3?'✦':'♥';
+   const delay=220+n*42;
+   run(bit,delay,fire-delay,[{transform:'translate('+Math.cos(a)*d+'cqw,'+(Math.sin(a)*d*.56-6)+'cqw) scale(.3)',opacity:0},
+    {opacity:.93,offset:.49},{transform:'translate(0,0) scale(.05)',opacity:0}],'ease-in')
+  }
+  // The head pulls the tails upwards. Their lower ends catch up after liftoff.
+  for(let n=-5;n<=5;n++){
+   const core=n===0,streak=fx('gTail',n*1.67);
+   streak.style.width=(core?7.4:Math.abs(n)%2?.34:1.04)+'cqw';
+   streak.style.rotate=(-n*.87)+'deg';
+   if(core)streak.style.filter='blur(.8cqw)';
+   run(streak,fire+Math.abs(n)*6,520+Math.random()*110,[
+    {opacity:0,transform:'scaleY(.005)'},{offset:.13,opacity:.95,transform:'scaleY(.28)'},
+    {offset:.39,opacity:.94,transform:'scaleY(1)'},{offset:.68,opacity:.53,transform:'translateY(-8cqw) scale(.6,1)'},
+    {opacity:0,transform:'translateY(-35cqw) scale(.08,.65)'}])
+  }
+  for(let n=0;n<2;n++){
+   run(fx('gWave'),fire+n*84,540,[{transform:'translate(-50%,-50%) scale(.12,.03)',opacity:0},
+    {opacity:1,offset:.1},{transform:'translate(-50%,-50%) scale('+(4.5-n)+','+(1.2+n*.6)+')',opacity:0}],'ease-out')
+  }
+  run(fx('gFlare'),fire,315,[{opacity:0,transform:'scale(.02,.4)'},{offset:.16,opacity:1,transform:'scale(1,1)'},{opacity:0,transform:'scale(1.38,.05)'}]);
+  for(let n=0;n<24;n++){
+   const a=n*Math.PI/12,d=15+Math.random()*23,bit=fx('gShard');
+   bit.textContent=n%4?'✦':'♥';
+   run(bit,fire+Math.random()*39,430+Math.random()*195,[{transform:'scale(.15)',opacity:0},{opacity:1,offset:.13},
+    {transform:'translate('+Math.cos(a)*d+'cqw,'+(Math.sin(a)*d*.57-6)+'cqw) rotate('+n*19+'deg) scale(.26)',opacity:0}],'ease-out')
+  }
+  guest.animate(['0 0','.21cqw .38cqw','-.18cqw -.29cqw','.14cqw .22cqw','-.1cqw -.14cqw','.05cqw .1cqw','0 0'].map(translate=>({translate})),{id:'gKick',delay:fire,duration:265});
+  guest.querySelectorAll('div,p').forEach(el=>el.animate([{opacity:1},{opacity:0}],{duration:380,fill:'forwards'}));
+  later(()=>{clearGelyaFX();done()},end)
  }
  function animateGelya(reduced){
   decorateGelya();
@@ -8504,6 +8553,12 @@ html[data-interlude] #cardControls{display:none}
     target.addEventListener('click',()=>{target.style.filter=''}, {once:true})
    }
    if(previewGelya){
+    if(new URLSearchParams(location.search).get('scene')==='gelya4'){
+     for(const i of [0,1,2]){
+      rememberPick(cards,i);
+      showCardFace(cards[i].b,i,guests[i],'Поздравление от '+guests[i][1])
+     }
+    }
     warmGelya();cards[5].guest=gelya;
     const target=cards[5].b;target.dataset.gelya='1';
     target.setAttribute('aria-label','Карта 6 · Геля');
