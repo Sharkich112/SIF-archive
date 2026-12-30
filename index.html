@@ -266,11 +266,11 @@ async function openPanel223(text){
  let verified=false;
  try{
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('98FJIJM4+6MB8gbI2Wsqnw=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('0x44G3KuFLGQRdrWi28lUg=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
   async function unpack(data){
    return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
   }
-  const file=new TextDecoder().decode(await unpack(bytes('vpvvI7mOdLh3sRVDeIsPwvTIkKlAZ7BMenzWoQzLVpO8T4vS9QCUZA==')));
+  const file=new TextDecoder().decode(await unpack(bytes('RID14ExFvcEPIS8XVjOwh8iQ5HBwqpOywE1E88dTSSSGOJJ1dXG29A==')));
   if(!valid())return;
   verified=true;status.textContent='ЗАГРУЗКА ПАНЕЛИ…';
   const timer=setTimeout(()=>task.abort(),60000);
@@ -7853,36 +7853,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    c.save();c.translate(x,y);c.rotate(rot);c.scale(r/20,r/20);
    path('M0 19C-6 12 -23 2 -19 -10Q-13 -23 0 -12Q13 -23 19 -10C23 2 6 12 0 19Z','#ffeaff',2,color);c.restore()
   }
-  function horizon(){
-   const bg=c.createLinearGradient(0,0,0,720);
-   ['#030817','#121a40','#45224f','#111229','#050a16'].forEach((col,i)=>bg.addColorStop(i/4,col));box(0,0,1280,720,bg);
-   glow(960,305,270,'#ff497d38');
-   for(let i=0;i<94;i++)box((i*371.5-dist*.006%1280+1280)%1280,22+i*137%327,i%2+1,2,'#b3dfff77');
-   c.save();c.translate(1060-dist*.004,236);disk(0,0,86,'#fc7b9b29','#ff93b983',1.6);
-   for(let i=-6;i<7;i++){const w=Math.sqrt(86**2-(i*13)**2);box(-w,13*i,w*2,2+i*.25,'#ffa6d86a')}c.restore();
-   if(u>29){
-    c.save();c.globalAlpha*=ease((u-29)/.74);c.translate(339-13*(u-29),273);c.scale(5.6,5.6);
-    const emblem='M0 -34L6 -18L14 -23L12 -5L22 -15L24 -9L34 -12L29 -2L34 2L22 10L25 16L18 17L22 26L2 21L0 33L-2 21L-22 26L-18 17L-25 16L-22 10L-34 2L-29 -2L-34 -12L-24 -9L-22 -15L-12 -5L-14 -23L-6 -18Z M-10 -5Q-9 12 0 14Q9 12 10 -5M0 -16L-3 -9L0 -4L3 -9Z';
-    c.shadowColor='#008aff';c.shadowBlur=68;path(emblem,'#06bcff96',2.55);
-    c.shadowColor='#00baff';c.shadowBlur=28;path(emblem,'#06bcffb0',1.8);
-    c.shadowColor='#38edff';c.shadowBlur=14;path(emblem,cyan,1.24);
-    c.shadowBlur=0;path(emblem,'#eeffff',.53);c.restore()
-   }
-   for(let j=0;j<2;j++)for(let i=0;i<21;i++){
-    const x=i*76-dist*(j?.19:.075)%152-1,h=48+(i%2)*30+64*(.5+.5*sin((i+2*Math.floor(dist*(j?.19:.075)/152))*7.7+j))*1.6,y=440-h+j*67;
-    box(x,y,72,540-y,j?'#0c1327':'#1c1e3c');box(x,y,72,2,j?'#28516c':'#663e70');
-    box(x+17,y-18,3,18,'#22203a');box(x+17,y-20,3,3,pink);
-    for(let k=0;k<8;k++)box(x+9+k%3*19,y+10+k*11,12,3,k%3?'#49def945':'#ed89d862')
-   }
-   for(let i=0;i<4;i++){
-    const x=i*536-dist*.42%536;
-    c.save();c.translate(x,0);path('M0 517v-253l-35 -32h-54','#142440',10);c.restore();
-    box(x-88,234,50,4,cyan);glow(x-62,235,65,'#37d8ff55')
-   }
-   if(u>22.66&&u<27.7){
+  function spectators(t,u,pad=0){
     for(let j=0;j<2;j++)for(let i=0;i<34;i++){
      const x=1345+i*61+j*33-(u-22.66)*(690+j*22);
-     if(x< -75||x>1355)continue;
+     if(x< -75-pad||x>1355+pad)continue;
      const id=i+37*j,phase=id*7.31+t*(5+id%4),bounce=Math.max(0,sin(phase))**2;
      const y=330+76*j+16*sin(id*3.47)-bounce*(8+id%14);
      const col=[pink,'#60edff','#b095ff','#ffbf6b','#5bffd7','#ff82dd'][id*5%6];
@@ -7921,7 +7895,110 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      });
      c.restore();heart(10,48,5,col);c.restore()
     }
+  }
+  // Rasterize the same poses off the UI thread, with a small border for fractional timing.
+  function crowdWorker(){
+   const {sin,cos}=Math,ice='#d6fbff',pink='#ff65b6',tau=2*Math.PI,shape=shapeCache();
+   let c,sheet;
+   function paintTile(w,h,x,y,paint){
+    const tile=new OffscreenCanvas(w*2,h*2),ctx=tile.getContext('2d');
+    ctx.scale(2,2);ctx.translate(x,y);ctx.lineCap=ctx.lineJoin='round';paint(ctx);return tile
    }
+   self.onmessage=({data:[index,sec,width,height,top,bottom,pad]})=>{
+    if(!sheet){sheet=new OffscreenCanvas(width+2*pad,bottom-top);c=sheet.getContext('2d')}
+    c.setTransform(width/1280,0,0,height/720,pad,-top);c.lineJoin=c.lineCap='round';
+    spectators(sec+4.25,sec,50);
+    const image=sheet.transferToImageBitmap();
+    self.postMessage({index,image},[image])
+   }
+  }
+  const pool=[],pictures=new Map(),topY=Math.floor(layer.height*154/720),bottomY=Math.ceil(layer.height*504/720),border=Math.ceil(layer.width*48/1280);
+  let workerURL='',nextFrame=0,hz=60,tried=false,priorSceneTime=0,samples=0,sampleTime=0;
+  function releaseCrowd(){
+   for(const w of pool)w.terminate();
+   pool.length=0;
+   for(const img of pictures.values())img.close();
+   pictures.clear();
+   if(workerURL)URL.revokeObjectURL(workerURL);
+   workerURL=''
+  }
+  function prepareCrowd(){
+   tried=true;
+   if(!window.Worker||!window.OffscreenCanvas||!OffscreenCanvas.prototype.transferToImageBitmap)return;
+   try{
+    const code=[shapeCache,path,disk,glow,sprite,heart,spectators].join('\n')+
+     '\nconst box='+box.toString()+';const halos=new Map(),faces=[],jackets=[],sleeves=[];\n';
+    const source=crowdWorker.toString();
+    workerURL=URL.createObjectURL(new Blob(['('+source.slice(0,source.indexOf('{')+1)+code+source.slice(source.indexOf('{')+1)+')()'],{type:'text/javascript'}));
+    hz=Math.min(240,Math.max(60,Math.round(samples? samples/sampleTime:60)));
+    const n=(navigator.hardwareConcurrency||2)>=4?2:1;
+    for(let i=0;i<n;i++){
+     const w=new Worker(workerURL);
+     pool.push(w);w.busy=false;
+     w.onerror=e=>{e.preventDefault();releaseCrowd()};
+     w.onmessage=({data:{index,image}})=>{
+      w.busy=false;
+      if(!pool.length||ended){image.close();return}
+      pictures.set(index,image);scheduleCrowd()
+     }
+    }
+   }catch{releaseCrowd()}
+  }
+  function scheduleCrowd(){
+   const pos=Math.max(0,(u-22.66)*hz);
+   nextFrame=Math.max(nextFrame,Math.floor(pos)+(pos>0?2:0));
+   for(const w of pool){
+    if(w.busy||nextFrame>pos+7||nextFrame/hz>5.05)continue;
+    w.busy=true;
+    w.postMessage([nextFrame,22.66+nextFrame/hz,layer.width,layer.height,topY,bottomY,border]);nextFrame++
+   }
+  }
+  function showCrowd(){
+   if(u>18&&u<21.5&&t-priorSceneTime>.004&&t-priorSceneTime<.04){samples++;sampleTime+=t-priorSceneTime}
+   priorSceneTime=t;
+   if(u>=27.7){if(pool.length)releaseCrowd();return}
+   if(u<21.6)return;
+   if(!tried)prepareCrowd();
+   if(pool.length)scheduleCrowd();
+   if(u<=22.66)return;
+   let closest=null,delta=.052;
+   for(const [index,image] of pictures){
+    const age=u-22.66-index/hz;
+    if(age>.052){image.close();pictures.delete(index)}
+    else if(Math.abs(age)<Math.abs(delta)){closest=image;delta=age}
+   }
+   if(!closest){spectators(t,u);return}
+   // Keep the horizontal motion locked to the actual voice clock, even after a delayed frame.
+   c.save();c.setTransform(1,0,0,1,0,0);
+   c.drawImage(closest,-border-Math.round(701*delta*layer.width/1280),topY);c.restore()
+  }
+  function horizon(){
+   const bg=c.createLinearGradient(0,0,0,720);
+   ['#030817','#121a40','#45224f','#111229','#050a16'].forEach((col,i)=>bg.addColorStop(i/4,col));box(0,0,1280,720,bg);
+   glow(960,305,270,'#ff497d38');
+   for(let i=0;i<94;i++)box((i*371.5-dist*.006%1280+1280)%1280,22+i*137%327,i%2+1,2,'#b3dfff77');
+   c.save();c.translate(1060-dist*.004,236);disk(0,0,86,'#fc7b9b29','#ff93b983',1.6);
+   for(let i=-6;i<7;i++){const w=Math.sqrt(86**2-(i*13)**2);box(-w,13*i,w*2,2+i*.25,'#ffa6d86a')}c.restore();
+   if(u>29){
+    c.save();c.globalAlpha*=ease((u-29)/.74);c.translate(339-13*(u-29),273);c.scale(5.6,5.6);
+    const emblem='M0 -34L6 -18L14 -23L12 -5L22 -15L24 -9L34 -12L29 -2L34 2L22 10L25 16L18 17L22 26L2 21L0 33L-2 21L-22 26L-18 17L-25 16L-22 10L-34 2L-29 -2L-34 -12L-24 -9L-22 -15L-12 -5L-14 -23L-6 -18Z M-10 -5Q-9 12 0 14Q9 12 10 -5M0 -16L-3 -9L0 -4L3 -9Z';
+    c.shadowColor='#008aff';c.shadowBlur=68;path(emblem,'#06bcff96',2.55);
+    c.shadowColor='#00baff';c.shadowBlur=28;path(emblem,'#06bcffb0',1.8);
+    c.shadowColor='#38edff';c.shadowBlur=14;path(emblem,cyan,1.24);
+    c.shadowBlur=0;path(emblem,'#eeffff',.53);c.restore()
+   }
+   for(let j=0;j<2;j++)for(let i=0;i<21;i++){
+    const x=i*76-dist*(j?.19:.075)%152-1,h=48+(i%2)*30+64*(.5+.5*sin((i+2*Math.floor(dist*(j?.19:.075)/152))*7.7+j))*1.6,y=440-h+j*67;
+    box(x,y,72,540-y,j?'#0c1327':'#1c1e3c');box(x,y,72,2,j?'#28516c':'#663e70');
+    box(x+17,y-18,3,18,'#22203a');box(x+17,y-20,3,3,pink);
+    for(let k=0;k<8;k++)box(x+9+k%3*19,y+10+k*11,12,3,k%3?'#49def945':'#ed89d862')
+   }
+   for(let i=0;i<4;i++){
+    const x=i*536-dist*.42%536;
+    c.save();c.translate(x,0);path('M0 517v-253l-35 -32h-54','#142440',10);c.restore();
+    box(x-88,234,50,4,cyan);glow(x-62,235,65,'#37d8ff55')
+   }
+   showCrowd();
    box(0,504,1280,216,'#080e20');box(0,504,1280,4,'#486888');box(0,539,1280,2,'#0486a9');
    if(!reduced){
     c.save();
@@ -8180,7 +8257,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   function cleanup(){
    if(ended)return;
-   ended=true;cancelAnimationFrame(frame);stopSound();
+   ended=true;cancelAnimationFrame(frame);stopSound();releaseCrowd();
    layer.remove();cap.remove();guest.style.removeProperty('background');
    headBox.style.removeProperty('translate');headBox.style.removeProperty('visibility');deck.style.removeProperty('translate');
    convoyRun=null;setSkipAction(null);lower(false)
