@@ -6896,13 +6896,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function toolPose(t){
    const f=(a,b)=>ease((t-a)/b),horizontal=P/2;
    if(t<28.43){
-    const lift=f(27.78,.44),roll=f(27.93,.36);
-    return [863-319*roll+40*S(lift*P),388-207*lift+38*S(lift*P),.19+(horizontal-.19)*roll]
+    const lift=f(27.78,.44),roll=f(27.81,.38);
+    return [863-65*lift+75*S(lift*P),388-207*lift,.19+(-horizontal-.19)*roll]
    }
    if(t<contact){
-    // Keep the blade to the right of the grip through the right-hand arc.
-    const u=swingPhase(t),a=P*u,angle=horizontal+.72*S(a)**2;
-    const bx=702+(strikeX-702)*ease(u)+358*S(a),by=181+241.75*(1-C(a))-46*S(a)**2;
+    // Turn from left-facing overhead through vertical on the right, settling edge-first.
+    const u=swingPhase(t),a=P*u,angle=-horizontal+P*ease(u/.78)+.36*S(a)**2;
+    const bx=640+(strikeX-640)*ease(u)+358*S(a),by=181+241.75*(1-C(a))-46*S(a)**2;
     return [bx-158*S(angle),by+158*C(angle),angle]
    }
    const back=f(28.98,.59),bounce=32*S(P*sat((t-contact)/.19));
