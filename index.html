@@ -4283,6 +4283,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
+#egionGuest:has(.gelyaWish){overflow:hidden;isolation:isolate;gap:1cqw;background:radial-gradient(ellipse at 50% 36%,#2d0829,#100517 46%,#040309 85%)}
+#egionGuest:has(.gelyaWish)>svg{width:30cqw;position:relative;animation:gelyaHover 4.4s ease-in-out infinite}
+#egionGuest:has(.gelyaWish)>div,#egionGuest .gelyaWish{position:relative}
+#egionGuest .gelyaWish{text-shadow:0 0 .7cqw #ff62af99}
+#egionGuest .gelyaSky{position:absolute;inset:0;overflow:hidden;z-index:-1;mask-image:linear-gradient(transparent,#000 13%,#000 89%,transparent)}
+.gelyaSky i{position:absolute;bottom:-6cqw;left:var(--x);width:var(--size);aspect-ratio:1;animation:gelyaRise var(--time) linear var(--offset) infinite;opacity:0}
+.gelyaSky i:before{content:'';display:block;width:100%;height:100%;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 55C25 48 5 35 5 20C5 5 24 2 32 17C40 2 59 5 59 20C59 35 39 48 32 55Z' stroke='%23ff8dcc' stroke-width='3' fill='%23ff148a' fill-opacity='.16'/%3E%3Cpath d='M11 20Q12 13 19 13' fill='none' stroke='%23ffe0fa' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E");filter:drop-shadow(0 0 .16cqw #ff0084) drop-shadow(0 0 .38cqw #ff198c);animation:gelyaSway 2.8s ease-in-out var(--offset) infinite alternate}
+@keyframes gelyaRise{0%{transform:translateY(0);opacity:0}16%,78%{opacity:var(--light)}100%{transform:translateY(-74cqw);opacity:0}}
+@keyframes gelyaSway{from{transform:translateX(-1.3cqw) rotate(-13deg)}to{transform:translateX(1.3cqw) rotate(12deg)}}
+@keyframes gelyaHover{0%,100%{translate:0 .7cqw;rotate:-1.6deg}50%{translate:0 -1cqw;rotate:1.6deg}}
+@media(prefers-reduced-motion:reduce){
+ #egionGuest:has(.gelyaWish)>svg,.gelyaSky i,.gelyaSky i:before{animation:none}
+ .gelyaSky i{bottom:var(--rest);opacity:.48}
+}
 #egionGuest p.gelyaWish{margin:0;color:white;font:3.5cqw EgionJost,sans-serif}
 #egionDeck button[data-open]{color:var(--neon)}
 /* Key out the black matte on the small neon portraits before the card glow. */
@@ -6400,6 +6414,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   aux(()=>start(false),3000);
  }
  const gelya=['Геля','Гели','#ff67c6','','./mascot/gelya.webp'];
+ function animateGelya(reduced){
+  guest.querySelector('p').className='gelyaWish';
+  const sky=document.createElement('aside');
+  sky.className='gelyaSky';sky.setAttribute('aria-hidden','true');
+  for(let i=0;i<32;i++){
+   const h=document.createElement('i'),x=(i*37%32)*3.08+1;
+   const near=i%3===0,phase=(i*13%32)/32,time=(near?5.8:8)+Math.random()*1.7;
+   h.style.cssText='--x:'+x+'%;--size:'+((near?2.45:1.1)+Math.random()*1.25)+'cqw;--light:'+(x>29&&x<69 ? .14 : near ? .88 : .51)+';--time:'+time+'s;--offset:'+(-phase*time)+'s;--rest:'+phase*97+'%';
+   sky.append(h)
+  }
+  guest.prepend(sky);
+  if(reduced)return;
+  // Trace the upper eyelids in the portrait's native 640px coordinates.
+  const svg=guest.querySelector('svg');
+  const times='0;.18;.192;.198;.217;.57;.582;.588;.607;.84;.852;.858;.877;1';
+  const frames=(a,b)=>[a,a,b,b,a,a,b,b,a,a,b,b,a,a].join(';');
+  const open='M188 384 C225 349 283 370 302 442';
+  const shut='M188 384 C210 416 269 424 302 442';
+  const cap=' L291 392 Q244 329 191 376 Z';
+  const lid='<path fill="#060009" stroke="none" d="'+open+cap+'"><animate attributeName="d" dur="8s" repeatCount="indefinite" keyTimes="'+times+'" values="'+frames(open+cap,shut+cap)+'"/></path>'+
+   '<path fill="none" stroke="#ff92de" stroke-width="2.7" d="'+open+'"><animate attributeName="d" dur="8s" repeatCount="indefinite" keyTimes="'+times+'" values="'+frames(open,shut)+'"/></path>';
+  svg.insertAdjacentHTML('beforeend','<g transform="translate(30 33) scale(.125)" opacity="0"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" keyTimes="0;.18;.182;.215;.217;.57;.572;.605;.607;.84;.842;.875;.877;1" values="'+frames(0,1)+'"/>'+lid+'<g transform="translate(642 0) scale(-1 1)">'+lid+'</g></g>')
+ }
  function replaceMeme(card,back,reduced,resume){
   const b=card.b,old=b.firstElementChild;
   const instant=reduced||skipping||!old.animate;
@@ -8056,7 +8093,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     guest.style.setProperty('--neon',color);
     guest.innerHTML=`<svg aria-hidden="true" viewBox="30 33 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art?`<image data-art="${art.split('/').pop()}" href="${faces[art]}" x="30" y="33" width="80" height="80"/>`:`<path d="${icon}"/>`}</svg><div>${title}</div>`;
     if((preview&&from&&!isHazy&&!isVas)||entry===gelya)guest.innerHTML+='<p>Егион, с днём рождения!</p>';
-    if(entry===gelya)guest.querySelector('p').className='gelyaWish';
+    if(entry===gelya)animateGelya(reduced);
     glass.classList.add('watching');
     if(!reduced){b.classList.remove('spotlight');resetFall()}
 
@@ -8066,7 +8103,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      cards.forEach(c=>c.b.disabled=false);
      b.focus({preventScroll:true});
     }
-    const duration=preview?4600:3000;
+    const duration=entry===gelya?9000:preview?4600:3000;
     // The bonus card never advances the numbered story scenes.
     if(memeBack){
      later(()=>{
@@ -8103,7 +8140,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      greeting(reduced,finishGreeting,chapter);
      return
     }
-    later(finishGreeting,openedCount===9&&!reduced?duration-700:openedCount===2?duration-1350:duration)
+    later(finishGreeting,entry===gelya?duration:openedCount===9&&!reduced?duration-700:openedCount===2?duration-1350:duration)
    }
    if(isSteve||isConvoy||reduced)greet();
    else later(()=>{
