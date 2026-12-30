@@ -3855,6 +3855,75 @@ document.addEventListener('keydown',e=>{
  document.addEventListener('pointerout',e=>{if(!e.relatedTarget){lastEdgePointer=null;hideEdgeHint()}},{passive:true});
  window.addEventListener('blur',()=>{lastEdgePointer=null;hideEdgeHint()});
  document.addEventListener('keydown',e=>{if(!parcelGate&&(opened||waiting)&&e.key==='Escape'&&!document.getElementById('egionPresent').open){e.preventDefault();edgeHeld=false;exit()}});
+ // Start the delay only when the player can act in a settled view.
+ const cue221=document.createElement('div');
+ cue221.id='sifGuide';cue221.setAttribute('role','status');
+ cue221.setAttribute('aria-live','polite');document.body.append(cue221);
+ let cueKey221='',cueTimer221=0,cueWatch221=0;
+ const power221=document.getElementById('powerControl');
+ let firstPower221=!location.pathname.endsWith('/cards.html')&&!root.classList.contains('sif-powered');
+ function nextCue221(){
+  if(document.hidden||root.classList.contains('sif-loading')||busy07||turning||waiting||rearWaiting||rearMode==='turn'||inspect.open||parcelGate)return;
+  const mode=root.dataset.interlude,desk=isBack07(),side=opened&&!desk&&!facing07;
+  const left='← Нажми на левый край экрана',right='Нажми на правый край экрана →';
+  const home=()=>facing07?'К монитору · '+right:desk?'К монитору · '+left:side?left+' — к монитору':'';
+  if(!mode){
+   if(firstPower221&&!opened&&!facing07&&!root.dataset.egion&&!root.classList.contains('sif-powered')&&power221?.getClientRects().length)
+    return 'Нажми на кнопку питания внизу справа на мониторе';
+   return;
+  }
+  if(mode==='walk'){
+   if(!root.hasAttribute('data-tripped'))return home();
+   if(facing07){
+    if(bank07.inert)return 'Нажми на дверцу щитка, чтобы открыть её';
+    const off=switches07.filter(b=>b.getAttribute('aria-checked')==='false').length;
+    if(off===1)return 'Нажми на рычажок с погасшей лампочкой';
+    if(off>1)return 'Нажми на рычажки с погасшими лампочками · Осталось '+off;
+    return;
+   }
+   if(desk)return 'К щитку · '+right;
+   if(side)return left+' — вернись к монитору';
+   return left+' — там щиток';
+  }
+  if(mode==='door'){
+   if(standbyDoor)return home();
+   if(facing07)return home();
+   if(desk)return left+' — к камерам';
+   return side?'Нажми красную кнопку под камерами, чтобы закрыть дверь':'К камерам · '+right;
+  }
+  if(mode==='gift'){
+   const present=document.getElementById('egionPresent');
+   if(present?.dataset.state==='return')return home();
+   if(present?.open||!giftLive||!giftButton||giftButton.hidden)return;
+   if(facing07)return left+' — к столу';
+   if(desk)return 'Нажми на подарок на столе';
+   return side?'Ещё раз нажми на правый край экрана →':'Повернись к подарку · '+right;
+  }
+ }
+ function updateCue221(){
+  const msg=nextCue221();
+  const key=msg?[root.dataset.interlude,facing07,opened,rearMode,msg].join('|'):'';
+  if(key===cueKey221)return;
+  cueKey221=key;clearTimeout(cueTimer221);
+  cue221.removeAttribute('data-on');cue221.textContent='';
+  if(key)cueTimer221=setTimeout(()=>{
+   updateCue221();
+   if(key===cueKey221){cue221.textContent=msg;cue221.dataset.on=''}
+  },5000)
+ }
+ function watchCue221(){
+  const active=!document.hidden&&(firstPower221||['walk','door','gift'].includes(root.dataset.interlude));
+  if(active&&!cueWatch221)cueWatch221=setInterval(updateCue221,150);
+  if(!active&&cueWatch221){clearInterval(cueWatch221);cueWatch221=0}
+  updateCue221()
+ }
+ document.addEventListener('sif-power',e=>{if(e.detail){firstPower221=false;watchCue221()}});
+ document.addEventListener('egion-start',()=>{firstPower221=false;watchCue221()});
+ document.addEventListener('visibilitychange',watchCue221);
+ new MutationObserver(watchCue221).observe(root,{attributes:true,attributeFilter:['data-interlude','data-tripped','data-egion']});
+ new MutationObserver(updateCue221).observe(left07,{attributes:true,subtree:true,attributeFilter:['aria-expanded','aria-checked']});
+ document.addEventListener('click',()=>{if(cueKey221)queueMicrotask(updateCue221)});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchCue221,{once:true});else watchCue221();
  function resumeView44(){
   if(document.hidden)return;
   last=camLast=0;previous=-1;rearDirty=true;
@@ -4712,7 +4781,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionPresent p,#giftReturn{margin:0;position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;text-shadow:0 1px 6px black;color:#ddd;font:400 clamp(13px,1.3vw,17px)/1.4 EgionJost,system-ui,sans-serif}
 #egionPresent p{top:calc(50% + var(--cardWidth)*.316 + 24px);visibility:hidden}
 #egionPresent[data-state=read] p{visibility:visible}
-#giftReturn{bottom:max(6vh,24px);z-index:2147483645}
+#sifGuide,#egionGlass .vas[data-phase=idle]::after{
+ position:fixed;left:50%;bottom:max(4.5vh,env(safe-area-inset-bottom),14px);transform:translateX(-50%);
+ width:max-content;max-width:85vw;box-sizing:border-box;pointer-events:none;user-select:none;
+ font:400 clamp(12px,1.05vw,16px)/1.4 EgionJost,system-ui,sans-serif;letter-spacing:.015em;text-align:center;
+ color:#d5eafa;background:rgba(3,10,16,.86);border:1px solid #9edbff35;border-radius:7px;padding:.4em .9em;
+ text-shadow:0 1px 3px #000;z-index:2147483645;opacity:0
+}
+#sifGuide[data-on]{opacity:1;transition:opacity .32s ease}
+#egionGlass .vas[data-phase=idle]::after{content:"Нажми на терминал";position:absolute;bottom:4%;animation:guide221 .32s 5s both}
+#egionPresent[data-state=read] p{animation:guide221 .32s 5s both}
+@keyframes guide221{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ #sifGuide[data-on]{transition:none}
+ #egionGlass .vas[data-phase=idle]::after,#egionPresent[data-state=read] p{animation-duration:1ms}
+}
+
 #giftReturn[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){#egionPresent::before{transition:none}}
 </style>
@@ -5852,7 +5936,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   present.dataset.state='away';
   flyCard([{transform:'none'},{transform:'translate(4vw,86dvh) rotate(9deg) scale(.8)'}],490,()=>{
    present.close();stage.append(skip);crab.removeAttribute('src');
-   present.dataset.state='return';returnHint.hidden=false;updatePresent()
+   present.dataset.state='return';updatePresent()
   })
  }
  crabCard.onclick=putAway;
