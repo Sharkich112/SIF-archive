@@ -3860,18 +3860,12 @@ document.addEventListener('keydown',e=>{
  cue221.id='sifGuide';cue221.setAttribute('role','status');
  cue221.setAttribute('aria-live','polite');document.body.append(cue221);
  let cueKey221='',cueTimer221=0,cueWatch221=0;
- const power221=document.getElementById('powerControl');
- let firstPower221=!location.pathname.endsWith('/cards.html')&&!root.classList.contains('sif-powered');
  function nextCue221(){
   if(document.hidden||root.classList.contains('sif-loading')||busy07||turning||waiting||rearWaiting||rearMode==='turn'||inspect.open||parcelGate)return;
   const mode=root.dataset.interlude,desk=isBack07(),side=opened&&!desk&&!facing07;
   const left='← Нажми на левый край экрана',right='Нажми на правый край экрана →';
   const home=()=>facing07?'К монитору · '+right:desk?'К монитору · '+left:side?left+' — к монитору':'';
-  if(!mode){
-   if(firstPower221&&!opened&&!facing07&&!root.dataset.egion&&!root.classList.contains('sif-powered')&&power221?.getClientRects().length)
-    return 'Нажми на кнопку питания внизу справа на мониторе';
-   return;
-  }
+  if(!egionPower||!mode)return;
   if(mode==='walk'){
    if(!root.hasAttribute('data-tripped'))return home();
    if(facing07){
@@ -3912,13 +3906,11 @@ document.addEventListener('keydown',e=>{
   },5000)
  }
  function watchCue221(){
-  const active=!document.hidden&&(firstPower221||['walk','door','gift'].includes(root.dataset.interlude));
+  const active=!document.hidden&&(['walk','door','gift'].includes(root.dataset.interlude));
   if(active&&!cueWatch221)cueWatch221=setInterval(updateCue221,150);
   if(!active&&cueWatch221){clearInterval(cueWatch221);cueWatch221=0}
   updateCue221()
  }
- document.addEventListener('sif-power',e=>{if(e.detail){firstPower221=false;watchCue221()}});
- document.addEventListener('egion-start',()=>{firstPower221=false;watchCue221()});
  document.addEventListener('visibilitychange',watchCue221);
  new MutationObserver(watchCue221).observe(root,{attributes:true,attributeFilter:['data-interlude','data-tripped','data-egion']});
  new MutationObserver(updateCue221).observe(left07,{attributes:true,subtree:true,attributeFilter:['aria-expanded','aria-checked']});
@@ -4743,6 +4735,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 :is(#egionSkip,#egionBack){all:unset;box-sizing:border-box;position:fixed;right:max(5vw,36px);top:max(12px,env(safe-area-inset-top));z-index:2147483646;cursor:pointer;pointer-events:auto;color:#adbecd;background:#020911ae;border:1px solid #aacfee40;border-radius:6px;padding:9px 13px;font:500 14px/1.3 system-ui,sans-serif;letter-spacing:.02em}
 :is(#egionSkip,#egionBack):is(:hover,:focus-visible){color:white;border-color:#c5eaff99;text-shadow:0 0 8px #b1dbff}
 :is(#egionSkip,#egionBack)[hidden]{display:none!important}
+#egionSkip,#egionBack{display:none!important}
 #egionSkip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
 #egionSkip.holding{border-color:#99dfff;color:white;background:linear-gradient(90deg,#477a9c8c,#507b9866) left center/0% 100% no-repeat,#020911ed;animation:holdScene 2s linear forwards}
 @keyframes holdScene{to{background-size:100% 100%}}
@@ -5461,7 +5454,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  let skipping=false,manualSkip=null;
  let continueLetter=null;
  let sceneExit=null,hold=null,atCards=false,finalSequence=false,returning=false;
- const canHold=()=>stage.open&&!fadeAt&&!finalSequence&&!returning&&(!atCards||playingCard);
+ const canHold=()=>false;
  function cancelHold(){
   if(!hold)return;
   clearTimeout(hold.timer);hold=null;skip.classList.remove('holding')
@@ -5501,11 +5494,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const card=cards[i];
   cardTrail.push({cards,i,guest:card.guest,back:card.b.firstElementChild})
  }
- function canGoBack(){
-  return stage.open&&atCards&&cardTrail.length>0&&!fadeAt&&!returning&&!sceneExit&&
-   !root.dataset.interlude&&!artemRun&&
-   (!playingCard||glass.classList.contains('watching')||finalSequence)
- }
+ function canGoBack(){return false}
  function refreshBack(){
   backButton.hidden=!canGoBack()
  }
@@ -5546,10 +5535,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   cue(blip,.32);refreshSkip();b.focus({preventScroll:true})
  };
  function refreshSkip(){
-  refreshBack();
-  skip.hidden=!!continueLetter||returning||!stage.open||!!fadeAt||(!sceneExit&&!manualSkip&&ending&&next.disabled&&![...pending].some(j=>j.step));
-  skip.title=canHold()?'Нажми для одного шага · Удерживай 2 с до выбора карт':'Пропустить шаг';
-  if(!canHold())cancelHold()
+  skip.hidden=backButton.hidden=true;cancelHold();return;
  }
  function setSkipAction(fn){manualSkip=fn;refreshSkip()}
  function resetSkip(){
@@ -5779,7 +5765,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function lower(on){
   if(mapStarted)volumeMusic(on ? .046 : .21)
  }
- function ready(){next.classList.add('visible');next.disabled=false;refreshSkip()}
+ function ready(){
+  if(finalSequence&&!continueLetter){
+   next.firstChild.nodeValue='Завершить ';next.classList.add('visible');next.disabled=false;return
+  }
+  const advance=()=>{
+   if(document.hidden){aux(advance,350);return}
+   next.disabled=false;next.onclick()
+  };
+  later(advance,continueLetter?3200:page===0?1650:1000)
+ }
  function replace(text,role){
   const row=document.createElement('span');row.textContent=text;
   line.className='visible greeting '+role;
@@ -5887,7 +5882,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   fall.onfinish=land;
   setSkipAction(()=>{for(const a of falls)a.finish?.();land()});
  }
- const preview=['cards','skip','restart'].find(mode=>new URLSearchParams(location.search).get('egionPreview')===mode);
+ const preview=false;
  function office(seal=false){
   const detail={seal};
   document.dispatchEvent(new CustomEvent('egion-office',{detail}));
@@ -9629,7 +9624,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    document.getElementById('sifKeyInput').focus({preventScroll:true});
   },560)
  }
- stage.oncancel=e=>{e.preventDefault();if(!root.dataset.interlude)leave()};
+ stage.oncancel=e=>e.preventDefault();
  next.onclick=()=>{
   if(next.disabled)return;
   retryMusic();cue(blip,.65);next.disabled=true;line.classList.remove('visible');next.classList.remove('visible');
