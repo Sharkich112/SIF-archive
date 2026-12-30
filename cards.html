@@ -4988,7 +4988,7 @@ html[data-interlude] #cardControls{display:none}
   ['Привет, Егион.', 'Это я, Шарк.'],
   ['Как тебе антуражик? Надеюсь, атмосферно?',
    'Если хочешь погрузиться ещё больше, нажми F11...',
-   'Ну... или какая там кнопка делает полноэкранный режим в твоём браузере.'],
+   'Ну или какая там кнопка делает полноэкранный режим в твоём браузере.'],
   ['Это моё поздравление на твой прекрасный день рождения.',
    'И я тут буду не один.'],
   ['Привет, Егион!|Узнаёшь меня?'],
@@ -5001,14 +5001,14 @@ html[data-interlude] #cardControls{display:none}
   ['Выбирай карту.']
  ];
  const phraseDelay=3000;
- const sharkCuts={"hello": [0, 0.86], "shark": [1.06, 0.99], "mood": [2.25, 2.61], "f11": [5.06, 2.63], "browser": [7.89, 2.84], "bday": [10.93, 2.64], "notalone": [13.77, 1.51], "diana": [15.48, 1.71], "others": [17.39, 1.18], "cut1": [18.77, 1.77], "cut2": [20.74, 1.93], "idea": [22.87, 4.43], "cool": [27.5, 1.82], "well": [29.52, 1.19], "pick": [30.91, 1.06], "yin": [32.17, 4.21], "breaker": [36.58, 1.99], "lucky": [38.77, 1.9], "game": [40.87, 3.415], "close": [44.485, 1.485], "right": [46.17, 1.21], "ok": [47.58, 2.18], "long": [49.96, 1.86], "pickY": [52.02, 1.38], "where": [53.6, 2.84], "aha": [56.64, 1.7], "wire": [58.54, 2.63], "tape": [61.37, 2.2], "pickW": [63.77, 1.05], "shout": [65.02, 2.06], "who": [67.28, 2.36], "wait": [69.84, 0.73], "mom": [70.77, 0.7], "sudden": [71.67, 1.09], "okay": [72.96, 0.73], "pickM": [73.89, 1.11], "over": [75.2, 2.08], "together": [77.48, 1.82], "however": [79.5, 0.97], "more": [80.67, 1.15], "bring": [82.02, 1.51], "gift": [83.73, 1.71], "now": [85.64, 1.07], "hm": [86.91, 0.46], "alone": [87.57, 1.32], "know": [89.09, 0.85], "through": [90.14, 1.82], "near": [92.16, 2.07], "errors": [94.43, 2.97], "dear": [97.6, 2.08], "first": [99.88, 3.05], "city": [103.13, 1.05], "mist": [104.38, 0.79], "cold": [105.37, 0.54], "houses": [106.11, 1.13], "sigh": [107.44, 0.75], "happy": [108.39, 1.75]};
+ const sharkCuts={"hello":[0.1,0.93],"shark":[1.19,1.08],"mood":[2.43,2.67],"f11":[5.26,2.94],"browser":[8.36,2.81],"bday":[11.33,2.79],"notalone":[14.28,1.56],"diana":[16.0,1.75],"others":[17.91,1.35],"cut1":[19.42,1.8],"cut2":[21.38,2.14],"idea":[23.68,3.8],"cool":[27.64,1.81],"well":[29.61,1.13],"pick":[30.9,1.16],"pickBack":[32.22,1.12],"yin":[33.5,3.33],"breaker":[36.99,2.04],"lucky":[39.19,1.86],"game":[41.21,2.87],"close":[44.24,1.46],"right":[45.86,1.18],"ok":[47.2,2.55],"long":[49.91,1.56],"pickY":[51.63,1.7],"where":[53.49,1.96],"aha":[55.61,1.3],"wire":[57.07,2.46],"tape":[59.69,2.21],"pickW":[62.06,1.13],"shout":[63.35,2.16],"who":[65.67,2.35],"wait":[68.18,0.71],"mom":[69.05,0.76],"sudden":[69.97,1.06],"okay":[71.19,0.87],"pickM":[72.22,1.08],"artSigh":[73.46,0.88],"artThanks":[74.5,1.15],"over":[75.81,2.07],"together":[78.04,1.71],"however":[79.91,0.95],"more":[81.02,1.2],"bring":[82.38,1.63],"gift":[84.17,1.62],"now":[85.95,0.85],"hm":[86.96,0.36],"alone":[87.48,1.08],"know":[88.72,0.53],"through":[89.41,1.37],"near":[90.94,2.13],"errors":[93.23,2.57],"dear":[95.96,2.1],"first":[98.22,3.06],"city":[101.44,1.1],"mist":[102.7,0.71],"cold":[103.57,0.52],"houses":[104.25,1.27],"sigh":[105.68,0.63],"happy":[106.47,1.4],"letter0":[108.03,2.86],"letter1":[111.05,2.1],"letter2":[113.31,3.63],"letter3":[117.1,4.45],"letter4":[121.71,1.1],"letter5":[122.97,1.08]};
  const sharkIntro=[[],['hello','shark'],['mood','f11','browser'],['bday','notalone'],[],['diana','others'],['cut1'],['cut2'],['idea'],['cool'],['well'],['pick']];
  let sharkAudio=null,sharkNode=null,sharkVoiceGain=null,sharkBus=null,sharkLoad=null,sharkTicket=0;
  function loadShark(){
   if(sharkLoad)return sharkLoad;
   try{connect()}catch{return Promise.resolve(null)}
   if(!ctx)return Promise.resolve(null);
-  sharkLoad=fetch('egion59/shark-studio.mp3').then(r=>{
+  sharkLoad=fetch('egion59/shark-191.mp3').then(r=>{
    if(!r.ok)throw Error('voice');return r.arrayBuffer()
   }).then(data=>ctx.decodeAudioData(data)).then(a=>sharkAudio=a).catch(()=>{sharkLoad=null;return null});
   return sharkLoad
@@ -5397,7 +5397,7 @@ html[data-interlude] #cardControls{display:none}
  const clips=[new Audio('egion59/pa1.mp3'),new Audio('egion59/pa2.mp3'),new Audio('pa-six.mp3'),new Audio('pa-mom.mp3')];
  clips.forEach(a=>a.preload='none');
  // Place the PA attack inside the last syllable of each interrupted line.
- const cutLead={cut1:170,cut2:145};
+ const cutLead={cut1:140,cut2:130};
  const paBuffers=[],paLoads=[];
  let paShot=null;
  function preparePA(i){
@@ -5933,7 +5933,7 @@ html[data-interlude] #cardControls{display:none}
    ['В какой-то момент были очень близки...',1,1,4300],
    ['И несмотря на все наши с тобой ошибки…',0,0,4200],
    ['Ты мне всё так же дорог, как и год назад.',0,1,4700,'Покой'],
-   ['Я всё вспоминаю, наши первые встречи 2 года назад.',0,1,5100],
+   ['Я всё вспоминаю наши первые встречи два года назад.',0,1,5100],
    ['Ночной город...',0,1],['Туман...',0,1],['Холод...',0,1],['Дома вдалеке...',0,1],
    ['...',0,1,2300],
    ['С днём рождения, Егион!',0,0]
@@ -5962,14 +5962,16 @@ html[data-interlude] #cardControls{display:none}
   }
   function epilogue(i){
    const lines=[
-    ['Прости, что огромная часть поздравления сделана ИИ.',5250],
+    ['Прости, что огромная часть была сделана\nискусственным интеллектом.',5250],
     ['Надеюсь, это тебя не сильно разочарует.',4450],
-    ['Однако это всё равно было трудно —\nкак физически, так и морально.',6100],
-    ['Я собрал столько людей, сколько смог,\nчтобы сделать поздравление насыщенным и масштабным.',7950],
+    ['Однако это всё равно было трудно.\nКак физически, так и морально.',6100],
+    ['Я собрал столько людей, сколько смог,\nчтобы сделать поздравление максимально насыщенным и масштабным.',7950],
     ['Я очень устал…',4250],
     ['Спасибо за всё…',4800]
    ];
-   const [words,ms]=lines[i];
+   const [words,hold]=lines[i],key='letter'+i;
+   const ms=Math.max(hold,lengthOf(key,1350));
+   speakShark(key);
    night?.classList.remove('wish');
    night?.classList.add('letter');
    night?.weather('letter'+i);
@@ -6134,7 +6136,7 @@ html[data-interlude] #cardControls{display:none}
     ['Так... Это был Z-663-1, его зовут Инь.'],
     ['Пролетая мимо, он выбивает пробки.',-1],
     ['Тебе повезло, что дверь была закрыта.'],
-    ['Чтобы в случае его следующего полёта ты не увидел экран гейм овера...',1,1,'Усталость'],
+    ['Чтобы в случае следующего пролёта ты не увидел экран гейм овера...',1,1,'Усталость'],
     ['Предлагаю снова закрыть дверь.'],
     ['Кнопка двери справа.',1]
    ];
@@ -6150,7 +6152,7 @@ html[data-interlude] #cardControls{display:none}
    poll(()=>{if(root.dataset.interlude==='door')actor?.cue({gaze:[0,0]})},5000);
    later(()=>waitFront(true,()=>{
     line.classList.remove('visible');
-    later(()=>{speakShark('ok');say('Так, отлично, теперь...')},250);
+    later(()=>{speakShark('ok');say('Так, отлично. Теперь...')},250);
     later(()=>{
      pass('336-2');
      actor?.cue({emotion:'Испуг',gaze:[0,0]});
@@ -6341,7 +6343,7 @@ html[data-interlude] #cardControls{display:none}
   }
   const dialogue=[
    ['На этот раз это была не я.|Честно.',null,-1,'diana'],
-   ['Ну а кто еще кроме тебя мог включить...'],
+   ['Ну а кто ещё, кроме тебя, мог включить...'],
    ['Так погоди...','Скепсис',0],
    ['Мам?','Скепсис',-1],
    [null,null,-1,'mother'],
@@ -6361,7 +6363,7 @@ html[data-interlude] #cardControls{display:none}
    if(emotion)actor.cue({emotion,gaze:[0,y]});
    if(role==='mother'){momGreeting(()=>conversation(i+1));return}
    const key=[null,'who','wait','mom',null,null,'sudden','okay'][i];
-   const wait=key?lengthOf(key,[0,100,590,500,0,0,640,600][i]):phraseDelay;
+   const wait=key?lengthOf(key,[0,75,590,500,0,0,640,600][i]):phraseDelay;
    if(key)speakShark(key);
    if(role==='diana'){
     intercom();
@@ -8050,10 +8052,10 @@ html[data-interlude] #cardControls{display:none}
     if(phase==='fly'){actor.cue({emotion:'Спокойствие',gaze:[-1,0]});line.classList.remove('visible')}
     if(phase==='return'||phase==='sigh'){
      actor.cue({emotion:'Прищур',gaze:[-1,0]});
-     if(phase==='sigh')replace('*Вздох*','')
+     if(phase==='sigh'){speakShark('artSigh');replace('*Вздох*','')}
     }
-    if(phase==='thanks'){actor.cue({emotion:'Усталость',gaze:[-1,0]});replace('Спасибо Артём...','')}
-    if(phase==='choose'){actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','')}
+    if(phase==='thanks'){speakShark('artThanks');actor.cue({emotion:'Усталость',gaze:[-1,0]});replace('Спасибо, Артём...','')}
+    if(phase==='choose'){speakShark('pickBack');actor.cue({emotion:'Спокойствие',gaze:[-1,0]});replace('Выбирай карту.','')}
    }
    if((t>25.55&&t<25.85)||(t>28.25&&t<28.55))line.classList.remove('visible');
    // Drop the regular score on impact, bring it back under the fading outro.
@@ -8098,6 +8100,7 @@ html[data-interlude] #cardControls{display:none}
   }
   function finish(){
    if(ended)return;
+   if(previous==='sigh'||previous==='thanks')hushShark();
    cleanup();if(stamp!==session||!stage.open)return;
    cancelHold();playingCard=false;cards.forEach(c=>c.b.disabled=false);
    if(previous!=='choose'){
@@ -8133,7 +8136,7 @@ html[data-interlude] #cardControls{display:none}
     if(free)t+=dt;
     else if(sound.currentTime>t){t=sound.currentTime;stall=0}
     else if((stall+=dt)>5)startFree();
-    if(t>=29.4){finish();return}
+    if(t>=28.55+lengthOf('pickBack',100)/1000){finish();return}
     paint()
    }
    frame=requestAnimationFrame(tick)
@@ -8251,6 +8254,7 @@ html[data-interlude] #cardControls{display:none}
      if(openedCount===9){finale(reduced);return}
      if(wireNext){wireScene(resume,reduced);return}
      if(openedCount===2){pairScene(resume,reduced,entry===gelya);return}
+     if(!skipping)speakShark('pickBack');
      if(entry===gelya&&!skipping&&!reduced){dockGelya(b,resume);return}
      glass.classList.remove('watching');guest.replaceChildren();
      actor.cue({emotion:'Спокойствие',gaze:[-1,0]});
