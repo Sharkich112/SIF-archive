@@ -2231,7 +2231,7 @@ document.addEventListener('sif-z336',e=>{
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
  const story=!!egionPower&&root.dataset.interlude==='strike';
  if(egionPower&&!story)return;
- const yin=e.detail==='336-1',sec=story?(yin?2.35:1.15):yin?10+Math.random()*2:7+Math.random();
+ const yin=e.detail==='336-1',sec=story?(yin?1.35:1.15):yin?10+Math.random()*2:7+Math.random();
  const a=zRun={story,yin,oldLamp:deskLampOn,closed:standbyDoor,hit:false,nodes:[]};
  root.dataset.z336=yin?'yin':'yang';
  if(!yin&&motion()&&!zShafts)idle07(zPrepareShafts);
