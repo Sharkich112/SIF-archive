@@ -266,11 +266,11 @@ async function openPanel223(text){
  let verified=false;
  try{
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('0x44G3KuFLGQRdrWi28lUg=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('i758B83ryHgcBgu9PFRa6Q=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
   async function unpack(data){
    return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
   }
-  const file=new TextDecoder().decode(await unpack(bytes('RID14ExFvcEPIS8XVjOwh8iQ5HBwqpOywE1E88dTSSSGOJJ1dXG29A==')));
+  const file=new TextDecoder().decode(await unpack(bytes('pdrh2JF3lbhvx3H76YKPchYuRI57IniflEWb38nzWv0d0xGOP2ZbHg==')));
   if(!valid())return;
   verified=true;status.textContent='ЗАГРУЗКА ПАНЕЛИ…';
   const timer=setTimeout(()=>task.abort(),60000);
@@ -7907,12 +7907,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    self.onmessage=({data:[index,sec,width,height,top,bottom,pad]})=>{
     if(!sheet){sheet=new OffscreenCanvas(width+2*pad,bottom-top);c=sheet.getContext('2d')}
     c.setTransform(width/1280,0,0,height/720,pad,-top);c.lineJoin=c.lineCap='round';
-    spectators(sec+4.25,sec,50);
+    spectators(sec+4.25,sec,90);
     const image=sheet.transferToImageBitmap();
     self.postMessage({index,image},[image])
    }
   }
-  const pool=[],pictures=new Map(),topY=Math.floor(layer.height*154/720),bottomY=Math.ceil(layer.height*504/720),border=Math.ceil(layer.width*48/1280);
+  const pool=[],pictures=new Map(),topY=Math.floor(layer.height*154/720),bottomY=Math.ceil(layer.height*504/720),border=Math.ceil(layer.width*88/1280);
   let workerURL='',nextFrame=0,hz=60,tried=false,priorSceneTime=0,samples=0,sampleTime=0;
   function releaseCrowd(){
    for(const w of pool)w.terminate();
@@ -7930,25 +7930,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      '\nconst box='+box.toString()+';const halos=new Map(),faces=[],jackets=[],sleeves=[];\n';
     const source=crowdWorker.toString();
     workerURL=URL.createObjectURL(new Blob(['('+source.slice(0,source.indexOf('{')+1)+code+source.slice(source.indexOf('{')+1)+')()'],{type:'text/javascript'}));
-    hz=Math.min(240,Math.max(60,Math.round(samples? samples/sampleTime:60)));
-    const n=(navigator.hardwareConcurrency||2)>=4?2:1;
-    for(let i=0;i<n;i++){
+    hz=Math.min(240,Math.max(24,Math.round(samples?samples/sampleTime:60)));
+    // One in-flight frame keeps slow devices from competing with the UI.
+    {
      const w=new Worker(workerURL);
      pool.push(w);w.busy=false;
      w.onerror=e=>{e.preventDefault();releaseCrowd()};
      w.onmessage=({data:{index,image}})=>{
       w.busy=false;
       if(!pool.length||ended){image.close();return}
-      pictures.set(index,image);scheduleCrowd()
+      pictures.set(index,image);if(u<22.66)scheduleCrowd()
      }
     }
    }catch{releaseCrowd()}
   }
   function scheduleCrowd(){
    const pos=Math.max(0,(u-22.66)*hz);
-   nextFrame=Math.max(nextFrame,Math.floor(pos)+(pos>0?2:0));
+   nextFrame=Math.max(nextFrame,Math.floor(pos)+(pos>0?1:0));
    for(const w of pool){
-    if(w.busy||nextFrame>pos+7||nextFrame/hz>5.05)continue;
+    if(w.busy||nextFrame>pos+4||nextFrame/hz>5.05)continue;
     w.busy=true;
     w.postMessage([nextFrame,22.66+nextFrame/hz,layer.width,layer.height,topY,bottomY,border]);nextFrame++
    }
@@ -7961,10 +7961,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(!tried)prepareCrowd();
    if(pool.length)scheduleCrowd();
    if(u<=22.66)return;
-   let closest=null,delta=.052;
+   let closest=null,delta=.105;
    for(const [index,image] of pictures){
     const age=u-22.66-index/hz;
-    if(age>.052){image.close();pictures.delete(index)}
+    if(age>.105){image.close();pictures.delete(index)}
     else if(Math.abs(age)<Math.abs(delta)){closest=image;delta=age}
    }
    if(!closest){spectators(t,u);return}
