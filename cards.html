@@ -6962,8 +6962,8 @@ html[data-interlude] #cardControls{display:none}
    dist=982*t+1230*exit*exit;
    if(!hidden){
     if(t<1.80)actor.track(Math.max(-1,Math.min(1,(x-810)/800)),.27);
-    if(!reduced){deck.style.translate=(-115*pan)+'cqw 0';headBox.style.translate=(-115*pan)+'cqw 0'}
-    if(t>=3.06){deck.hidden=true;headBox.style.translate='78cqw 0';hidden=true}
+    if(!reduced){deck.style.translate=(-115*pan)+'cqw 0';headBox.style.setProperty('translate',(-115*pan)+'cqw 0','important')}
+    if(t>=3.06){deck.hidden=true;headBox.style.visibility='hidden';hidden=true}
    }
    c.clearRect(0,0,1280,720);
    c.save();
@@ -7008,7 +7008,7 @@ html[data-interlude] #cardControls{display:none}
    if(ended)return;
    ended=true;cancelAnimationFrame(frame);stopSound();
    layer.remove();cap.remove();guest.style.removeProperty('background');
-   headBox.style.removeProperty('translate');deck.style.removeProperty('translate');
+   headBox.style.removeProperty('translate');headBox.style.removeProperty('visibility');deck.style.removeProperty('translate');
    convoyRun=null;setSkipAction(null);lower(false)
   }
   function finish(){
@@ -7017,7 +7017,7 @@ html[data-interlude] #cardControls{display:none}
    actor.cue({emotion:'Спокойствие',gaze:[wireNext?0:-1,0]});
    glass.classList.remove('watching');
    guest.style.background='transparent';
-   if(!reduced&&!skipping)headBox.animate([{translate:'78cqw 0'},{translate:'-1.6cqw 0',offset:.8},{translate:'0 0'}],{id:'convoyReturn',duration:880,easing:'cubic-bezier(.16,.76,.35,1)'});
+   if(!reduced&&!skipping)headBox.animate([{translate:'78cqw 0'},{translate:'-1.6cqw 0',offset:.8},{translate:'0 0'}],{id:'convoyReturn',fill:'backwards',composite:'add',duration:880,easing:'cubic-bezier(.16,.76,.35,1)'});
    complete()
   }
   function stopSound(){
