@@ -266,11 +266,11 @@ async function openPanel223(text){
  let verified=false;
  try{
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('i758B83ryHgcBgu9PFRa6Q=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('PdrdeuSaGJjQ3zAFMtwd0w=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
   async function unpack(data){
    return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
   }
-  const file=new TextDecoder().decode(await unpack(bytes('pdrh2JF3lbhvx3H76YKPchYuRI57IniflEWb38nzWv0d0xGOP2ZbHg==')));
+  const file=new TextDecoder().decode(await unpack(bytes('YH719agJvFmJYbg+ugPorIbbjS7k8J5J8wTNN8XdHAoMQKiJwJ5zeg==')));
   if(!valid())return;
   verified=true;status.textContent='ЗАГРУЗКА ПАНЕЛИ…';
   const timer=setTimeout(()=>task.abort(),60000);
@@ -4221,6 +4221,27 @@ html[data-interlude=strike] #sifWarmFront{visibility:visible!important}
 html[data-preview]:is(:not([data-interlude]),[data-interlude=strike][data-z336=yin]) #egionStage{background:#010306;--ex:50%;--ey:50%;--screenW:min(100vw,176dvh);--screenH:min(56.82vw,100dvh)}
 html[data-preview] #egionGuest p{font-size:3.5cqw;color:white;margin:0;text-shadow:0 0 1cqw #fff9}
 #egionStage{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:none;outline:0;box-shadow:none;background:transparent;overflow:hidden;transform:none;animation:none;color:white;--ex:calc(50% + var(--camX,0px));--ey:calc(50% + var(--camY,0px))}
+#egionStage.film227:not(:has(#egionNext.visible)),#egionStage.film227:not(:has(#egionNext.visible)) *{cursor:none!important}
+#egionStage.film227 :is(#egionSkip,#egionBack){cursor:pointer!important}
+#egionGlass .bonus227{position:absolute;inset:0;isolation:isolate;z-index:23;display:grid;place-items:center;pointer-events:auto;font-family:EgionJost,sans-serif}
+.bonus227:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#521a52ee,#140b23ed 62%,#070515f7);z-index:-2}
+.bonus227:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#ffa4d944 .12cqw,transparent .16cqw) 0 0/2.1cqw 2.1cqw;mask-image:linear-gradient(110deg,black,transparent 52%,black);z-index:-1}
+.bonus227 .souvenir{height:70%;aspect-ratio: .91;position:relative;bottom:7%;border-radius:1.75cqw;padding:1.42cqw;box-sizing:border-box;background:linear-gradient(132deg,#fff3fe,#feabd3 41%,#cf97ff 70%,#ffe8fa);box-shadow:0 0 0 .19cqw #fff4f8,0 0 0 .45cqw #ff689d,0 0 0 .63cqw #fff0fb,0 0 3cqw #ff469aa1,0 2cqw 5cqw #090219}
+.bonus227 .souvenir:before{content:'';position:absolute;inset:.52cqw;border:.14cqw dashed #913668aa;border-radius:1.25cqw}
+.bonus227 .souvenir img{width:100%;height:100%;object-fit:cover;display:block;border-radius:.72cqw;box-shadow:0 0 0 .18cqw white}
+.bonus227 .souvenir:after{content:'♥';position:absolute;bottom:-2.7cqw;left:50%;transform:translateX(-50%);color:#ff548e;font:5.2cqw/1 serif;-webkit-text-stroke:.2cqw white;filter:drop-shadow(0 .15cqw .38cqw #9a154b)}
+.bonus227 i{position:absolute;color:#fff4bb;font:4cqw/1 serif;filter:drop-shadow(0 0 .56cqw #ff94de)}
+.bonus227 i:nth-of-type(1){top:-6%;right:-6%}.bonus227 i:nth-of-type(2){bottom:8%;left:-8%}.bonus227 i:nth-of-type(3){top:9%;right:-13%;font-size:2cqw}
+#egionGlass .bonus227 button{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;bottom:4%;display:grid;place-items:center;width:22cqw;height:5.7cqw;border-radius:4cqw;font:600 2.6cqw/1 EgionJost,sans-serif;color:#59183d;background:linear-gradient(#fff9ff,#ffbfdf);border:.22cqw solid white;box-shadow:0 .36cqw #c74587,0 0 1.65cqw #ff64be88;pointer-events:auto}
+#egionGlass .bonus227 button:is(:hover,:focus-visible){background:white;box-shadow:0 .36cqw #dc5792,0 0 2cqw #ff88cc}
+#egionGlass .bonus227 button[hidden]{display:none}
+.bonus227.rolling{background:#05040b;cursor:none}
+.bonus227.rolling:before,.bonus227.rolling:after{display:none}
+.bonus227 .slide{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.bonus227 .slide img{position:absolute;width:100%;height:100%;object-fit:contain;}
+.bonus227 .slide canvas{position:absolute;inset:-10%;width:120%;height:120%;opacity:.37}
+.bonus227.rolling{contain:paint}#egionGlass:has(.bonus227.rolling) #egionDeck{visibility:hidden}
+
 #egionStage::backdrop{background:transparent}
 #egionStage::before,#egionStage::after{content:'';position:absolute;inset:0;pointer-events:none}
 #egionStage::before{background:radial-gradient(ellipse var(--screenW,700px) var(--screenH,398px) at var(--ex) var(--ey),#0001 12%,#0004 52%,#000d 84%,black 115%)}
@@ -5452,7 +5473,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function syncScene(){
   if(!stage.open)return;
   if(!audible()){hushShark();stopPA()}
-  abdulRun?.sync();comicRun?.sync();jesterRun?.sync();gelyaRun?.sync();hazyScene?.sync();
+  memeRun?.sync();abdulRun?.sync();comicRun?.sync();jesterRun?.sync();gelyaRun?.sync();hazyScene?.sync();
   vasRun?.sync();steveRun?.sync();salutRun?.sync();convoyRun?.sync();
   artemRun?.sync();
   if(pa)pa.volume.gain.value=audible() ? .78 : 0;
@@ -5561,7 +5582,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    session++;cancelHold();resetSkip();resetFall();
    deck.getAnimations().forEach(a=>a.cancel());
    headBox.getAnimations().filter(a=>a.id==='convoyReturn').forEach(a=>a.cancel());
-   stopBeeSlides();abdulRun?.cleanup();comicRun?.cleanup();jesterRun?.cleanup();clearGelyaFX();gelyaRun?.cleanup();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
+   stopBeeSlides();memeRun?.cleanup();abdulRun?.cleanup();comicRun?.cleanup();jesterRun?.cleanup();clearGelyaFX();gelyaRun?.cleanup();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
    playingCard=finalSequence=false;
    glass.classList.remove('watching','wireAway');
    glass.classList.add('speaking','dealing');
@@ -5657,6 +5678,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    if(steveRun){steveRun.finish();continue}
    if(vasRun){vasRun.finish();continue}
    if(abdulRun){abdulRun.finish();continue}
+   if(memeRun){memeRun.finish();continue}
    if(comicRun){comicRun.finish();continue}
    if(jesterRun){jesterRun.finish();continue}
    if(gelyaRun){gelyaRun.finish();continue}
@@ -5895,7 +5917,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(choosing&&pointer&&!eyeFrame)eyeFrame=requestAnimationFrame(sampleCursor);
  }
  document.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'||!stage.open)return;
+  if(e.pointerType==='touch'||(!stage.open&&present.dataset.state!=='return'))return;
   pointer={x:e.clientX,y:e.clientY};
   if(choosing&&!eyeFrame)eyeFrame=requestAnimationFrame(sampleCursor);
  },{passive:true});
@@ -6270,6 +6292,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  function monologue(){
   stage.close();stageHome.append(stage);delete root.dataset.interlude;stage.showModal();
   atCards=false;refreshBack();
+  stage.classList.add('film227');
+  if(pointer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const ghost=document.createElement('span');
+   ghost.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;left:'+pointer.x+'px;top:'+pointer.y+'px';
+   ghost.innerHTML='<svg width="16" height="22" viewBox="0 0 16 22"><path d="M1 1L1 17L5 13L9 21L12 19L8 12H15Z" stroke="#151515" fill="#fff"/></svg>';
+   stage.append(ghost);ghost.animate([{opacity:.95},{opacity:0}],{duration:420,fill:'both'}).onfinish=()=>ghost.remove()
+  }
   const script=[
    ['А теперь...',0,0,2700],
    ['Хм…',0,1,1900],
@@ -7741,7 +7770,121 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    '<path fill="none" stroke="#ff92de" stroke-width="2.7" d="'+open+'"><animate attributeName="d" dur="8s" repeatCount="indefinite" keyTimes="'+times+'" values="'+frames(open,shut)+'"/></path>';
   svg.insertAdjacentHTML('beforeend','<g transform="translate(30 33) scale(.125)" opacity="0"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" keyTimes="0;.18;.182;.215;.217;.57;.572;.605;.607;.84;.842;.875;.877;1" values="'+frames(0,1)+'"/>'+lid+'<g transform="translate(642 0) scale(-1 1)">'+lid+'</g></g>')
  }
- function replaceMeme(card,back,reduced,resume){
+ let memeRun=null,album227=null,theme227=null,riff227=null;
+ function warm227(){
+  if(!theme227){
+   theme227=new Audio('doki227.mp3');theme227.loop=true;theme227.volume=.1;
+   riff227=new Audio('riff227.mp3');riff227.volume=.45;
+   for(const a of [theme227,riff227]){a.preload='auto';a.load()}
+  }
+  if(!album227)album227=fetch('reel227.bin').then(r=>{
+   if(!r.ok)throw Error('reel');return r.arrayBuffer()
+  }).then(data=>{
+   const view=new DataView(data),files=[];
+   for(let p=0;p<data.byteLength;){
+    const len=view.getUint32(p,true);p+=4;
+    files.push(new Blob([new Uint8Array(data,p,len)],{type:view.getUint8(p)===255?'image/jpeg':'image/webp'}));p+=len
+   }
+   if(files.length!==84)throw Error('reel length');
+   return files
+  }).catch(()=>{album227=null;return null});
+  return album227
+ }
+ function playBonus227(b,art,reduced,done){
+  const [cuts,hits]=[[0, 150, 375, 650, 830, 1070, 1220, 1480, 1675, 1825, 2020, 2250, 2425, 2655, 2875, 3050, 3304, 3454, 3604, 3850, 4045, 4235, 4385, 4715, 4915, 5095, 5275, 5445, 5745, 5930, 6080, 6280, 6515, 6680, 6875, 7050, 7315, 7551, 7701, 7851, 8115, 8300, 8530, 8680, 8870, 9185, 9365, 9540, 9715, 9967, 10117, 10267, 10525, 10780, 10930, 11155, 11405, 11585, 11750, 11900, 12135, 12375, 12525, 12750, 12915, 13195, 13415, 13565, 13805, 13980, 14166, 14315, 14465, 14775, 15028, 15178, 15328, 15585, 15832, 15982, 16132, 16380, 16650, 16825], [2250, 4385, 5930, 8530, 10780, 12915, 14465]];
+  const stamp=session,src=b.getBoundingClientRect(),wrap=document.createElement('div');
+  const files=new Map(),fx=[],music=warm227();
+  let active=true,rolling=false,idx=-1,hit=0,frame=0,ms=0,last=0,stall=0,clock=false,album;
+  const sync=()=>{
+   if(!active)return;
+   last=performance.now();
+   const a=rolling?riff227:theme227;
+   if(!audible()||!true){a.pause();return}
+   if(rolling&&Math.abs(a.currentTime*1000-ms)>160)a.currentTime=ms/1000;
+   if(a.paused)a.play().catch(()=>{if(rolling&&a===riff227)clock=true})
+  };
+  volumeMusic(0);theme227.currentTime=0;sync();
+  wrap.className='bonus227';
+  wrap.innerHTML='<div class="souvenir"><img alt="Мем-карта"><i>✦</i><i>✦</i><i>✦</i></div><button hidden type="button">Закрыть</button>';
+  const [card,button]=wrap.children;
+  card.firstChild.src=faces[art];glass.append(wrap);b.style.visibility='hidden';
+  const dest=card.getBoundingClientRect();
+  if(!reduced){
+   const dx=src.left+src.width/2-dest.left-dest.width/2,dy=src.top+src.height/2-dest.top-dest.height/2;
+   wrap.animate([{opacity:0},{opacity:1}],{duration:310});
+   card.animate([{transform:'translate('+dx+'px,'+dy+'px) rotate(-13deg) scale('+src.width*.77/dest.width+')'},{transform:'translateY(-3%) rotate(3deg) scale(1.035)',offset:.7},{transform:'none'}],{duration:870,easing:'cubic-bezier(.19,.74,.28,1)'});
+   card.animate([{translate:'0 0'},{translate:'0 -1.7%'},{translate:'0 0'}],{delay:870,duration:3200,iterations:Infinity,easing:'ease-in-out'});
+   card.querySelectorAll('i').forEach((el,i)=>el.animate([{opacity:.55,scale:.75},{opacity:1,scale:1.1},{opacity:.55,scale:.75}],{duration:1600,delay:i*365,iterations:Infinity}))
+  }
+  function load(n){
+   if(!album||n>=cuts.length||files.has(n))return;
+   const img=new Image(),url=URL.createObjectURL(album[n]);img.className='photo227';img.alt='';img.src=url;
+   files.set(n,{img,url});img.decode().catch(()=>{})
+  }
+  function drop(n){const f=files.get(n);if(f){URL.revokeObjectURL(f.url);files.delete(n)}}
+  const slide=document.createElement('div'),blur=document.createElement('canvas'),pen=blur.getContext('2d');
+  slide.className='slide';blur.width=16;blur.height=9;slide.append(blur);
+  const flash=document.createElement('div');
+  flash.style.cssText='position:absolute;inset:0;background:#fff5fa;opacity:0;pointer-events:none;z-index:3000';
+  function impact(){
+   if(reduced)return;
+   const keys=[[0,0,0,1],[10,3,-2,1.036],[48,-4,2,1.031],[90,2,-1,1.026],[144,-1,1,1.02],[190,0,0,1.015],[510,0,0,1]].map(([t,x,y,s])=>({offset:t/510,translate:x+'px '+y+'px',scale:s}));
+   for(const el of [document.body,stage])fx.push(el.animate(keys,{duration:510,composite:'add'}));
+   fx.push(flash.animate([{opacity:0},{opacity:.145,offset:.06},{opacity:0}],{duration:168}))
+  }
+  function draw(){
+   let n=Math.max(0,idx);while(n+1<cuts.length&&ms>=cuts[n+1])n++;
+   for(let i=n;i<n+7;i++)load(i);
+   const img=files.get(n)?.img;
+   if(n!==idx&&img?.naturalWidth){
+    slide.replaceChildren(blur,img);pen.drawImage(img,0,0,16,9);idx=n;
+    for(const k of files.keys())if(k<n)drop(k)
+   }
+   while(hit<hits.length&&ms>=hits[hit]){if(ms-hits[hit]<100)impact();hit++}
+  }
+  function tick(now){
+   if(!active)return;
+   if(session!==stamp||!stage.open){cleanup();return}
+   const dt=Math.max(0,now-last);last=now;
+   if(!document.hidden){
+    const pos=riff227.currentTime*1000;
+    if(riff227.ended||ms>=17000){finish();return}
+    if(clock||riff227.paused)ms+=dt;
+    else if(pos>ms){ms=pos;stall=0}
+    else if((stall+=dt)>450){clock=true;ms+=dt}
+    draw()
+   }
+   frame=setTimeout(()=>tick(performance.now()),Math.max(5,Math.min(70,(cuts[idx+1]??17000)-ms,(hits[hit]??17000)-ms,17000-ms)))
+  }
+  function cleanup(){
+   if(!active)return;
+   active=false;clearTimeout(timer);clearTimeout(frame);riff227.onended=null;
+   for(const a of [theme227,riff227]){a.pause();a.currentTime=0}
+   for(const k of files.keys())drop(k);
+   for(const f of fx)f.cancel();
+   flash.remove();wrap.remove();b.style.removeProperty('visibility');memeRun=null;setSkipAction(null);lower(false)
+  }
+  function finish(){if(!active)return;cleanup();done()}
+  const timer=setTimeout(()=>{
+   if(!active)return;button.hidden=false;
+   if(!reduced)button.animate([{opacity:0,translate:'0 28%'},{opacity:1,translate:'0 0'}],{duration:340,easing:'ease-out'})
+  },3000);
+  music.then(arr=>{if(!active)return;album=arr;for(let i=0;i<7;i++)load(i)});
+  button.onclick=()=>{
+   if(rolling||!active||button.hidden)return;
+   if(!album){
+    button.textContent='Загрузка…';button.disabled=true;
+    warm227().then(arr=>{if(!active)return;button.disabled=false;album=arr;
+     if(!arr){button.textContent='Закрыть';button.onclick=finish;return}button.click()});return
+   }
+   rolling=true;theme227.pause();riff227.onended=finish;riff227.currentTime=0;sync();
+   stage.append(flash);wrap.classList.add('rolling');wrap.replaceChildren(slide);draw();
+   last=performance.now();frame=setTimeout(()=>tick(performance.now()),15)
+  };
+  memeRun={cleanup,finish,sync};setSkipAction(finish)
+ }
+
+ function replaceMeme(card,back,reduced,resume,alreadyGone=false){
   const b=card.b,old=b.firstElementChild;
   const instant=reduced||skipping||!old.animate;
   function reveal(){
@@ -7760,7 +7903,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    falls.push(entrance);
    later(()=>{resetFall();resume()},620)
   }
-  if(instant){reveal();return}
+  if(instant||alreadyGone){reveal();return}
   b.style.zIndex='4';
   const paper=old.querySelector('rect');
   paper.setAttribute('fill','#0b1009');paper.setAttribute('fill-opacity','1');
@@ -9491,6 +9634,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const title=from?'Поздравление от '+from:'Мем-карта';
   cards.forEach(c=>c.b.disabled=true);
   next.disabled=true;next.classList.remove('visible');
+  if(memeBack){
+   playBonus227(b,art,reduced,()=>{
+    replaceMeme(card,memeBack,reduced,()=>{
+     if(!playingCard)return;
+     endScene();playingCard=false;chooseMode();
+     cards.forEach(c=>c.b.disabled=false);
+     b.focus({preventScroll:true})
+    },true)
+   });
+   return
+  }
   if(isSteve||isConvoy||isBee){openFace();return}
   cue(blip,.52);
   if(!reduced){
@@ -9536,14 +9690,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      b.focus({preventScroll:true});
     }
     const duration=preview?4600:3000;
-    // The bonus card never advances the numbered story scenes.
-    if(memeBack){
-     later(()=>{
-      glass.classList.remove('watching');
-      join(()=>{guest.replaceChildren();replaceMeme(card,memeBack,reduced,resume)},reduced?0:450);
-     },duration);
-     return
-    }
     let settled=false;
     function finishGreeting(){
      if(settled)return;
@@ -9598,13 +9744,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   later(openFace,reduced?0:260);
  }
  function clearCards(){
+  stage.classList.remove('film227');
   deck.getAnimations().forEach(a=>a.cancel());
   headBox.getAnimations().filter(a=>a.id==='convoyReturn').forEach(a=>a.cancel());
   clearNight();guest.style.removeProperty('background');
   cardTrail.length=0;backButton.hidden=true;
   artemRun?.cleanup();artemPending=false;
   if(artemBed){mapTrack.pause();mapStarted=artemBed=false}
-  stopBeeSlides();abdulRun?.cleanup();comicRun?.cleanup();jesterRun?.cleanup();clearGelyaFX();gelyaRun?.cleanup();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
+  stopBeeSlides();memeRun?.cleanup();abdulRun?.cleanup();comicRun?.cleanup();jesterRun?.cleanup();clearGelyaFX();gelyaRun?.cleanup();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
   endScene();atCards=false;returning=finalSequence=false;
   cancelMom?.();
   sixthPending=false;clips[2].onplaying=clips[2].onerror=null;
@@ -9616,7 +9763,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   glass.classList.remove('dealing');
  }
  function deal(){
-  warmVas();prepareSteve();
+  warmVas();prepareSteve();warm227();
   warmDrive();
   clearCards();glass.classList.add('dealing');deck.hidden=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9838,8 +9985,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   join(()=>{show()},1220);
  }
  function leave(){
+  stage.classList.remove('film227');
   hushShark();
-  stopBeeSlides();abdulRun?.cleanup();comicRun?.cleanup();jesterRun?.cleanup();clearGelyaFX();gelyaRun?.cleanup();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
+  stopBeeSlides();memeRun?.cleanup();abdulRun?.cleanup();comicRun?.cleanup();jesterRun?.cleanup();clearGelyaFX();gelyaRun?.cleanup();hazyScene?.cleanup();vasRun?.cleanup();steveRun?.cleanup();salutRun?.cleanup();convoyRun?.cleanup();
   artemRun?.cleanup();
   if(preview){location.reload();return}
   if(!stage.open)return;
