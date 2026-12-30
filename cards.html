@@ -5023,14 +5023,14 @@ html[data-interlude] #cardControls{display:none}
   ['Выбирай карту.']
  ];
  const phraseDelay=3000;
- const sharkCuts={"hello":[0.1,0.93],"shark":[1.19,1.08],"mood":[2.43,2.67],"f11":[5.26,2.94],"browser":[8.36,2.81],"bday":[11.33,2.79],"notalone":[14.28,1.56],"diana":[16.0,1.75],"others":[17.91,1.35],"cut1":[19.42,1.8],"cut2":[21.38,2.14],"idea":[23.68,3.8],"cool":[27.64,1.81],"well":[29.61,1.13],"pick":[30.9,1.16],"pickBack":[32.22,1.12],"yin":[33.5,3.33],"breaker":[36.99,2.04],"lucky":[39.19,1.86],"game":[41.21,2.87],"close":[44.24,1.46],"right":[45.86,1.18],"ok":[47.2,2.55],"long":[49.91,1.56],"pickY":[51.63,1.7],"where":[53.49,1.96],"aha":[55.61,1.3],"wire":[57.07,2.46],"tape":[59.69,2.21],"pickW":[62.06,1.13],"shout":[63.35,2.16],"who":[65.67,2.35],"wait":[68.18,0.71],"mom":[69.05,0.76],"sudden":[69.97,1.06],"okay":[71.19,0.87],"pickM":[72.22,1.08],"artSigh":[73.46,0.88],"artThanks":[74.5,1.15],"over":[75.81,2.07],"together":[78.04,1.71],"however":[79.91,0.95],"more":[81.02,1.2],"bring":[82.38,1.63],"gift":[84.17,1.62],"now":[85.95,0.85],"hm":[86.96,0.36],"alone":[87.48,1.08],"know":[88.72,0.53],"through":[89.41,1.37],"near":[90.94,2.13],"errors":[93.23,2.57],"dear":[95.96,2.1],"first":[98.22,3.06],"city":[101.44,1.1],"mist":[102.7,0.71],"cold":[103.57,0.52],"houses":[104.25,1.27],"sigh":[105.68,0.63],"happy":[106.47,1.4],"letter0":[108.03,2.86],"letter1":[111.05,2.1],"letter2":[113.31,3.63],"letter3":[117.1,4.45],"letter4":[121.71,1.1],"letter5":[122.97,1.08]};
+ const sharkCuts={"hello":[0.1,0.93],"shark":[1.19,1.08],"mood":[2.43,2.67],"f11":[5.26,2.94],"browser":[8.36,2.81],"bday":[11.33,2.79],"notalone":[14.28,1.56],"diana":[16.0,1.75],"others":[17.91,1.35],"cut1":[19.42,1.8],"cut2":[21.38,2.14],"idea":[23.68,3.8],"cool":[27.64,1.81],"well":[29.61,1.13],"pick":[30.9,1.16],"pickBack":[32.22,1.12],"yin":[33.5,3.33],"breaker":[36.99,2.04],"lucky":[39.19,1.86],"game":[41.21,2.87],"close":[44.24,1.46],"right":[45.86,1.18],"ok":[47.2,2.55],"long":[49.91,1.56],"pickY":[51.63,1.7],"where":[53.49,1.96],"aha":[55.61,1.3],"wire":[57.07,2.46],"tape":[59.69,2.21],"pickW":[62.06,1.13],"shout":[63.35,2.16],"who":[65.67,2.35],"wait":[68.18,0.71],"mom":[69.05,0.76],"sudden":[69.97,1.06],"okay":[71.19,0.87],"pickM":[72.22,1.08],"artSigh":[73.46,0.88],"artThanks":[74.5,1.15],"over":[75.81,2.07],"together":[78.04,1.71],"however":[79.91,0.95],"more":[81.02,1.2],"bring":[82.38,1.63],"gift":[84.17,1.62],"now":[85.95,1.01],"hm":[87.12,0.45],"alone":[87.73,1.22],"know":[89.11,0.86],"through":[90.13,1.55],"near":[91.84,1.89],"errors":[93.89,2.16],"dear":[96.21,2.17],"first":[98.54,2.59],"city":[101.29,1.0],"mist":[102.45,0.71],"cold":[103.32,0.51],"houses":[103.99,1.2],"sigh":[105.35,0.79],"happy":[106.3,1.49],"letter0":[107.95,2.8],"letter1":[110.91,2.35],"letter2":[113.42,3.97],"letter3":[117.55,4.4],"letter4":[122.11,2.95],"letter5":[125.22,1.12],"letter6":[126.5,1.11]};
  const sharkIntro=[[],['hello','shark'],['mood','f11','browser'],['bday','notalone'],[],['diana','others'],['cut1'],['cut2'],['idea'],['cool'],['well'],['pick']];
  let sharkAudio=null,sharkNode=null,sharkVoiceGain=null,sharkBus=null,sharkLoad=null,sharkTicket=0;
  function loadShark(){
   if(sharkLoad)return sharkLoad;
   try{connect()}catch{return Promise.resolve(null)}
   if(!ctx)return Promise.resolve(null);
-  sharkLoad=fetch('egion59/shark-206.mp3').then(r=>{
+  sharkLoad=fetch('egion59/shark-207.mp3').then(r=>{
    if(!r.ok)throw Error('voice');return r.arrayBuffer()
   }).then(data=>ctx.decodeAudioData(data)).then(a=>sharkAudio=a).catch(()=>{sharkLoad=null;return null});
   return sharkLoad
@@ -5953,14 +5953,14 @@ html[data-interlude] #cardControls{display:none}
   atCards=false;refreshBack();
   const script=[
    ['А теперь...',0,0,2700],
-   ['...',0,1,1900],
+   ['Хм…',0,1,1900],
    ['Остался только я...?',0,0,3400],
    ['Знаешь...',0,0,2300],
    ['Мы через многое прошли...',-1,1,3400],
    ['В какой-то момент были очень близки...',1,1,4300],
    ['И несмотря на все наши с тобой ошибки…',0,0,4200],
    ['Ты мне всё так же дорог, как и год назад.',0,1,4700,'Покой'],
-   ['Я всё вспоминаю наши первые встречи два года назад.',0,1,5100],
+   ['Я всё вспоминаю первые наши встречи два года назад.',0,1,5100],
    ['Ночной город...',0,1],['Туман...',0,1],['Холод...',0,1],['Дома вдалеке...',0,1],
    ['...',0,1,2300],
    ['С днём рождения, Егион!',0,0]
@@ -5993,6 +5993,7 @@ html[data-interlude] #cardControls{display:none}
     ['Надеюсь, это тебя не сильно разочарует.',4450],
     ['Однако это всё равно было трудно.\nКак физически, так и морально.',6100],
     ['Я собрал столько людей, сколько смог,\nчтобы сделать поздравление максимально насыщенным и масштабным.',7950],
+    ['Здесь могло быть больше людей,\nно были те, кто не согласились.',4850],
     ['Я очень устал…',4250],
     ['Спасибо за всё…',4800]
    ];
@@ -6002,7 +6003,7 @@ html[data-interlude] #cardControls{display:none}
    night?.classList.remove('wish');
    night?.classList.add('letter');
    night?.weather('letter'+i);
-   if(i===5)night?.classList.add('thanks');
+   if(i===lines.length-1)night?.classList.add('thanks');
    replace(words,'');
    if(i+1<lines.length){
     aux(()=>line.classList.remove('visible'),ms-630);
