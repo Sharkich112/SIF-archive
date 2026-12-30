@@ -8948,7 +8948,6 @@ html[data-interlude] #cardControls{display:none}
   if(playingCard||b.disabled||finalSequence||returning)return;
   deck.getAnimations?.().forEach(a=>a.cancel());
   hushShark();
-  if(sixthPending){sixthScene(cards,reduced);return}
   if(b.dataset.open){
    const card=cards[i];
    clearTimeout(card.checkTimer);
@@ -8956,6 +8955,7 @@ html[data-interlude] #cardControls{display:none}
    card.checkTimer=setTimeout(()=>{delete b.dataset.checked},1000);
    return;
   }
+  if(sixthPending){sixthScene(cards,reduced);return}
   if(artemPending){artemScene(cards,b,reduced);return}
   guest.style.removeProperty('background');
   rememberPick(cards,i);
