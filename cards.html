@@ -6668,21 +6668,33 @@ html[data-interlude] #cardControls{display:none}
     return {translate:100*d*d+39*d+'cqw '+(-29*d+56*d*d)+'cqw',rotate:120*d+'deg',scale:(1-.14*S(Math.min(1,u/.19)*P))+' '+(1+.12*S(Math.min(1,u/.19)*P))}
    })
   }
-  const lids=[new Path2D('M106 202L153 226.8L118 238Z'),new Path2D('M170 233L217 221L197 245Z')];
+  // Socket interiors in the artwork's 320-unit coordinate system.
+  const lids=[new Path2D('M103.8 205.5L161 232.2L118.5 238Z'),new Path2D('M173 233.4L214 223.7L197 244.2L188 244.2Z')];
   function blink(amount){
    if(!amount)return;
    c.save();c.globalAlpha=1;c.scale(1.3,1.3);c.translate(-160,-160);
    for(let i=0;i<2;i++){
     c.save();c.clip(lids[i]);c.fillStyle='#000';
-    const mid=i?234:222,gap=24*(1-amount);
+    const mid=i?235:224,gap=20*(1-amount);
     c.fillRect(90,180,140,mid-gap-180);c.fillRect(90,mid+gap,140,70);c.restore()
    }
    c.restore()
   }
   function toolPose(t){
-   const f=(a,b)=>ease((t-a)/b),wind=f(27.93,.55)-f(28.53,.23),slam=f(28.53,.23)-f(28.92,.56);
-   const angle=.19+1.06*wind+3.53*slam;
-   return [863+49*wind-100*slam,388-101*wind+145*slam,angle]
+   const f=(a,b)=>ease((t-a)/b),horizontal=-P/2;
+   if(t<28.43){
+    const lift=f(27.78,.44),roll=f(27.81,.38);
+    return [863-65*lift+75*S(lift*P),388-207*lift,.19+(horizontal-.19)*roll]
+   }
+   if(t<28.76){
+    const u=sat((t-28.43)/.33),a=P*u**1.5;
+    // Travel around the left side of the helmet. At contact the long edge
+    // spans x=605..675 with its centre at (640,718.5).
+    const angle=horizontal+.63*S(a);
+    return [640-328*S(a)-158*S(angle),181+483.5*(1-C(a))/2+158*C(angle),angle]
+   }
+   const back=f(28.98,.59),bounce=28*Math.max(0,S(P*sat((t-28.76)/.19)));
+   return [798+65*back+90*S(back*P),664.5-276.5*back-bounce,horizontal+(.19-horizontal)*back]
   }
   function fire(t){
    if(reduced||t<27.94||t>29.22)return;
@@ -6691,7 +6703,11 @@ html[data-interlude] #cardControls{display:none}
    const trail=[];
    for(let i=0;i<42;i++){
     const u=i/41,[px,py,a]=toolPose(Math.min(t,28.76)-u*.3);
-    trail.push([px+195*S(a),py-195*C(a)-u*44,a])
+    trail.push([px+158*S(a)-46*C(a),py-158*C(a)-46*S(a)-u*24,a])
+   }
+   for(let i=0;i<trail.length;i++){
+    const l=trail[Math.max(0,i-1)],r=trail[Math.min(41,i+1)];
+    trail[i][2]=Math.atan2(l[1]-r[1],l[0]-r[0])
    }
    for(const [w,color] of [[74,'#b52e0440'],[43,'#ff630688'],[15,'#ffd341c0'],[4,'#ffffbc']]){
     c.beginPath();c.globalAlpha=heat;
@@ -6722,7 +6738,7 @@ html[data-interlude] #cardControls{display:none}
    const f=(start,d=.4)=>ease((t-start)/d),span=(a,b,d=.35)=>f(a,d)*(1-f(b,d));
    const night=f(35.94,.85),exit=f(41.28,.94),restore=f(43.22,.37);
    const garden=span(4.54,10.96,.6),war=span(16.1,20.65,.45),hug=span(9.1,10.41,.32)+span(23.4,25.25,.36),no=span(14.55,15.38,.22);
-   const impact=28.76,wind=f(27.93,.55)-f(28.53,.23),slam=f(28.53,.23)-f(28.92,.56),bend=f(28.56,.20)-f(28.94,.45);
+   const impact=28.76,wind=f(27.78,.44)-f(28.43,.33),bend=f(28.51,.25)-f(28.94,.45);
    if(t>=.68&&!land){land=true;scatter();shake(13)}
    if(t>=impact&&!hit){hit=true;shake(35)}
    if(land&&t<1.85)for(const a of flights)a.currentTime=Math.max(0,(t-.68)*1000);
@@ -6733,9 +6749,10 @@ html[data-interlude] #cardControls{display:none}
    const label=lines.filter(x=>t>=x[0]).pop()[1];
    if(last!==label){
     cap.textContent=last=label;
-    cap.style.bottom=t>=28.11&&t<31.16?'81%':'6%';
-    cap.style.background=t>=4.45&&t<21.27?'radial-gradient(ellipse at center,#04050af5 10%,#04050ace 41%,transparent 73%)':'none'
+
+    cap.style.background=(t>=4.45&&t<21.27||t>=28.11&&t<31.16)?'radial-gradient(ellipse at center,#04050af5 10%,#04050ace 41%,transparent 73%)':'none'
    }
+   cap.style.bottom=t>=28.11&&t<31.16?'82%':'6%';
    cap.style.transform=night&&!reduced?'translate('+S(t*113)*.14+'cqw,'+C(t*94)*.13+'cqw)':'none';
    cap.style.color=night?'#ff3737':'#fff4ec';
    cap.style.textShadow=night?'0 0 .58cqw #d00a,0 2px 6px black':'0 2px 6px #000,0 0 1.2cqw #f5492580';
@@ -6774,12 +6791,12 @@ html[data-interlude] #cardControls{display:none}
    }
    c.restore();
    c.globalAlpha=1-restore;
-   const move=reduced?0:f(1.12,.48)*(1-night*.76)*(1-span(27.7,29.52,.23));
+   const move=reduced?0:f(1.12,.48)*(1-night*.76)*(1-span(27.55,29.57,.23));
    const glance=span(2.07,3.54)+span(11.62,13.07)+span(21.3,22.64)+span(31.3,32.76);
    const turn=glance-span(4.65,6.51)-span(13.9,15.46)+.9*span(16.43,17.41)-span(17.67,19.24);
    const nod=lines.reduce((z,[a])=>z+(a&&t>a&&t<a+.52?S(P*(t-a)/.52):0),0);
    const x=640+exit*1100+no*9*S(t*24)+move*(22*S(t*1.95)+27*turn+war*43*S(t*3.1));
-   const y=313-590*(1-Math.pow(sat(t/.68),2))+47*(1-f(.68,.24))-25*span(.69,.86,.16)+war*88+bend*92+14*wind+move*(11*S(t*3)+8*C(t*1.37)+14*nod+20*war*S(t*4.7))+exit*9*S(t*21)+23*night;
+   const y=313-590*(1-Math.pow(sat(t/.68),2))+47*(1-f(.68,.24))-25*span(.69,.86,.16)+war*88+bend*92+121*wind+move*(11*S(t*3)+8*C(t*1.37)+14*nod+20*war*S(t*4.7))+exit*9*S(t*21)+23*night;
    c.save();c.globalAlpha*=1-.31*night;
    if(t<6.25&&t>=.7){
     c.save();c.globalAlpha=span(1.28,5.6,.55);c.fillStyle='#ffc2a3';c.font='500 33px EgionJost,sans-serif';c.textAlign='center';c.fillText('Поздравление от Абдула',640,96);c.restore()
@@ -6794,7 +6811,7 @@ html[data-interlude] #cardControls{display:none}
    });
    if(appear){
     let [px,py,theta]=toolPose(t);
-    const active=span(27.78,29.53,.15);
+    const active=span(27.63,29.57,.14);
     px+=(1-active)*(x-640-170*hug+440*(1-appear)+move*14*S(t*4));
     py+=(1-active)*(y-313-42*war+move*11*C(t*3.6));
     theta+=(1-active)*(-.53*hug+move*(.1*S(t*3.1)+.09*glance));
