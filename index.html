@@ -266,11 +266,11 @@ async function openPanel223(text){
  let verified=false;
  try{
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('+v3pNqg6me2y3ROoii5v1A=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('y0oJ/UazlPjlzahGl/o9cw=='),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
   async function unpack(data){
    return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
   }
-  const file=new TextDecoder().decode(await unpack(bytes('ch7g/jcU014s46HZrQXTVbjCavRLQPeX6xKdcymgOYKkqxSlftfeUg==')));
+  const file=new TextDecoder().decode(await unpack(bytes('jCxb7YxjJHapxOHTfqMaTZqW06XAMNZYYvXU9npEobFLS8Uv74FhHw==')));
   if(!valid())return;
   verified=true;status.textContent='ЗАГРУЗКА ПАНЕЛИ…';
   const timer=setTimeout(()=>task.abort(),60000);
@@ -4241,9 +4241,8 @@ html[data-preview] #egionGuest p{font-size:3.5cqw;color:white;margin:0;text-shad
 .bonus227.rolling{cursor:none;background:radial-gradient(ellipse at 50% 46%,#3e174c,#10091f 66%,#05040b)}
 .bonus227.rolling:before{background:radial-gradient(ellipse,#ff4ba529,transparent 65%)}
 .bonus227.rolling:after{opacity:.52}
-.bonus227 .slide{position:relative;height:70%;aspect-ratio:.91;border-radius:1.55cqw;box-sizing:border-box;background:#090814;box-shadow:0 0 0 .14cqw #fff0ff,0 0 0 .42cqw #e8549a,0 0 0 .63cqw #ffa9de,0 0 2.8cqw #e540a574,0 1.5cqw 4cqw #05000a;overflow:hidden}
-.bonus227 .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.bonus227 .slide canvas{position:absolute;inset:-10%;width:120%;height:120%;opacity:.35}
+.bonus227 .slide{position:relative;height:70%;width:auto;min-width:0;min-height:0;transition:none;animation:none;border-radius:min(.86cqw,5%);box-sizing:border-box;background:#090814;box-shadow:0 0 0 .14cqw #fff0ff,0 0 0 .42cqw #e8549a,0 0 0 .63cqw #ffa9de,0 0 2.8cqw #e540a574,0 1.5cqw 4cqw #05000a;overflow:hidden}
+.bonus227 .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;transition:none;animation:none}
 .bonus227.rolling{contain:paint}#egionGlass:has(.bonus227.rolling) #egionDeck{visibility:hidden}
 
 #egionStage::backdrop{background:transparent}
@@ -7878,7 +7877,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   return album227
  }
  function playBonus227(b,art,reduced,done){
-  const [cuts,hits]=[[0, 110, 245, 370, 455, 560, 645, 735, 830, 910, 1000, 1090, 1175, 1295, 1470, 1575, 1710, 1865, 2000, 2140, 2250, 2325, 2415, 2530, 2650, 2780, 2865, 2955, 3045, 3135, 3220, 3305, 3470, 3590, 3675, 3845, 3975, 4105, 4205, 4285, 4385, 4460, 4530, 4600, 4700, 4825, 4915, 5000, 5090, 5180, 5265, 5355, 5440, 5570, 5740, 5930, 6035, 6190, 6270, 6410, 6505, 6615, 6770, 6960, 7055, 7170, 7310, 7420, 7570, 7735, 7835, 8010, 8110, 8210, 8285, 8405, 8530, 8640, 8730, 8865, 8990, 9095, 9180, 9270, 9355, 9445, 9535, 9620, 9710, 9865, 10005, 10090, 10245, 10390, 10485, 10625, 10780, 10860, 11010, 11155, 11305, 11400, 11490, 11585, 11665, 11755, 11840, 11975, 12135, 12215, 12380, 12510, 12650, 12805, 12915, 13005, 13100, 13230, 13365, 13445, 13535, 13625, 13715, 13800, 13890, 13975, 14055, 14180, 14270, 14355, 14465, 14580, 14760, 14880, 15040, 15170, 15310, 15425, 15505, 15590, 15720, 15855, 15955, 16105, 16230, 16360, 16515, 16640, 16815, 16910], [2250, 4385, 5930, 8530, 10780, 12915, 14465]];
+  const [cuts,hits]=[[0, 120, 202, 289, 380, 469, 559, 656, 746, 834, 922, 1010, 1098, 1186, 1482, 1723, 2252, 2336, 2424, 2513, 2601, 2689, 2788, 2878, 2966, 3054, 3142, 3230, 3318, 3606, 3854, 4384, 4470, 4558, 4646, 4734, 4822, 4922, 5012, 5100, 5188, 5276, 5364, 5452, 5750, 5992, 6518, 6786, 6972, 7068, 7324, 7584, 7740, 7842, 7986, 8122, 8244, 8322, 8410, 8496, 8652, 8738, 8826, 8914, 9002, 9090, 9192, 9280, 9368, 9456, 9544, 9632, 9720, 10018, 10256, 10786, 10870, 10956, 11044, 11132, 11220, 11322, 11412, 11500, 11588, 11676, 11764, 11852, 12140, 12390, 12918, 13006, 13094, 13182, 13270, 13358, 13454, 13544, 13632, 13720, 13808, 13896, 13984, 14284, 14528, 15052, 15320, 15504, 15604, 15856, 16118, 16232, 16374, 16504, 16654, 16756, 16830, 16918], [120, 2252, 4384, 6518, 8652, 10786, 12918, 15052]];
   const stamp=session,src=b.getBoundingClientRect(),wrap=document.createElement('div');
   const files=new Map(),fx=[],music=warm227();
   let active=true,rolling=false,idx=-1,hit=0,frame=0,ms=0,last=0,stall=0,album;
@@ -7939,44 +7938,53 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    files.set(n,{img,url});img.decode().catch(()=>{})
   }
   function drop(n){const f=files.get(n);if(f){URL.revokeObjectURL(f.url);files.delete(n)}}
-  const slide=document.createElement('div'),blur=document.createElement('canvas'),pen=blur.getContext('2d');
-  slide.className='slide';blur.width=16;blur.height=9;slide.append(blur);
+  const slide=document.createElement('div');slide.className='slide';
   const flash=document.createElement('div');
   flash.style.cssText='position:absolute;inset:0;background:#fff5fa;opacity:0;pointer-events:none;z-index:3000';
   function impact(){
    if(reduced)return;
-   const keys=[[0,0,0,1],[10,9,-6,1.065],[44,-11,6,1.058],[78,8,-4,1.052],[115,-6,-2,1.046],[146,4,3,1.039],[182,-3,-1,1.033],[216,1,1,1.026],[250,0,0,1.021],[510,0,0,1]].map(([t,x,y,s])=>({offset:t/510,translate:x+'px '+y+'px',scale:s}));
+   const keys=[[0,0,0,1],[10,16,-11,1.087],[39,-18,11,1.078],[70,14,-8,1.069],[101,-12,-4,1.061],[135,9,6,1.052],[168,-6,-3,1.045],[196,4,3,1.037],[230,-3,1,1.031],[274,0,0,1.025],[510,0,0,1]].map(([t,x,y,s])=>({offset:t/510,translate:x+'px '+y+'px',scale:s}));
    for(const el of [document.body,stage])fx.push(el.animate(keys,{duration:510,composite:'add'}));
-   fx.push(flash.animate([{opacity:0},{opacity:.30,offset:.06},{opacity:0}],{duration:168}))
+   fx.push(flash.animate([{opacity:0},{opacity:.46,offset:.06},{opacity:.16,offset:.4},{opacity:0}],{duration:176}))
   }
   function draw(){
    let n=Math.max(0,idx);while(n+1<cuts.length&&ms>=cuts[n+1])n++;
    for(let i=n;i<n+7;i++)load(i);
    const img=files.get(n)?.img;
    if(n!==idx&&img?.naturalWidth){
-    slide.replaceChildren(blur,img);pen.drawImage(img,0,0,16,9);idx=n;
-    if(!reduced)img.animate([{transform:'translateX('+(n%2?7:-7)+'%) scale(1.055)'},{transform:'none'}],{duration:65,easing:'ease-out'});
+    const ratio=img.naturalWidth/img.naturalHeight;
+    slide.style.aspectRatio=String(ratio);
+    slide.style.height='min(70%, '+(64/ratio)+'cqw)';
+    slide.replaceChildren(img);idx=n;
     for(const k of files.keys())if(k<n)drop(k)
    }
    while(hit<hits.length&&ms>=hits[hit]){if(ms-hits[hit]<100)impact();hit++}
   }
+  // Follow the position reaching the speakers, including device latency when available.
   function tick(now){
    if(!active)return;
    if(session!==stamp||!stage.open){cleanup();return}
    const dt=Math.max(0,now-last);last=now;
    if(!document.hidden){
-    const pos=source?(ctx.currentTime-anchor)*1000:riff227.currentTime*1000;
+    let pos=riff227.currentTime*1000;
+    if(source){
+     const out=ctx.getOutputTimestamp?.();
+     const age=out?performance.now()-out.performanceTime:Infinity;
+     const heard=out?.contextTime>0&&age>=-30&&age<150?
+      Math.min(ctx.currentTime,out.contextTime+age/1000):ctx.currentTime;
+     pos=(heard-anchor)*1000
+    }
     if(riff227.ended||ms>=17000){finish();return}
     if(!source&&riff227.paused)ms+=dt;
     else if(pos>ms){ms=pos;stall=0}
-    else if((stall+=dt)>450)ms+=dt
+    else if((stall+=dt)>450)ms+=dt;
     draw()
    }
-   frame=setTimeout(()=>tick(performance.now()),Math.max(5,Math.min(70,(cuts[idx+1]??17000)-ms,(hits[hit]??17000)-ms,17000-ms)))
+   frame=requestAnimationFrame(tick)
   }
   function cleanup(){
    if(!active)return;
-   active=false;clearTimeout(timer);clearTimeout(frame);stopSource();riff227.onended=null;
+   active=false;clearTimeout(timer);cancelAnimationFrame(frame);stopSource();riff227.onended=null;
    for(const a of [theme227,riff227]){a.pause();a.currentTime=0}
    for(const k of files.keys())drop(k);
    for(const f of fx)f.cancel();
@@ -7997,7 +8005,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    }
    stopSource();rolling=true;theme227.pause();riff227.onended=finish;riff227.currentTime=0;sync();
    stage.append(flash);wrap.classList.add('rolling');wrap.replaceChildren(slide);draw();
-   last=performance.now();frame=setTimeout(()=>tick(performance.now()),15)
+   last=performance.now();frame=requestAnimationFrame(tick)
   };
   memeRun={cleanup,finish,sync};setSkipAction(finish)
  }
