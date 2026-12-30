@@ -4285,21 +4285,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #egionDeck .pens{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(prefers-reduced-motion:reduce){#egionDeck button,#egionGlass #egionHead{transition:none}}
 #egionDeck button::before,#egionDeck button::after{content:none!important;display:none!important}
-#egionGuest:has(.gelyaWish){overflow:hidden;isolation:isolate;gap:1cqw;background:radial-gradient(ellipse at 50% 36%,#2d0829,#100517 46%,#040309 85%)}
-#egionGuest:has(.gelyaWish)>svg{width:30cqw;position:relative;animation:gelyaHover 4.4s ease-in-out infinite}
-#egionGuest:has(.gelyaWish)>div,#egionGuest .gelyaWish{position:relative}
+#egionGuest:has(.gelyaWish){display:block;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 36%,#2d0829,#100517 46%,#040309 85%)}
+/* Each layer has its own bounds, independent of subtitle wrapping. */
+#egionGuest:has(.gelyaWish)>svg{
+ position:absolute;inset:0 0 37%;margin:auto;width:30cqw;height:30cqw;
+ transform-origin:center;
+ animation:gelyaLift 11.6s ease-in-out -1s infinite,gelyaRoll 9.3s ease-in-out -1.2s infinite
+}
+@supports (animation-composition:add){
+ #egionGuest:has(.gelyaWish)>svg{
+  animation:gelyaLift 11.6s ease-in-out -1s infinite,gelyaGlide 17.3s ease-in-out -2.7s infinite,gelyaRoll 9.3s ease-in-out -1.2s infinite;
+  animation-composition:replace,add,replace
+ }
+}
+#egionGuest:has(.gelyaWish)>div{position:absolute;inset:63% 0 23%;display:grid;place-items:center;line-height:1.15;text-align:center;white-space:nowrap}
 #egionGuest .gelyaWish{text-shadow:0 0 .7cqw #ff62af99}
 #egionGuest .gelyaSky{position:absolute;inset:0;overflow:hidden;z-index:-1;mask-image:linear-gradient(transparent,#000 13%,#000 89%,transparent)}
 .gelyaSky i{position:absolute;bottom:-6cqw;left:var(--x);width:var(--size);aspect-ratio:1;animation:gelyaRise var(--time) linear var(--offset) infinite;opacity:0}
 .gelyaSky i:before{content:'';display:block;width:100%;height:100%;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 55C25 48 5 35 5 20C5 5 24 2 32 17C40 2 59 5 59 20C59 35 39 48 32 55Z' stroke='%23ff8dcc' stroke-width='3' fill='%23ff148a' fill-opacity='.16'/%3E%3Cpath d='M11 20Q12 13 19 13' fill='none' stroke='%23ffe0fa' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E");filter:drop-shadow(0 0 .16cqw #ff0084) drop-shadow(0 0 .38cqw #ff198c);animation:gelyaSway 2.8s ease-in-out var(--offset) infinite alternate}
 @keyframes gelyaRise{0%{transform:translateY(0);opacity:0}16%,78%{opacity:var(--light)}100%{transform:translateY(-74cqw);opacity:0}}
 @keyframes gelyaSway{from{transform:translateX(-1.3cqw) rotate(-13deg)}to{transform:translateX(1.3cqw) rotate(12deg)}}
-@keyframes gelyaHover{0%,100%{translate:0 .7cqw;rotate:-1.6deg}50%{translate:0 -1cqw;rotate:1.6deg}}
+@keyframes gelyaLift{
+ 0%,100%{translate:0 1.15cqw} 17%{translate:0 -1.55cqw} 31%{translate:0 .42cqw}
+ 46%{translate:0 -.86cqw} 65%{translate:0 1.32cqw} 81%{translate:0 -1.2cqw}
+}
+@keyframes gelyaGlide{
+ 0%,100%{translate:-2.2cqw 0} 27%{translate:2.55cqw 0} 46%{translate:-.85cqw 0}
+ 58%{translate:.35cqw 0} 73%{translate:-1.65cqw 0} 84%{translate:-.38cqw 0}
+}
+@keyframes gelyaRoll{
+ 0%,100%{rotate:-2.6deg} 25%{rotate:1.1deg} 43%{rotate:-.8deg} 72%{rotate:3.1deg}
+}
 @media(prefers-reduced-motion:reduce){
  #egionGuest:has(.gelyaWish)>svg,.gelyaSky i,.gelyaSky i:before{animation:none}
  .gelyaSky i{bottom:var(--rest);opacity:.48}
 }
-#egionGuest p.gelyaWish{margin:0;color:white;font:2.85cqw/1.2 EgionJost,sans-serif;width:89cqw;text-wrap:balance;text-align:center;min-height:6.84cqw;display:grid;place-items:center}
+#egionGuest:has(.gelyaWish)>p.gelyaWish{position:absolute;inset:78% 5% 3%;margin:0;color:white;font:2.85cqw/1.22 EgionJost,sans-serif;text-wrap:balance;text-align:center;display:grid;place-items:center;grid-template-columns:100%;contain:layout size}
 #egionGuest .gelyaPlay{pointer-events:auto;position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);background:#21081ff5;border:1px solid #ff88cb;border-radius:4cqw;color:white;padding:.7cqw 2cqw;box-shadow:0 0 1.3cqw #ff48b380;font:2.4cqw EgionJost,sans-serif;cursor:pointer}
 #egionDeck button[data-open]{color:var(--neon)}
 /* Key out the black matte on the small neon portraits before the card glow. */
