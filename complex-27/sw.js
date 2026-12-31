@@ -4,7 +4,7 @@ const CACHE='sif-complex27-pwa-cache-v1';
 const BASE=new URL(self.registration.scope);
 const HOME=new URL('index.html',BASE).href;
 const META=new URL('.sif-offline-sync-state',BASE).href;
-const CORE=['index.html','transfer.css','evac.js','sound.js','corner43.mp3','mission.js','manifest.webmanifest','pwa.css','pwa.js','pwa-icons/icon-192.png','pwa-icons/icon-512.png','pwa-icons/icon-maskable.png','images/office.jpg','images/office-sif.png','luxor.html','zuma.html'];
+const CORE=['index.html','transfer.css','evac.js','sound.js','corner43.mp3','giggle86.mp3','run86.mp3','static86.mp3','mission.js','manifest.webmanifest','pwa.css','pwa.js','pwa-icons/icon-192.png','pwa-icons/icon-512.png','pwa-icons/icon-maskable.png','images/office.jpg','images/office-sif.png','luxor.html','zuma.html'];
 const REQUIRED=CORE.filter(p=>!['zuma.html'].includes(p));
 const EXTRA=['images/complex-ambient.mp3','pwa-icons/SIF.ico'];
 let running=null;

@@ -385,6 +385,48 @@
         ease(room.gain,0,.84);break;
     }
   }
+  const clips86=new Map();
+  function load86(){
+    for(const k of ['run','giggle','static']){
+      if(clips86.has(k))continue;
+      clips86.set(k,null);
+      fetch(file(k+'86.mp3')).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+       .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>clips86.set(k,buffer)).catch(()=>clips86.delete(k));
+    }
+  }
+  const ready86=k=>!!clips86.get(k);
+  // Ten decimal digits on one intermittent carrier. Dot:dash:letter gap = 1:3:3.
+  function code86(){
+    const t=now()+.3,unit=.052,keys=gain(0,room),p=keys.gain;
+    const sequence=Array.from({length:10},()=>Math.floor(Math.random()*10));
+    let cursor=t;
+    for(const n of sequence){
+      for(let i=0;i<5;i++){
+        const dot=n<=5?i<n:i>=n-5;
+        const d=unit*(dot?1:3);
+        p.setValueAtTime(0,cursor);p.linearRampToValueAtTime(1,cursor+.009);
+        p.setValueAtTime(1,cursor+d-.012);p.linearRampToValueAtTime(0,cursor+d);
+        cursor+=d+unit;
+      }
+      cursor+=unit*2;
+    }
+    for(const [f,v] of [[83,.033],[166,.024],[332,.014],[498,.006]]){
+      const o=tone(f,'sine',gain(v,keys));o.start(t);o.stop(cursor+.05);
+    }
+    const a=ctx.createBufferSource(),g=gain(0,room);
+    a.buffer=clips86.get('static');a.loop=true;a.loopStart=.09;a.loopEnd=.61;
+    g.gain.linearRampToValueAtTime(.13,t);g.gain.setValueAtTime(.13,cursor);
+    g.gain.linearRampToValueAtTime(0,cursor+.46);
+    a.connect(g);a.start();a.stop(cursor+.5);
+    a.onended=()=>{a.disconnect();keys.disconnect();g.disconnect()};
+  }
+  function play86(k){
+    if(!active||!room||!ready86(k))return;
+    if(k==='static')return code86();
+    const a=ctx.createBufferSource(),g=gain(k==='run'?.8:.082,room);
+    a.buffer=clips86.get(k);a.connect(g);a.onended=()=>{a.disconnect();g.disconnect()};
+    a.start();
+  }
   function stop() {
     endSignal();
     cutFusion();
@@ -409,7 +451,7 @@
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
     active=true;paused=false;generation++;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
-    if(ctx){ctx.resume().catch(()=>{});setup()}
+    if(ctx){ctx.resume().catch(()=>{});setup();load86()}
     mix(true);music.currentTime=0;music.play().catch(()=>{});
   }
   function pause(flag) {
@@ -459,5 +501,5 @@
     }
     return ()=>{limiter.disconnect();out.disconnect()}
   }
-  window.sfx={signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
+  window.sfx={ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
 })();
