@@ -398,18 +398,18 @@
   let previousLaugh='',listenUntil87=0;
   function sample87(key,level,at){
     const a=ctx.createBufferSource(),g=gain(level,room);
-    a.buffer=clips86.get(key);a.connect(g);
+    a.buffer=clips86.get(key);if(key==='one'||key==='eight')a.playbackRate.value=.5;a.connect(g);
     a.onended=()=>{a.disconnect();g.disconnect()};
     a.start(at);
   }
   function play86(k){
     if(!active||!room||!ready86(k))return;
-    listenUntil87=now()+(k==='static'?11.65:k==='giggle'?3.45:5.65);
+    listenUntil87=now()+(k==='static'?23.3:k==='giggle'?3.45:5.65);
     mix(true);
     if(k==='static'){
       const sequence=Array.from({length:10},()=>Math.random()<.5?1:8);
       const start=now()+.06;
-      sequence.forEach((n,i)=>sample87(n===1?'one':'eight',.142,start+i*1.13));
+      sequence.forEach((n,i)=>sample87(n===1?'one':'eight',.142,start+i*2.26));
       return
     }
     if(k==='giggle'){
