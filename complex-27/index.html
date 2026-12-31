@@ -2536,7 +2536,7 @@ function padDraw32(){
  round(792,264,10,10,5,padOn32?'#9cfada':'#080c0e');
  padClock32=padTime32();padReading41=reading41();padKey32="";
  if(padOn32){
-  const {heat,water,running}=padState41(),load=mission27?.scaled(Math.floor(heat/3))??0;
+  const actual=padState41(),{running}=actual,{heat,water}=rushView90?.fake??actual,load=mission27?.scaled(Math.floor(heat/3))??0;
   const mint='#a3f6da',ice='#d6fff5',dim='#90bbb9',amber='#ffbf73',hot=heat>=100?'#ff8a6e':heat>=50?amber:mint;
   function label(s,x,y,size,color=ice,align='left'){
    c.fillStyle=color;c.textAlign=align;c.font='bold '+size+'px monospace';c.fillText(s,x,y);
@@ -2558,7 +2558,7 @@ function padDraw32(){
    for(let j=0;j<2;j++){
     const y=225+j*69;
     label(j?'Генераторы':'Трубы',116,y,25);
-    label('+'+(rushView90?.fake?.heat??heat)+' °C',722,y,32,hot,'right');
+    label('+'+heat+' °C',722,y,32,hot,'right');
     for(let i=0;i<50;i++){
      const v=clamp(heat/3-i,0,1);
      c.fillStyle='#21434a';c.fillRect(117+i*12.16,y+11,10,9);
@@ -2570,7 +2570,7 @@ function padDraw32(){
    label('Каждые 3 °C дают +'+(mission27?.factor??1)+'%',130,392,17,dim);
    label('+'+load+'%',702,384,39,hot,'right');
   }else{
-   const level=Math.floor(water/20),tail=water%20,small=water===4,blue='#75d9f9';
+   const level=Math.floor(water/20),tail=water%20,small=actual.water===4,blue='#75d9f9';
    label('ВОДА В БАКЕ',116,184,18,dim);
    round(116,198,217,161,9,'#061b23','#719799',2);
    for(let i=0;i<5;i++){
@@ -2581,15 +2581,15 @@ function padDraw32(){
     if(i===Math.ceil(water/20)-1){c.fillStyle=blue;c.fillRect(125,y+26-h,199,2)}
    }
    c.shadowColor='#00151d';c.shadowBlur=9;
-   label((rushView90?.fake?.water??water)+'%',225,295,54,ice,'center');c.shadowBlur=0;
-   label(level?level+' × 20%'+(tail?'  +  '+tail+'%':''):small?'Остаток 4%':'Бак пуст',224,393,19,dim,'center');
+   label(water+'%',225,295,54,ice,'center');c.shadowBlur=0;
+   label(level?level+' × 20%'+(tail?'  +  '+tail+'%':''):water?'Остаток '+water+'%':'Бак пуст',224,393,19,dim,'center');
    label('НАГРЕВ СИСТЕМ',365,184,18,dim);
-   label('+'+(rushView90?.fake?.heat??heat)+' °C',365,229,37,hot);
+   label('+'+heat+' °C',365,229,37,hot);
    label('20% воды  →  −50 °C',365,266,20);
    label(mission27?.mods.rush?'Сливов осталось: '+level:'Остаток 4%  →  −10 °C',365,294,18,small?amber:dim);
-   const ok=water>0&&running;
+   const ok=actual.water>0&&running;
    round(363,320,361,72,5,ok?'#1e5156':'#162f36',ok?blue:'#385058',2);
-   label(!water?'БАК ПУСТ':ok?(small?'СЛИТЬ 4%':'СЛИТЬ 20%'):'НЕТ СВЯЗИ',544,ok?351:365,25,ok?ice:dim,'center');
+   label(!actual.water?'БАК ПУСТ':ok?(small?'СЛИТЬ 4%':'СЛИТЬ 20%'):'НЕТ СВЯЗИ',544,ok?351:365,25,ok?ice:dim,'center');
    if(ok)label(heat?'Сейчас −'+Math.min(small?10:50,heat)+' °C':'Нагрев в норме',544,378,17,heat?mint:amber,'center');
   }
 
@@ -2781,7 +2781,7 @@ function padUpdate32(redraw=true){
   }
   else b.setAttribute('aria-pressed',String(i===padPage41));
  });
- padFace32.setAttribute('aria-label',padOn32?'Нагрев +'+heat+' °C, нагрузка +'+Math.floor(heat/3)+'%, вода '+water+'%':'Дисплей выключен');
+ padFace32.setAttribute('aria-label',padOn32&&rushView90?.fake?'Помехи в показаниях терминала':padOn32?'Нагрев +'+heat+' °C, нагрузка +'+Math.floor(heat/3)+'%, вода '+water+'%':'Дисплей выключен');
 }
 function padToggle32(){
  if(returning35)return;
@@ -3674,12 +3674,17 @@ function rushExposure90(m){
   }
   if(!bank07.classList.contains('reverse90'))bank07.classList.add('reverse90');
   if(state.fake&&t>=readUntil){state.fake=null;frame=-1}
-  if(!state.fake&&uses.read&&desk&&padOn32&&padPage41===1&&t>=at.read&&!danger&&!returning35){
-    uses.read--;readUntil=t+1;at.read=t+R(5,10)
+  if(!state.fake&&uses.read&&desk&&padOn32&&inspect.open&&inspect.classList.contains("tablet32")&&t>=at.read&&!danger&&!returning35){
+    uses.read--;readUntil=t+20;at.read=readUntil+R(10,18)
   }
   if(t<readUntil){
-    const n=Math.floor((t+1-readUntil)*14);
-    if(frame!==n){frame=n;state.fake={heat:Math.floor(R(0,600)),water:Math.floor(R(0,101)),frame:n}}
+    const n=Math.floor((t+20-readUntil)*14);
+    if(frame!==n){
+      frame=n;
+      // Each sample moves both gauges, even on consecutive unlucky rolls.
+      const prev=state.fake??m;
+      state.fake={heat:(prev.heat+Math.floor(R(78,523)))%600,water:(prev.water+Math.floor(R(16,86)))%101,frame:n}
+    }
   }
   if(uses.pan&&t>=at.pan&&!danger&&!m.ring&&sfx.pan90())uses.pan--;
   if(state.back&&(t-state.back.at>=5.6||Math.floor(m.evac*8)!==state.back.floor))state.back=null;
@@ -3696,7 +3701,7 @@ function rushExposure90(m){
   if(!slots.length)return;
   const fly=uses.fly&&t>=at.fly&&m.nextAttack-t>2;
   if(!fly&&(!uses.logo||t<at.logo))return;
-  const kind=fly?'fly':'logo',span=fly?1.32:2.6;
+  const kind=fly?'fly':'logo',span=fly?1.32:.37;
   const pool=slots.length>1?slots.filter(k=>k!==logoSlot):slots;
   logoSlot=pool[Math.floor(R(0,pool.length))];
   state.feed={kind,at:t,span,channel:logoSlot};uses[kind]--;
@@ -3710,11 +3715,22 @@ function cameraVision90(c,k,x,y,w,h){
  if(t<0||t>=1)return;
  c.save();c.globalCompositeOperation='source-over';c.filter='none';
  if(a.kind==='logo'){
-  const radius=h*.37;
-  c.translate(x+w*.5,y+h*.51);c.scale(radius/50,radius/50);
-  c.globalAlpha=(.07+.52*Math.pow(Math.sin(t*Math.PI*3),2))*Math.min(1,t*20,(1-t)*20);
+  const dt=t*a.span;
+  if(dt>.105&&dt<.295){c.restore();return}
+  const radius=h*.32;
+  c.beginPath();c.rect(x,y,w,h);c.clip();
+  for(let j=0;j<22;j++){
+    c.globalAlpha=.025+Math.random()*.09;
+    c.fillStyle=j%3?'#d2ffda':'#020807';
+    c.fillRect(x+Math.random()*w*.8,y+Math.random()*h,Math.random()*w*.62,1+Math.random()*h*.009)
+  }
+  c.translate(x+w*(.49+Math.random()*.02),y+h*.51);c.scale(radius/50,radius/50);
+  c.beginPath();
+  for(let j=-50;j<50;j+=4)c.rect(-52,j,104,2.2+Math.random()*1.7);
+  c.clip();
+  c.globalAlpha=dt>.29?.095:.145;
   function disc(Y,r,col){c.fillStyle=col;c.beginPath();c.arc(0,Y,r,0,Math.PI*2);c.fill()}
-  c.shadowColor='#b1ffe0';c.shadowBlur=6;
+  c.shadowBlur=0;
   disc(0,49,'#ebfff6');c.shadowBlur=0;c.fillStyle='#010304';
   c.beginPath();c.arc(0,0,49,-Math.PI/2,Math.PI/2,true);c.arc(0,24.5,24.5,Math.PI/2,-Math.PI/2,true);
   c.arc(0,-24.5,24.5,Math.PI/2,-Math.PI/2);c.fill();
