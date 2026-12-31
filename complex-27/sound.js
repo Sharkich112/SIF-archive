@@ -282,7 +282,7 @@
     if(ctx&&!force&&t-lastMix<.045)return;
     lastMix=t;
     const ring=clamp(state.ring), hum=clamp(state.hum), soft=state.reduced ? .65:1;
-    const a=(quiet77?0:1)*(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(fusionBus ? .13 : radioPending ? .21 : t<duckUntil ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
+    const a=(quiet77?0:1)*(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(fusionBus ? .13 : radioPending ? .21 : t<duckUntil||t<listenUntil87 ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
     if(musicBus) ease(musicBus.gain,a,.1);
     else if(decks){deckVolume=clamp(a*volume);if(!cross)decks[slot].audio.volume=deckVolume}
     else music.volume=clamp(a*volume);
@@ -387,45 +387,37 @@
   }
   const clips86=new Map();
   function load86(){
-    for(const k of ['run','giggle','static']){
+    for(const k of ['run','giggle','hush','echo','one','eight']){
       if(clips86.has(k))continue;
       clips86.set(k,null);
-      fetch(file(k+'86.mp3')).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+      fetch(file(k+(['run','giggle'].includes(k)?'86.mp3':'87.mp3'))).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
        .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>clips86.set(k,buffer)).catch(()=>clips86.delete(k));
     }
   }
-  const ready86=k=>!!clips86.get(k);
-  // Ten decimal digits on one intermittent carrier. Dot:dash:letter gap = 1:3:3.
-  function code86(){
-    const t=now()+.3,unit=.052,keys=gain(0,room),p=keys.gain;
-    const sequence=Array.from({length:10},()=>Math.floor(Math.random()*10));
-    let cursor=t;
-    for(const n of sequence){
-      for(let i=0;i<5;i++){
-        const dot=n<=5?i<n:i>=n-5;
-        const d=unit*(dot?1:3);
-        p.setValueAtTime(0,cursor);p.linearRampToValueAtTime(1,cursor+.009);
-        p.setValueAtTime(1,cursor+d-.012);p.linearRampToValueAtTime(0,cursor+d);
-        cursor+=d+unit;
-      }
-      cursor+=unit*2;
-    }
-    for(const [f,v] of [[83,.033],[166,.024],[332,.014],[498,.006]]){
-      const o=tone(f,'sine',gain(v,keys));o.start(t);o.stop(cursor+.05);
-    }
-    const a=ctx.createBufferSource(),g=gain(0,room);
-    a.buffer=clips86.get('static');a.loop=true;a.loopStart=.09;a.loopEnd=.61;
-    g.gain.linearRampToValueAtTime(.13,t);g.gain.setValueAtTime(.13,cursor);
-    g.gain.linearRampToValueAtTime(0,cursor+.46);
-    a.connect(g);a.start();a.stop(cursor+.5);
-    a.onended=()=>{a.disconnect();keys.disconnect();g.disconnect()};
+  const ready86=k=>k==='static'?!!clips86.get('one')&&!!clips86.get('eight'):!!clips86.get(k);
+  let previousLaugh='',listenUntil87=0;
+  function sample87(key,level,at){
+    const a=ctx.createBufferSource(),g=gain(level,room);
+    a.buffer=clips86.get(key);a.connect(g);
+    a.onended=()=>{a.disconnect();g.disconnect()};
+    a.start(at);
   }
   function play86(k){
     if(!active||!room||!ready86(k))return;
-    if(k==='static')return code86();
-    const a=ctx.createBufferSource(),g=gain(k==='run'?.8:.082,room);
-    a.buffer=clips86.get(k);a.connect(g);a.onended=()=>{a.disconnect();g.disconnect()};
-    a.start();
+    listenUntil87=now()+(k==='static'?11.65:k==='giggle'?3.45:5.65);
+    mix(true);
+    if(k==='static'){
+      const sequence=Array.from({length:10},()=>Math.random()<.5?1:8);
+      const start=now()+.06;
+      sequence.forEach((n,i)=>sample87(n===1?'one':'eight',.142,start+i*1.13));
+      return
+    }
+    if(k==='giggle'){
+      const pool=['giggle','hush','echo'].filter(x=>ready86(x)&&x!==previousLaugh);
+      previousLaugh=pool[Math.floor(Math.random()*pool.length)]||'giggle';
+      sample87(previousLaugh,.047,now());return
+    }
+    sample87(k,.44,now());
   }
   function stop() {
     endSignal();
@@ -451,7 +443,7 @@
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
     active=true;paused=false;generation++;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
-    if(ctx){ctx.resume().catch(()=>{});setup();load86()}
+    if(ctx){ctx.resume().catch(()=>{});setup();listenUntil87=0;previousLaugh="";load86()}
     mix(true);music.currentTime=0;music.play().catch(()=>{});
   }
   function pause(flag) {
