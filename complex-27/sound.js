@@ -296,7 +296,7 @@
     ease(low.frequency,44+hum*19,.18);ease(high.frequency,90+hum*42,.18);
     ease(wind.frequency,245+hum*425,.18);
     ease(whine.gain,Math.sqrt(ring)*soft,.13);
-    ease(maskMix.gain,state.mask?1:0,.3);
+    ease(maskMix.gain,state.mask?(t < digitsUntil89 ? .32 : 1):0,.3);
     if(state.mask&&t>=nextBreath&&score>0)breathe(clamp(state.danger));
   }
   function stopSpeech(){
@@ -387,29 +387,32 @@
   }
   const clips86=new Map();
   function load86(){
-    for(const k of ['run','giggle','hush','echo','one','eight']){
+    for(const k of ['run','giggle','hush','echo','digits']){
       if(clips86.has(k))continue;
       clips86.set(k,null);
-      fetch(file(k+(['run','giggle'].includes(k)?'86.mp3':'87.mp3'))).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+      fetch(file(k==='digits'?'digits89.mp3':k+(['run','giggle'].includes(k)?'86.mp3':'87.mp3'))).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
        .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>clips86.set(k,buffer)).catch(()=>clips86.delete(k));
     }
   }
-  const ready86=k=>k==='static'?!!clips86.get('one')&&!!clips86.get('eight'):!!clips86.get(k);
-  let previousLaugh='',listenUntil87=0;
-  function sample87(key,level,at){
+  const ready86=k=>k==='static'?!!clips86.get('digits'):!!clips86.get(k);
+  let previousLaugh='',listenUntil87=0,digitsUntil89=0;
+  function sample87(key,level,at,digit){
     const a=ctx.createBufferSource(),g=gain(level,room);
-    a.buffer=clips86.get(key);if(key==='one'||key==='eight')a.playbackRate.value=.5;a.connect(g);
+    a.buffer=clips86.get(key);if(key==='digits')a.playbackRate.value=.5;a.connect(g);
     a.onended=()=>{a.disconnect();g.disconnect()};
-    a.start(at);
+    // Each spoken digit occupies exactly 1.5 s at source speed, including the room tail.
+    if(key==='digits')a.start(at,digit*1.5,1.5);
+    else a.start(at);
   }
   function play86(k){
     if(!active||!room||!ready86(k))return;
+    if(k==="static")digitsUntil89=now()+22.65;
     listenUntil87=now()+(k==='static'?23.3:k==='giggle'?3.45:5.65);
     mix(true);
     if(k==='static'){
-      const sequence=Array.from({length:10},()=>Math.random()<.5?1:8);
+      const sequence=Array.from({length:10},()=>Math.floor(Math.random()*10));
       const start=now()+.06;
-      sequence.forEach((n,i)=>sample87(n===1?'one':'eight',.142,start+i*2.26));
+      sequence.forEach((n,i)=>sample87('digits',.19,start+i*2.26,n));
       return
     }
     if(k==='giggle'){
@@ -443,7 +446,7 @@
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
     active=true;paused=false;generation++;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
-    if(ctx){ctx.resume().catch(()=>{});setup();listenUntil87=0;previousLaugh="";load86()}
+    if(ctx){ctx.resume().catch(()=>{});setup();listenUntil87=digitsUntil89=0;previousLaugh="";load86()}
     mix(true);music.currentTime=0;music.play().catch(()=>{});
   }
   function pause(flag) {
