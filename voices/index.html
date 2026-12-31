@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Голосовой архив • СИФ 27</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--hot:#ff944e;--mute:#a0adb2;--line:#303b40}
+body{margin:0;background:radial-gradient(ellipse at 60% 15%,#182329,transparent 68%),#0a0f12;color:#f5f4ee;font:16px Arial,sans-serif;min-height:100vh}
+header,main{width:min(960px,91%);margin:auto}
+header,.row,.controls,.item,button,a{display:flex;align-items:center;gap:14px}
+header{height:82px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;color:var(--hot)}
+strong{font-size:21px;letter-spacing:2px}
+small,.mono,time,button,a{font: bold 12px/1.4 'Courier New',monospace;letter-spacing:1.3px;text-transform:uppercase}
+small,.mono{color:var(--mute)}
+.right{margin-left:auto}
+a,button{justify-content:center;cursor:pointer;color:inherit;text-decoration:none;border:1px solid #3b474d;border-radius:7px;background:#1b2429;height:42px;min-width:42px;padding:0 12px}
+button:hover,a:hover{color:var(--hot);border-color:var(--hot)}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+main{padding:clamp(26px,5vh,60px) 0}
+h1{font-size:clamp(31px,5vw,54px);letter-spacing:-.045em;margin:0 0 26px}
+section{background:linear-gradient(125deg,#1d282e,#12191d 75%);border:1px solid #3a484e;box-shadow:0 18px 50px #0003;border-radius:15px;padding:clamp(16px,3.4vw,34px)}
+#tag{color:var(--hot);display:flex;gap:10px;align-items:center}
+#tag:before{content:'';display:block;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px #ff944e66}
+h2{font-size:clamp(24px,4vw,35px);letter-spacing:-.03em;margin:13px 0 7px}
+#event{color:#bcc6ca;font-size:15px;line-height:1.4}
+#wave{position:relative;height:126px;margin:24px 0 18px;background:linear-gradient(#25363b52 1px,transparent 1px),linear-gradient(90deg,#25363b52 1px,transparent 1px),#0b1114;background-size:100% 25%,5% 100%;border:1px solid #344349;border-radius:7px;overflow:hidden}
+canvas,#seek{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#seek{opacity:0;cursor:pointer}
+#wave:focus-within{outline:2px solid var(--hot)}
+#play{background:var(--hot);border:0;color:#111;height:54px;width:54px;border-radius:50%}
+#play:hover{background:#ffb479}
+#play svg{fill:currentColor;stroke:none;width:24px;height:24px}
+time{font-size:15px;letter-spacing:0;color:#d9dfe0}
+#vol{width:100px;accent-color:var(--hot);cursor:pointer}
+#loop[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:20px}
+summary{cursor:pointer;color:#c5d1d6;font-size:15px}
+p{margin:14px 0 0;line-height:1.6;color:#d9dfe0}
+h3{margin:38px 0 14px;font-size:19px}
+#count{color:var(--mute);margin-left:9px}
+.item{width:100%;text-align:left;justify-content:flex-start;height:auto;min-height:66px;padding:14px 18px;letter-spacing:0;text-transform:none;font: bold 16px Arial;margin:7px 0;background:#12191d}
+.item.current{border-color:#775038;background:#251f1c}
+.current .mono,.current svg,#err{color:var(--hot)}
+@media(max-width:600px){header{height:66px;gap:9px}header small{font-size:10px}header .logo{width:30px}header a{font-size:0;gap:0}#vol{width:60px}.controls{gap:8px}#play{width:44px;height:44px}time{font-size:13px}#wave{height:102px}.item{font-size:14px;padding:12px;gap:9px}.item .right{display:none}.item svg{margin-left:auto}}
+@media(max-width:390px){#vol{display:none}}
+</style>
+<header>
+<svg class="logo" viewBox="0 0 40 40"><path d="M20 2 36 11v18l-16 9-16-9V11Z M12 26V14l8-4 8 4v12l-8 4z M20 10v20M4 11l16 9 16-9"/></svg>
+<strong>СИФ</strong><small>/ Комплекс №27</small>
+<a class="right" href="../complex-27/" aria-label="Открыть игру">Открыть игру<svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+</header>
+<main>
+<h1>Голосовой архив</h1>
+<section>
+<div class="row"><small id="tag"></small><small id="id" class="right"></small></div>
+<h2 id="title"></h2><div id="event"></div>
+<div id="wave"><canvas></canvas><input type="range" id="seek" min="0" max="1" step=".001" value="0" aria-label="Позиция воспроизведения"></div>
+<div class="controls">
+<button id="play" aria-label="Воспроизвести"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9Z"/></svg></button>
+<time>00:00 / 00:00</time>
+<input class="right" id="vol" aria-label="Громкость" type="range" min="0" max="1" step=".01" value="1">
+<button id="loop" aria-label="Повторять запись" aria-pressed="false" title="Повторять запись"><svg viewBox="0 0 24 24"><path d="M3 11V9a3 3 0 0 1 3-3h14l-3-3m3 3-3 3M21 13v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3"/></svg></button>
+<a id="save" title="Скачать MP3" aria-label="Скачать MP3" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
+</div>
+<div id="err" role="alert"></div>
+<details><summary>Текст сообщения</summary><p></p></details>
+</section>
+<h3>Все записи<span class="mono" id="count"></span></h3>
+<div id="list"></div><audio preload="auto"></audio>
+</main>
+<script src="tracks.js"></script>
+<script>
+const $=s=>document.querySelector(s),a=$('audio'),c=$('canvas'),g=c.getContext('2d'),seek=$('#seek'),play=$('#play');
+let current=-1,data,frame,ctx;
+const pad=n=>String(n).padStart(2,'0'),clock=n=>pad(Math.floor(n/60))+':'+pad(Math.floor(n%60));
+function draw(){
+ const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=w*d;c.height=h*d}
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const dur=a.duration||0,x=dur?w*a.currentTime/dur:0;
+ seek.value=x/w;seek.setAttribute('aria-valuetext',clock(a.currentTime));$('time').textContent=clock(a.currentTime)+' / '+clock(dur);
+ for(let i=0;i<w;i+=4){let peak=data?.[Math.floor(i/w*1200)]||0;
+ const y=Math.max(2,Math.min(h*.87,peak*h*1.07));g.fillStyle=i<x?'#ff944e':'#98afb7';g.fillRect(i,h/2-y/2,2.6,y)}
+ g.fillStyle='#ff944e';g.fillRect(Math.min(w-2,x),0,2,h)
+}
+function update(){
+ cancelAnimationFrame(frame);draw();if(!a.paused)frame=requestAnimationFrame(update)
+}
+function state(){
+ play.querySelector('path').setAttribute('d',a.paused?'M6 3v18l15-9Z':'M5 4h5v16H5zM14 4h5v16h-5z');
+ play.setAttribute('aria-label',a.paused?'Воспроизвести':'Пауза');update()
+}
+async function select(i){
+ current=i;const t=tracks[i];a.pause();data=null;$('#err').textContent='';
+ $('#tag').textContent=t.channel;$('#id').textContent='№ '+String(i+1).padStart(3,'0');$('#title').textContent=t.title;$('#event').textContent=t.event;$('p').textContent=t.transcript;
+ $('#save').href=a.src=t.src;$('#save').download='SIF-27-'+pad(i+1)+'.mp3';
+ document.querySelectorAll('.item').forEach((b,j)=>b.classList.toggle('current',i===j));state();
+ try{ctx??=new AudioContext();const buf=await ctx.decodeAudioData(await (await fetch(t.src)).arrayBuffer());if(i!==current)return;
+ const samples=buf.getChannelData(0);data=new Float32Array(1200);
+ for(let j=0;j<samples.length;j++){const k=Math.floor(j*1200/samples.length);data[k]=Math.max(data[k],Math.abs(samples[j]))}draw()
+ }catch{if(i===current)draw()}
+}
+function toggle(){if(a.paused)a.play().catch(e=>{if(e.name!=='AbortError')$('#err').textContent='Не удалось воспроизвести запись.'});else a.pause()}
+$('#count').textContent=pad(tracks.length);
+tracks.forEach((t,i)=>{const b=document.createElement('button');b.className='item';b.innerHTML='<span class="mono">'+pad(i+1)+'</span><span></span><small class="right"></small><svg viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg>';b.children[1].textContent=t.title;b.children[2].textContent=t.channel;b.onclick=()=>{if(i!==current)select(i);toggle()};$('#list').append(b)})
+play.onclick=toggle;$('#vol').oninput=e=>a.volume=+e.target.value;
+$('#loop').onclick=e=>e.currentTarget.setAttribute('aria-pressed',a.loop=!a.loop);
+seek.oninput=()=>{if(a.duration)a.currentTime=seek.value*a.duration;draw()};
+a.onplay=a.onpause=a.onended=state;a.onloadedmetadata=a.onseeked=draw;a.onerror=()=>$('#err').textContent='Запись недоступна. Обновите страницу.';
+new ResizeObserver(draw).observe(c);select(0)
+</script></html>
