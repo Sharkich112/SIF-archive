@@ -82,6 +82,23 @@
     if(cross)decks[1-slot].audio.play().catch(()=>{});
   }
   let fadeAt=null;
+  let stereo90=null;
+  function resetPan90(){
+    if(!stereo90)return;
+    const p=stereo90.pan,t=now();
+    p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.024);
+  }
+  function pan90(){
+    if(!stereo90||!active||paused)return false;
+    const p=stereo90.pan,t=now(),side=Math.random()<.5?-1:1;
+    p.cancelScheduledValues(t);p.setValueAtTime(0,t);
+    for(let i=0;i<24;i++){
+      const sign=i%2?-side:side,at=t+i*.825;
+      p.linearRampToValueAtTime(sign*.97,at+.12);
+      p.setValueAtTime(sign*.97,at+.825);
+    }
+    p.linearRampToValueAtTime(0,t+20);return true;
+  }
   function init(rush) {
     music=new Audio();radio=new Audio();
     music.preload='auto';radio.preload='auto';
@@ -93,7 +110,10 @@
     const limiter=ctx.createDynamicsCompressor();
     limiter.threshold.value=-10;limiter.knee.value=9;limiter.ratio.value=8;
     limiter.attack.value=.003;limiter.release.value=.17;limiter.connect(ctx.destination);
-    master=gain(volume,limiter);
+    if(rush&&ctx.createStereoPanner){
+      stereo90=ctx.createStereoPanner();stereo90.connect(limiter);
+    }
+    master=gain(volume,stereo90||limiter);
     // Media elements avoid decoding the entire seven-minute track up front.
     if(location.protocol!=='file:'||music.src.startsWith('data:')) {
       for(const player of [music,radio]) {
@@ -423,6 +443,7 @@
     sample87(k,.44,now());
   }
   function stop() {
+    resetPan90();
     endSignal();
     cutFusion();
     active=false;paused=false;generation++;
@@ -496,5 +517,5 @@
     }
     return ()=>{limiter.disconnect();out.disconnect()}
   }
-  window.sfx={ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
+  window.sfx={pan90,resetPan90,ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
 })();

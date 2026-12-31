@@ -250,7 +250,7 @@
     f+=.006*Math.sin(Math.PI*f)*Math.sin(24*f+r.offset)-(.012+.009*(r.id%3)/2)*lag;
     return clamp(f);
   }
-  function locate(r,t){
+  function locate(r,t,rewind=0){
     if(t<(r.depart??r.start))return [r.nodes[0][0],r.nodes[0][1],0,0];
     let f=progress(r,t),escort=0;
     const buddy=r.partner;
@@ -265,7 +265,7 @@
       f+=(follow-f)*escort;
     }
     const hit=r.yellow;
-    let d=clamp(f)*r.len;
+    let d=Math.max(0,clamp(f)*r.len-rewind);
     const hurt=hit!==undefined&&t>=hit&&t<r.recovery;
     const wobble=hurt?Math.sin((t-hit)/(r.recovery-hit)*Math.PI):0;
     d=Math.min(r.len,Math.max(0,d+wobble*5*Math.sin(71*t+2*r.offset)));
@@ -886,7 +886,7 @@
       if(e.whiteAt)show(this.whiteRoute,this.whiteFlight);
       c.restore();
     }
-    draw(canvas,progress,remaining,now,episode=null,backdrop=null,fusion=null){
+    draw(canvas,progress,remaining,now,episode=null,backdrop=null,fusion=null,reverse=null){
       const c=canvas.getContext('2d');
       const p=clamp(Number(progress)||0)*8;
       const k=Math.floor(p),t=p-k,final=k===8,floor=final?-7:k-6;
@@ -931,7 +931,13 @@
         }
         if(k===7)for(const r of list)if(t>=r.end&&r.dead===Infinity)escaped++;
         const icons=[],trails=new Map();
-        for(const {r,pos,side,lag} of crowd(list,t)){
+        // Only the rendered path rewinds. Real evacuation, casualties and AI always use locate(r,t).
+        const age90=this.rush&&reverse?.floor===k?now-reverse.at:-1;
+        const offset90=u=>u<=0||u>=5.6?0:Math.sin(Math.PI*u/5.6)**2;
+        for(const {r,pos:actual,side,lag} of crowd(list,t)){
+          const reverse90=age90>0&&age90<5.6&&(r.id+reverse.salt)%11<3&&t<r.dead&&!(t>=r.yellow&&t<r.recovery);
+          const span90=reverse90?Math.min(136,r.len*.24)*Math.min(1,Math.max(0,(Math.min(r.end,r.dead)-t)/.06))*(r.id%3+5)/7:0;
+          const pos=reverse90?locate(r,t,span90*offset90(age90)):actual;
           const [px,py,vx,vy]=pos;
           const x=px-vy*side-vx*lag,y=py+vx*side-vy*lag;
           if(t>=r.dead){
@@ -947,7 +953,7 @@
           }
           const hurt=t>=r.yellow&&t<r.recovery;
           if(hurt)injured++;
-          const [tx,ty]=locate(r,Math.max(r.start,t-.015));
+          const [tx,ty]=reverse90?locate(r,Math.max(r.start,t-.005),span90*offset90(age90-.26)):locate(r,Math.max(r.start,t-.015));
           const x0=tx+x-px,y0=ty+y-py;
           const kind=hurt?'blind':r.role;
           const trail=hurt?'#b47524':kind==='guard'?'#3e94bd':kind==='wounded'?'#b67043':'#297960';
