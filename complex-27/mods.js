@@ -116,5 +116,6 @@ panel.onkeydown=e=>{
  e.preventDefault();e.stopPropagation()
 };
 new MutationObserver(()=>{if(!panel.hidden&&(form.hidden||screen.hidden))close()}).observe(screen,{attributes:true,subtree:true,attributeFilter:['hidden']});
+window.incidentMods={groups,change(id){select(id);paint()},reset(){choices.clear();paint()}};
 paint();
 })();
