@@ -177,6 +177,39 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
  #body .lever{width:9cqw;height:5.2cqw;padding:0 .7cqw}
  .lever:after{width:3.1cqw;height:3.1cqw}
 }
+#device{position:absolute;inset:0}
+#marble{display:none;pointer-events:none;position:absolute;inset:1% .6% 2.2%;overflow:hidden;border-radius:4% / 7%}
+.hot #device{animation:driftPad 6.4s ease-in-out infinite}
+@keyframes driftPad{
+ 0%,100%{transform:translate3d(0,0,0)}
+ 26%{transform:translate3d(.35%,-1.05%,0) rotate(.36deg)}
+ 52%{transform:translate3d(.68%,-.16%,0) rotate(-.14deg)}
+ 76%{transform:translate3d(.2%,.82%,0) rotate(-.38deg)}
+}
+.hot #page{--mint:#fff;--ink:#f7f7f7;--dim:#ccc}
+.hot #case{filter:grayscale(1) contrast(1.14) drop-shadow(0 1.1cqw 1.5cqw #000c)}
+.hot #marble{display:block;opacity:.31}
+#marble canvas{position:absolute;left:-18%;top:-23%;width:136%;height:146%;animation:liquidPad 14s ease-in-out alternate infinite}
+#marble canvas+canvas{animation:liquidMist 10s ease-in-out alternate infinite;opacity:.32}
+@keyframes liquidPad{from{transform:translate3d(-9%,6%,0) scale(1.04)}to{transform:translate3d(9%,-7%,0) scale(1.2)}}
+@keyframes liquidMist{from{transform:translate3d(10%,-9%,0) scale(1.15);opacity:.16}to{transform:translate3d(-9%,10%,0);opacity:.78}}
+.hot #screen{background:linear-gradient(105deg,#070707c9,#0d0d0d44 74%,#05050566);box-shadow:inset 0 0 2cqw #000,0 0 0 1px #9997}
+.hot #pane{background:repeating-linear-gradient(#fff0 0 2px,#0002 2px 3px);text-shadow:0 1px 3px black}
+.hot #bar,.hot #bottom{border-color:#fff4}
+.hot #bar strong,.hot #current,.hot #body article b{color:var(--a)}
+.hot #body button[aria-pressed],.hot #body article,.hot #back,.hot #body button:not([aria-pressed]){color:#f6f6f6;border-color:#aaa6;background:linear-gradient(115deg,#161616df,#05050585)}
+.hot #body small{color:#dedede}
+.hot #body svg{color:#eee}
+.hot #body .lever{border-color:#aaa8;background:#080808}
+.hot #body .lever:after{background:#aaa}
+.hot #body button[aria-pressed=true]{border-color:#d6d6d6aa;background:linear-gradient(110deg,#484848a6,#131313bf)}
+.hot #body [aria-pressed=true] .lever{background:#555;border-color:#fff}
+.hot #body [aria-pressed=true] .lever:after{background:white;box-shadow:0 0 1cqw #fffa}
+.hot #page #pane button:hover{border-color:white;background-color:#444;box-shadow:inset 0 0 0 1px #fff3}
+.hot #powerPad:hover{background:#fff2;box-shadow:0 0 1em #fff3}
+.hot #page[data-view="2"] #body article{border-left:.42cqw solid var(--a)}
+.hot #page[data-view="2"] #body svg{width:7.8cqw;height:7.8cqw;align-self:center}
+@media(aspect-ratio < 3/4){#marble{inset:.6% 1% .6% 2.2%;border-radius:7% / 4%}}
 </style>
 <div id="stage"><canvas id="rush" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="office"><div class="aspect">
 <div id="room"><div id="glass"><div class="lock">${mark}</div>
@@ -189,9 +222,10 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.108</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.109</footer></div>
 <section id="page" hidden aria-labelledby="padTitle">
- <canvas id="case" width="1680" height="992" aria-hidden="true"></canvas>
+ <div id="device"><canvas id="case" width="1680" height="992" aria-hidden="true"></canvas>
+ <div id="marble" aria-hidden="true"><canvas width="256" height="144"></canvas><canvas width="256" height="144"></canvas></div>
  <button id="powerPad" aria-label="Закрыть планшет"></button>
  <div id="screen"><div id="pane">
   <div id="bar"><strong>СИФ / 27</strong><span>АВТОНОМНОЕ ПИТАНИЕ</span><time></time><svg viewBox="0 0 52 21" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="45" height="19" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M48 6h4v9h-4zM5 5h7v11H5zm10 0h7v11h-7zm10 0h7v11h-7zm10 0h7v11h-7z"/></svg></div>
@@ -199,7 +233,7 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
   <div id="tabs"></div><div id="body"></div>
   <div id="bottom"><button id="back">← Назад</button><span id="current"></span></div>
  </div></div>
-</section>
+</div></section>
 </div><div id="curtain" aria-hidden="true"></div></div>`;
 const q=s=>root.querySelector(s),stage=q('#stage'),nav=q('#ui nav'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
 const glyph={
@@ -243,10 +277,8 @@ q('#sound').onclick=sound;
 let changing=false,firstFrame;
 const loaded=new Promise(done=>{firstFrame=done});
 async function cut(change,needRush=false){
- if(changing||leaving)return;
  if(!on('motionToggle')){change();return}
  const veil=q('#curtain');
- changing=true;stage.classList.add('changing');
  try{
   const fade=veil.animate([{opacity:0},{opacity:1}],{duration:125,easing:'ease-in',fill:'forwards'});
   await fade.finished;
@@ -257,11 +289,15 @@ async function cut(change,needRush=false){
   veil.style.opacity='0';
   await veil.animate([{opacity:1},{opacity:0}],{duration:175,easing:'ease-out'}).finished
  }finally{
-  veil.style.opacity='0';stage.classList.remove('changing');changing=false
+  veil.style.opacity='0'
  }
 }
 function mode(){
- cut(()=>{api.change('rush');sync();if(!page.hidden){if(page.dataset.view==='2')mods();else padStatus()}},!window.shiftOptions().rush)
+ if(changing||leaving)return;
+ const swap=()=>cut(()=>{api.change('rush');sync()},!window.shiftOptions().rush);
+ if(!page.hidden)return travel(null,swap);
+ changing=true;stage.classList.add('changing');
+ return swap().finally(()=>{stage.classList.remove('changing');changing=false})
 }
 root.querySelectorAll('#mode button').forEach(b=>b.onclick=mode);
 function select(i){index=i;items.forEach((b,j)=>b.classList.toggle('sel',i===j))}
@@ -335,7 +371,7 @@ function icon([,,,key,tag]){
 }
 let padClock;
 function updateClock(){q('#bar time').textContent=new Date().toTimeString().slice(0,5)}
-async function travel(i){
+async function travel(i,swap){
  if(changing||leaving)return;
  changing=true;stage.classList.add('changing');
  const opening=i!=null,fx=on('motionToggle'),out={transform:'translate3d(calc(-50vw - 55%),0,0) rotate(-3deg)'},home={transform:'translate3d(0,0,0) rotate(0deg)'};
@@ -358,7 +394,7 @@ async function travel(i){
    clearInterval(padClock);
    if(fx)await page.animate([home,out],{duration:330,easing:'cubic-bezier(.58,0,.78,.42)'}).finished;
    page.hidden=true;stage.classList.remove('panel');nav.hidden=false;
-   if(fx)await buttons(false);
+   await Promise.all([swap?.(),fx&&buttons(false)]);
    items[index].focus({preventScroll:true})
   }
  }finally{stage.classList.remove('changing');changing=false}
@@ -417,6 +453,7 @@ function show(i){
  }
 }
 function openPanel(i){
+ decoratePad();
  nav.hidden=true;page.hidden=false;page.dataset.view=i;body.className='';padStatus();body.replaceChildren();tabs.replaceChildren();body.scrollTop=0;
  q('h2').textContent=items[i].getAttribute('aria-label');
  if(i===1){
@@ -442,7 +479,7 @@ root.addEventListener('pointerover',e=>{
 function keys(e){
  if(changing){e.preventDefault();e.stopImmediatePropagation();return}
  if(leaving||$('sifPwaGuide')?.hidden===false)return;
- if(!page.hidden){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();back()}return}
+ if(!page.hidden){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)mode();return}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();back()}return}
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){select((index+(e.key==='ArrowDown'?1:3))%4);items[index].focus()}
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')mode();
  else if(e.key==='Enter'&&!root.activeElement)show(index);
@@ -461,6 +498,29 @@ function sendPan(){
 stage.onpointerdown=stage.onpointermove=e=>{const r=q('#frame').getBoundingClientRect();tx=Math.max(-1,Math.min(1,1-2*(e.clientX-r.left)/r.width));ty=Math.max(-1,Math.min(1,1-2*(e.clientY-r.top)/r.height));sendPan()};
 stage.onpointercancel=stage.onpointerleave=()=>{tx=ty=0;sendPan()};
 // Rasterize once. Only opacity and transforms change during playback.
+function flow(field,t){
+  const {sin,cos}=Math;
+  const ctx=field.getContext('2d',{alpha:false}),pixels=ctx.createImageData(field.width,field.height);
+  const w=field.width,h=field.height,buf=pixels.data;
+  for(let j=0,p=0;j<h;j++){
+   const v=(j/h-.45)*5;
+   for(let i=0;i<w;i++,p+=4){
+    const u=(i/w-.69)*5*w/h;
+    const a=u+.72*sin(1.42*v+.52*t)+.32*sin(2*u-v-.29*t);
+    const b=v+.83*cos(a*1.6-.41*t)+.34*sin(u+v*1.9+.43*t);
+    const f=2.7*a+2.35*sin(2*b+t*.32)+1.4*cos(2*a-b+t*.3)+.45*sin(4*b+3*a)+.16*cos(8*b-5*a);
+    const z=.5+.46*sin(f)+.08*cos(3*f+.5)+.043*sin(f*9);
+    buf[p]=buf[p+1]=buf[p+2]=12+230*z*z;buf[p+3]=255
+   }
+  }
+  ctx.putImageData(pixels,0,0)
+ }
+let marbleReady=false;
+function decoratePad(){
+ if(marbleReady||!window.shiftOptions().rush)return;
+ root.querySelectorAll('#marble canvas').forEach((layer,i)=>flow(layer,2+i*4));
+ marbleReady=true
+}
 function abyss(sign,ink,mist){
  const {sin,cos,PI}=Math,tau=PI*2;
  let seed=336;
@@ -495,22 +555,6 @@ function abyss(sign,ink,mist){
   d[j]=d[j+1]=d[j+2]=v
  }
  c.putImageData(tex,0,0);
- function flow(field,t){
-  const ctx=field.getContext('2d',{alpha:false}),pixels=ctx.createImageData(field.width,field.height);
-  const w=field.width,h=field.height,buf=pixels.data;
-  for(let j=0,p=0;j<h;j++){
-   const v=(j/h-.45)*5;
-   for(let i=0;i<w;i++,p+=4){
-    const u=(i/w-.69)*5*w/h;
-    const a=u+.72*sin(1.42*v+.52*t)+.32*sin(2*u-v-.29*t);
-    const b=v+.83*cos(a*1.6-.41*t)+.34*sin(u+v*1.9+.43*t);
-    const f=2.7*a+2.35*sin(2*b+t*.32)+1.4*cos(2*a-b+t*.3)+.45*sin(4*b+3*a)+.16*cos(8*b-5*a);
-    const z=.5+.46*sin(f)+.08*cos(3*f+.5)+.043*sin(f*9);
-    buf[p]=buf[p+1]=buf[p+2]=12+230*z*z;buf[p+3]=255
-   }
-  }
-  ctx.putImageData(pixels,0,0)
- }
  flow(ink,0);flow(mist,4)
 }
 function painter(draw,port=self,software=false){
@@ -697,7 +741,7 @@ function prepare(){
  window.addEventListener('resize',resize);
  try{
   if(!window.Worker||!window.OffscreenCanvas||!q('#rush').transferControlToOffscreen)return fallback();
-  const url=URL.createObjectURL(new Blob(['('+painter.toString()+')('+abyss.toString()+')'],{type:'text/javascript'}));
+  const url=URL.createObjectURL(new Blob([flow.toString()+';('+painter.toString()+')('+abyss.toString()+')'],{type:'text/javascript'}));
   try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
   worker.onmessage=e=>e.data==='lost'?fallback():ready();
   worker.onerror=fallback;
