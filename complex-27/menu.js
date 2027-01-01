@@ -23,6 +23,8 @@ root.innerHTML=`
 #office{position:absolute;inset:0;background:#020406;overflow:hidden;--a:#a6e2f5;--rgb:116,201,246;}
 .showRush #office{visibility:hidden}
 #curtain{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:10}
+#frame{z-index:11}
+#stage.changing #frame{pointer-events:none}
 #stage.changing #curtain{pointer-events:auto}
 .hot #ui{touch-action:pinch-zoom}
 #ui{transform:translateZ(0)}
@@ -124,7 +126,7 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.97</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.98</footer></div>
 <div id="page" hidden><div class="micro">СИФ / КОМПЛЕКС №27</div><h2></h2><div id="tabs"></div><div id="body"></div><button id="back">← Назад</button></div>
 </div><div id="curtain" aria-hidden="true"></div></div>`;
 const q=s=>root.querySelector(s),stage=q('#stage'),ui=q('#ui'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
@@ -408,8 +410,8 @@ function painter(draw,port=self,software=false){
   const A=[-.05+.09*a,.02-.06*a,1+.12*a];
   const B=p<.55?[.04-.06*b,-.03+.06*b,1.1-.1*b,.08+.53*b]:[-.02-.03*b,.03-.03*b,1+.18*b,.61+.27*b];
   const u=Math.min(w,h*16/9),mobile=w<=h,size=u*(mobile?.66:.53)*(.97+.055*oscillate(t,26));
-  // Shift the distant liquid less than the foreground disk.
-  A[0]+=.009*dx;A[1]+=.011*dy;B[0]+=.018*dx;B[1]+=.021*dy;
+  // Move the two liquid layers farther than the disk, within their 12% margins.
+  A[0]+=.044*dx;A[1]+=.042*dy;B[0]+=.068*dx;B[1]+=.058*dy;
   const cx=.2+dx*(mobile?.018:.034),cy=(mobile?0:-.0275)+dy*.022;
   const angle=(t/52-1/15)*Math.PI*2;
   if(gpu)gpu(A,B,w,h,u,size,angle,cx,cy);
