@@ -20,8 +20,11 @@ root.innerHTML=`
 .aspect{position:absolute;width:min(100vw,177.7778vh);aspect-ratio:16/9;left:50%;top:50%;transform:translate(-50%,-50%);container-type:inline-size}
 #room{width:110%;aspect-ratio:1670/941;position:absolute;left:15%;top:-5%;background:url(images/office-sif.png) center/100% 100% no-repeat;will-change:transform;transition:filter .6s}
 #room:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,rgba(var(--rgb),.1),transparent 46%);pointer-events:none}
-#office{position:absolute;inset:0;background:#020406;will-change:opacity;overflow:hidden;--a:#a6e2f5;--rgb:116,201,246;transition:opacity 1.6s cubic-bezier(.42,0,.42,1)}
-.showRush #office{opacity:0}
+#office{position:absolute;inset:0;background:#020406;overflow:hidden;--a:#a6e2f5;--rgb:116,201,246;}
+.showRush #office{visibility:hidden}
+#curtain{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:10}
+#stage.changing #curtain{pointer-events:auto}
+.hot #ui{touch-action:pinch-zoom}
 #ui{transform:translateZ(0)}
 #title path,.micro,#name{transition:color .75s,stroke .85s}
 
@@ -67,8 +70,7 @@ nav button.sel:before{width:1.25cqw}
 footer{position:absolute;left:5%;right:4.8%;bottom:4.15%;display:flex;align-items:center;gap:3cqw}
 footer.micro{font-size:.72cqw;color:#72818b;letter-spacing:.12cqw}
 footer i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffffff20,transparent)}
-#page{position:absolute;inset:0;background:linear-gradient(90deg,#030608fa,#04090dfa 50%,#0306079c);padding:5% 7%;display:flex;flex-direction:column;gap:1.55cqw;animation:show .3s ease}
-@keyframes show{from{opacity:0;transform:translateX(-1%)}}
+#page{position:absolute;inset:0;background:linear-gradient(90deg,#030608fa,#04090dfa 50%,#0306079c);padding:5% 7%;display:flex;flex-direction:column;gap:1.55cqw}
 h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transform:uppercase}
 #body{overflow:auto;scrollbar-color:#506974 #0b1115;max-width:76cqw;flex:1;font-size:1.48cqw;line-height:1.52;color:#bdcbd3;padding:.5cqw 1cqw .5cqw .3cqw;overscroll-behavior:contain}
 #body button,#back,#tabs button{display:block;padding:.68cqw 0;font-size:1.45cqw}
@@ -122,9 +124,9 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.96</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.97</footer></div>
 <div id="page" hidden><div class="micro">СИФ / КОМПЛЕКС №27</div><h2></h2><div id="tabs"></div><div id="body"></div><button id="back">← Назад</button></div>
-</div></div>`;
+</div><div id="curtain" aria-hidden="true"></div></div>`;
 const q=s=>root.querySelector(s),stage=q('#stage'),ui=q('#ui'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
 const glyph={
  I:'M1.5 0V10',N:'M0 10V0L8 10V0',C:'M8 0H1.5L0 1.5V8.5L1.5 10H8',D:'M0 0H6L8 2V8L6 10H0Z',E:'M8 0H0V10H8M0 5H6',T:'M0 0H8M4 0V10',
@@ -164,13 +166,32 @@ function sync(){
 }
 function sound(){$('soundToggle').click();sync()}
 q('#sound').onclick=sound;
+let changing=false,firstFrame;
+const loaded=new Promise(done=>{firstFrame=done});
+async function cut(change,needRush=false){
+ if(changing||leaving)return;
+ if(!on('motionToggle')){change();return}
+ const veil=q('#curtain');
+ changing=true;stage.classList.add('changing');
+ try{
+  const fade=veil.animate([{opacity:0},{opacity:1}],{duration:125,easing:'ease-in',fill:'forwards'});
+  await fade.finished;
+  veil.style.opacity='1';fade.cancel();
+  if(needRush&&!prepared)await loaded;
+  change();
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+  veil.style.opacity='0';
+  await veil.animate([{opacity:1},{opacity:0}],{duration:175,easing:'ease-out'}).finished
+ }finally{
+  veil.style.opacity='0';stage.classList.remove('changing');changing=false
+ }
+}
 function mode(){
- api.change('rush');sync();
-
+ cut(()=>{api.change('rush');sync();if(!page.hidden)mods()},!window.shiftOptions().rush)
 }
 root.querySelectorAll('#mode button').forEach(b=>b.onclick=mode);
 function select(i){index=i;items.forEach((b,j)=>b.classList.toggle('sel',i===j))}
-function back(){page.hidden=true;ui.hidden=false;items[index].focus({preventScroll:true})}
+function back(){cut(()=>{page.hidden=true;ui.hidden=false;items[index].focus({preventScroll:true})})}
 q('#back').onclick=back;
 function make(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 function toggle(label,description,state,action){
@@ -184,7 +205,7 @@ function mods(){
  tabs.replaceChildren();body.replaceChildren();body.scrollTop=0;
  if(window.shiftOptions().rush){
   make(body,'p','«Час пик» запускается без дополнительных модификаторов.');
-  make(body,'button','Перейти в «Последние минуты» →').onclick=()=>{mode();mods()};return
+  make(body,'button','Перейти в «Последние минуты» →').onclick=mode;return
  }
  ['Сложнее','Легче'].forEach((label,i)=>{
   const b=make(tabs,'button',label+' · '+api.groups[i].length);
@@ -197,13 +218,16 @@ function mods(){
  })
 }
 function show(i){
- if(leaving)return;
+ if(leaving||changing)return;
+ if(i)return cut(()=>openPanel(i));
  if(!i){
-  leaving=true;clearTimeout(stopTimer);cancelAnimationFrame(resizeFrame);window.removeEventListener("resize",resize);stage.classList.add('exit');host.inert=true;paused.forEach(e=>e.inert=false);
+  leaving=true;cancelAnimationFrame(panFrame);panFrame=0;cancelAnimationFrame(resizeFrame);window.removeEventListener("resize",resize);stage.classList.add('exit');host.inert=true;paused.forEach(e=>e.inert=false);
   if(!on('powerControl'))$('powerControl').click();
   setTimeout(()=>{cancelAnimationFrame(anim);worker?.terminate();host.remove();document.removeEventListener('keydown',keys,true);document.documentElement.classList.remove('incident-open')},420);
   return
  }
+}
+function openPanel(i){
  ui.hidden=true;page.hidden=false;body.replaceChildren();tabs.replaceChildren();body.scrollTop=0;
  q('h2').textContent=items[i].getAttribute('aria-label');
  if(i===1){
@@ -213,7 +237,7 @@ function show(i){
  }else if(i===2)mods();
  else{
   toggle('Звук','',()=>on('soundToggle'),sound);
-  toggle('Параллакс','Движение камеры в главном меню',()=>parallax,()=>{parallax=!parallax;try{localStorage.setItem('incidentPan',parallax?'1':'0')}catch{}});
+  toggle('Параллакс','Движение камеры в главном меню',()=>parallax,()=>{parallax=!parallax;sendPan();try{localStorage.setItem('incidentPan',parallax?'1':'0')}catch{}});
   toggle('Визуальные эффекты','',()=>on('motionToggle'),()=>$('motionToggle').click());
   const install=$('sifPwaInstall');
   if(install&&!matchMedia('(display-mode: standalone)').matches)make(body,'button','Установить игру ↗').onclick=()=>install.click()
@@ -226,6 +250,7 @@ root.addEventListener('pointerover',e=>{
  if(e.pointerType!=='touch'&&button&&!button.contains(e.relatedTarget))document.dispatchEvent(new Event('incident-hover'))
 });
 function keys(e){
+ if(changing){e.preventDefault();e.stopImmediatePropagation();return}
  if(leaving||$('sifPwaGuide')?.hidden===false)return;
  if(!page.hidden){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();back()}return}
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){select((index+(e.key==='ArrowDown'?1:3))%4);items[index].focus()}
@@ -235,8 +260,16 @@ function keys(e){
  e.preventDefault();e.stopImmediatePropagation()
 }
 const room=q('#room'),dust=q('#dust').getContext('2d'),motes=Array.from({length:60},()=>[Math.random()*1280,Math.random()*720,Math.random(),Math.random()*6]);
-stage.onpointermove=e=>{const r=q('#frame').getBoundingClientRect();tx=Math.max(-1,Math.min(1,1-2*(e.clientX-r.left)/r.width));ty=Math.max(-1,Math.min(1,1-2*(e.clientY-r.top)/r.height))};
-stage.onpointerleave=()=>{tx=ty=0};
+let panFrame;
+function sendPan(){
+ if(!prepared||leaving||!stage.classList.contains('hot')||panFrame)return;
+ panFrame=requestAnimationFrame(()=>{
+  panFrame=0;
+  if(!leaving)worker.postMessage({pan:[parallax?tx:0,parallax?ty:0]})
+ })
+}
+stage.onpointerdown=stage.onpointermove=e=>{const r=q('#frame').getBoundingClientRect();tx=Math.max(-1,Math.min(1,1-2*(e.clientX-r.left)/r.width));ty=Math.max(-1,Math.min(1,1-2*(e.clientY-r.top)/r.height));sendPan()};
+stage.onpointercancel=stage.onpointerleave=()=>{tx=ty=0;sendPan()};
 // Rasterize once. Only opacity and transforms change during playback.
 function abyss(sign,ink,mist){
  const {sin,cos,PI}=Math,tau=PI*2;
@@ -351,29 +384,35 @@ function painter(draw,port=self,software=false){
    gl.uniform1i(loc(['disk','ink','mist'][i]),i)
   });
   const fa=loc('flowA'),fb=loc('flowB'),pose=loc('pose'),aspect=loc('aspect');
-  return (a,b,w,h,u,diameter,angle)=>{
+  return (a,b,w,h,u,diameter,angle,cx,cy)=>{
    gl.viewport(0,0,w,h);
    gl.uniform4f(fa,a[0]*1.24,a[1]*1.24,1/(1.24*a[2]),1);
    gl.uniform4f(fb,b[0]*1.24,b[1]*1.24,1/(1.24*b[2]),b[3]);
    gl.uniform2f(aspect,w/u,h/u);
-   gl.uniform4f(pose,Math.cos(angle)*u/diameter,Math.sin(angle)*u/diameter,.2,w<=h?0:-.0275);
+   gl.uniform4f(pose,Math.cos(angle)*u/diameter,Math.sin(angle)*u/diameter,cx,cy);
    gl.drawArrays(gl.TRIANGLES,0,3)
   }
  }
 
+ let dx=0,dy=0,aimX=0,aimY=0;
  let target,g,layers,shade,liquid,mix,last,clock=0,id=0,live=false,fx=true;
  const ease=v=>.5-.5*Math.cos(Math.PI*v);
  const oscillate=(t,period)=>1-Math.abs(1-(t/period)%2);
  function render(now){
   if(last!=null&&fx)clock+=Math.min(.1,(now-last)*.001);
+  const follow=1-Math.exp(-Math.min(.1,last==null ? .016 : (now-last)*.001)*8);
+  dx=fx?dx+(aimX-dx)*follow:0;dy=fx?dy+(aimY-dy)*follow:0;
   last=now;
   const w=target.width,h=target.height,t=clock;
   const a=ease(oscillate(t,13)),p=oscillate(t,9),b=ease(p<.55?p/.55:(p-.55)/.45);
   const A=[-.05+.09*a,.02-.06*a,1+.12*a];
   const B=p<.55?[.04-.06*b,-.03+.06*b,1.1-.1*b,.08+.53*b]:[-.02-.03*b,.03-.03*b,1+.18*b,.61+.27*b];
   const u=Math.min(w,h*16/9),mobile=w<=h,size=u*(mobile?.66:.53)*(.97+.055*oscillate(t,26));
+  // Shift the distant liquid less than the foreground disk.
+  A[0]+=.009*dx;A[1]+=.011*dy;B[0]+=.018*dx;B[1]+=.021*dy;
+  const cx=.2+dx*(mobile?.018:.034),cy=(mobile?0:-.0275)+dy*.022;
   const angle=(t/52-1/15)*Math.PI*2;
-  if(gpu)gpu(A,B,w,h,u,size,angle);
+  if(gpu)gpu(A,B,w,h,u,size,angle,cx,cy);
   else{
   function paint(source,x,y,scale){
    const w=liquid.width,h=liquid.height,sw=w*1.24*scale,sh=h*1.24*scale;
@@ -384,13 +423,17 @@ function painter(draw,port=self,software=false){
   mix.globalAlpha=1;
   g.drawImage(liquid,0,0,w,h);
   g.drawImage(shade,0,0);
-  g.save();g.translate(w*.5+.2*u,h*.5-(mobile?0:.0275*u));g.rotate(angle);
+  g.save();g.translate(w*.5+cx*u,h*.5+cy*u);g.rotate(angle);
   g.drawImage(layers[0],-size/2,-size/2,size,size);g.restore();
   }
   if(live&&fx)id=self.requestAnimationFrame(render)
  }
  port.stop=()=>cancelAnimationFrame(id);
  port.onmessage=({data})=>{
+  if(data.pan){
+   [aimX,aimY]=data.pan;
+   if(data.live==null)return
+  }
   if(data.canvas){
    target=data.canvas;
    layers=[[900,900],[384,216],[384,216]].map(size=>make(...size));draw(...layers);
@@ -432,7 +475,7 @@ function painter(draw,port=self,software=false){
   if(data.canvas)port.postMessage(true)
  }
 }
-let worker,prepared=false,stopTimer,resizeFrame;
+let worker,prepared=false,resizeFrame;
 function size(){
  return {w:Math.max(1,Math.round(innerWidth*devicePixelRatio)),h:Math.max(1,Math.round(innerHeight*devicePixelRatio))}
 }
@@ -441,22 +484,15 @@ function resize(){
 }
 function reveal(hot){
  if(!prepared||leaving)return;
- clearTimeout(stopTimer);
+ cancelAnimationFrame(panFrame);panFrame=0;
  cancelAnimationFrame(anim);
  stage.classList.toggle('showRush',hot);
- if(hot){
-  // Let the compositor start the dissolve before scheduling continuous frames.
-  const resume=()=>worker.postMessage({live:true,fx:on('motionToggle')});
-  if(on('motionToggle'))stopTimer=setTimeout(resume,230);
-  else resume()
- }
- else stopTimer=setTimeout(()=>{
-  worker.postMessage({live:false});anim=requestAnimationFrame(frame)
- },on('motionToggle')?1600:0)
+ worker.postMessage({live:hot,fx:on('motionToggle'),pan:[parallax?tx:0,parallax?ty:0]});
+ if(!hot)anim=requestAnimationFrame(frame)
 }
 function prepare(){
  function ready(){
-  prepared=true;
+  prepared=true;firstFrame();
   if(stage.classList.contains('hot'))reveal(true)
  }
  function fallback(){
