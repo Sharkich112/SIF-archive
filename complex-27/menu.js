@@ -95,8 +95,7 @@ footer i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffffff2
  #mode{width:62%;bottom:11%}#name{font-size:3.4cqw}.arr{width:8cqw;height:9cqw;font-size:6cqw}
  #dots i{width:5cqw;height:.4cqw}
 }
-#stage.panel #frame:before{content:'';position:absolute;inset:-100vh -100vw;background:#0006;pointer-events:none}
-#page{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(86vw,149vh,86cqw);aspect-ratio:840/496;--mint:#a3f6da;--ink:#d6fff5;--dim:#90bbb9;color:var(--ink);font-family:Consolas,'Courier New',monospace}
+#page{position:absolute;left:0;top:28%;width:61%;aspect-ratio:840/496;--mint:#a3f6da;--ink:#d6fff5;--dim:#90bbb9;color:var(--ink);font-family:Consolas,'Courier New',monospace}
 #case{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1.1cqw 1.5cqw #000b);pointer-events:none}
 #powerPad{position:absolute;left:92.1%;top:59.2%;width:5.5%;height:15.5%;border-radius:23%}
 #powerPad:hover{background:#a3f6da21;box-shadow:0 0 1em #9cfada33}
@@ -136,19 +135,31 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 #bottom{border-top:1px solid #78ddce44;padding-top:1.2cqw;justify-content:space-between}
 #back{color:var(--mint);padding:.8cqw 1.9cqw}
 #page button:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
-#page #pane button:hover{border-color:var(--mint);color:white;background-color:#1b4446;filter:brightness(1.16)}
+#page #pane button:hover{border-color:var(--mint);color:white;background-color:#1b4446;box-shadow:inset 0 0 0 1px #a3f6da40}
 #page button:active{transform:scale(.98)}
-@media(max-aspect-ratio:1/1){
- #page{width:min(99vw,57vh);aspect-ratio:496/840}
+@media(min-aspect-ratio:3/4){
+ @container(max-width:640px){
+  #body:not(.grid) button[aria-pressed],#body article{padding-block:1.15cqw;min-height:8cqw}
+  #body button[aria-pressed],#body article b{font-size:2.45cqw}
+  #body small,#body article small{font-size:2.14cqw;line-height:1.2}
+  #body.grid button[aria-pressed]{min-height:13.6cqw}
+  #tabs button,#back,#body button:not([aria-pressed]){font-size:2.22cqw}
+ }
+}
+@media(min-aspect-ratio:3/4) and (max-aspect-ratio:1/1){
+ #page{left:50%;top:50%;translate:-50% -50%;width:min(97vw,calc(118vh - 50vw))}
+}
+@media(aspect-ratio < 3/4){
+ #page{left:50%;top:50%;translate:-50% -50%;width:min(99vw,calc(41vh - 17vw));aspect-ratio:496/840}
  #case{rotate:90deg;inset:auto;left:50%;top:50%;translate:-50% -50%;width:169.355%;height:59.048%}
  #screen{inset:10.95% 10.28% 10.95% 13.51%}
  #powerPad{left:25%;top:92%;width:16%;height:6%}
 }
-@media(max-aspect-ratio:1/1){
+@media(aspect-ratio < 3/4){
  #body.grid{grid-template-columns:1fr}
  #body.grid button[aria-pressed]{min-height:0;padding-block:3.6cqw}
 }
-@media(max-aspect-ratio:1/1){
+@media(aspect-ratio < 3/4){
  #pane{padding:4cqw;gap:3cqw}
  #bar,#bottom{font-size:3.1cqw;gap:2cqw;padding-block:2cqw}
  #bar svg{width:9cqw}
@@ -178,7 +189,7 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.107</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.108</footer></div>
 <section id="page" hidden aria-labelledby="padTitle">
  <canvas id="case" width="1680" height="992" aria-hidden="true"></canvas>
  <button id="powerPad" aria-label="Закрыть планшет"></button>
@@ -190,7 +201,7 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
  </div></div>
 </section>
 </div><div id="curtain" aria-hidden="true"></div></div>`;
-const q=s=>root.querySelector(s),stage=q('#stage'),ui=q('#ui'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
+const q=s=>root.querySelector(s),stage=q('#stage'),nav=q('#ui nav'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
 const glyph={
  I:'M1.5 0V10',N:'M0 10V0L8 10V0',C:'M8 0H1.5L0 1.5V8.5L1.5 10H8',D:'M0 0H6L8 2V8L6 10H0Z',E:'M8 0H0V10H8M0 5H6',T:'M0 0H8M4 0V10',
  '№':'M0 10V0L6 10V0M9 0H12V4H9ZM9 6H12','1':'M1 2.5L4 0H5V10M1 10H8','4':'M2 0L0 6H8M6 0V10','2':'M0 1.6L1.6 0H6.5L8 1.5V4L0 9V10H8','7':'M0 0H8L3 10',
@@ -227,7 +238,7 @@ function sync(){
  const s=on('soundToggle');q('#sound span').textContent=s?'ЗВУК ВКЛ':'ЗВУК ВЫКЛ';q('#wave').style.display=s?'':'none';
  q('#sound').setAttribute('aria-pressed',String(s))
 }
-function sound(){$('soundToggle').click();sync()}
+function sound(){$('soundToggle').click();sync();const b=q('#body [data-sound]');if(b)b.setAttribute('aria-pressed',String(on('soundToggle')))}
 q('#sound').onclick=sound;
 let changing=false,firstFrame;
 const loaded=new Promise(done=>{firstFrame=done});
@@ -250,7 +261,7 @@ async function cut(change,needRush=false){
  }
 }
 function mode(){
- cut(()=>{api.change('rush');sync();if(!page.hidden)mods()},!window.shiftOptions().rush)
+ cut(()=>{api.change('rush');sync();if(!page.hidden){if(page.dataset.view==='2')mods();else padStatus()}},!window.shiftOptions().rush)
 }
 root.querySelectorAll('#mode button').forEach(b=>b.onclick=mode);
 function select(i){index=i;items.forEach((b,j)=>b.classList.toggle('sel',i===j))}
@@ -327,15 +338,14 @@ function updateClock(){q('#bar time').textContent=new Date().toTimeString().slic
 async function travel(i){
  if(changing||leaving)return;
  changing=true;stage.classList.add('changing');
- const opening=i!=null,fx=on('motionToggle'),out={transform:'translate3d(-115vw,0,0) rotate(-5deg)'},home={transform:'translate3d(0,0,0) rotate(0deg)'};
+ const opening=i!=null,fx=on('motionToggle'),out={transform:'translate3d(calc(-50vw - 55%),0,0) rotate(-3deg)'},home={transform:'translate3d(0,0,0) rotate(0deg)'};
  async function buttons(exit){
   const motions=items.map((button,j)=>{
-   const at={translate:'0px 0px'},gone={translate:'-110vw 0px'};
+   const at={translate:'0px 0px'},gone={translate:'-54vw 0px'};
    return button.animate(exit?[at,gone]:[gone,at],{duration:285,delay:24*j,easing:exit?'cubic-bezier(.58,.04,.84,.67)':'cubic-bezier(.15,.74,.18,1)',fill:'both'})
   });
-  motions.push(ui.animate(exit?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],{duration:215,delay:exit?125:0,fill:'both'}));
   await Promise.all(motions.map(m=>m.finished));
-  if(exit)ui.hidden=true;
+  if(exit)nav.hidden=true;
   motions.forEach(m=>m.cancel())
  }
  try{
@@ -347,7 +357,7 @@ async function travel(i){
   }else{
    clearInterval(padClock);
    if(fx)await page.animate([home,out],{duration:330,easing:'cubic-bezier(.58,0,.78,.42)'}).finished;
-   page.hidden=true;stage.classList.remove('panel');ui.hidden=false;
+   page.hidden=true;stage.classList.remove('panel');nav.hidden=false;
    if(fx)await buttons(false);
    items[index].focus({preventScroll:true})
   }
@@ -407,7 +417,7 @@ function show(i){
  }
 }
 function openPanel(i){
- ui.hidden=true;page.hidden=false;page.dataset.view=i;body.className='';padStatus();body.replaceChildren();tabs.replaceChildren();body.scrollTop=0;
+ nav.hidden=true;page.hidden=false;page.dataset.view=i;body.className='';padStatus();body.replaceChildren();tabs.replaceChildren();body.scrollTop=0;
  q('h2').textContent=items[i].getAttribute('aria-label');
  if(i===1){
   for(const [title,desc] of [['INCIDENT №1427','Комплекс №27. Этаж −07. Идёт эвакуация. До уничтожения комплекса перенесите три папки в глобальный архив.'],['Z-336 / Инь и Ян','Мигание настольной лампы предупреждает о приближении Иня. При появлении Яна свет становится ярче. Кнопка гермодвери находится под камерами.'],['K-1188','После взрыва на этаже −04 возможны зрительные и слуховые галлюцинации.']]){
@@ -417,7 +427,7 @@ function openPanel(i){
   }
  }else if(i===2)mods();
  else{
-  toggle('Звук','Музыка и звуки терминала',()=>on('soundToggle'),sound);
+  toggle('Звук','Музыка и звуки терминала',()=>on('soundToggle'),sound).dataset.sound='';
   toggle('Параллакс','Движение камеры в главном меню',()=>parallax,()=>{parallax=!parallax;sendPan();try{localStorage.setItem('incidentPan',parallax?'1':'0')}catch{}});
   toggle('Визуальные эффекты','Анимация фона и переходов',()=>on('motionToggle'),()=>$('motionToggle').click());
   const install=$('sifPwaInstall');
