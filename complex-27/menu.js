@@ -41,9 +41,9 @@ button:hover{color:white}
 .micro{font:600 .85cqw 'Courier New',monospace;letter-spacing:.2cqw;white-space:nowrap;color:#97a7b0}
 .brand{position:absolute;left:4.7%;top:4.2%;display:flex;align-items:center;gap:1cqw}
 .brand svg{width:3.9cqw;height:3.9cqw;color:#d4dfe3}
-#title{position:absolute;left:4.8%;top:14.1%;width:38.2%;height:12.4%;color:#e9eef0;margin:0}
-#title svg{width:100%;height:100%;display:block;overflow:visible}
-#sub{position:absolute;left:5%;top:30.3%;font-size:.77cqw;letter-spacing:.33cqw;color:#849097}
+#title{position:absolute;left:4.8%;top:14.1%;width:39%;height:auto;color:#e9eef0;margin:0}
+#title svg{width:100%;height:auto;display:block;overflow:visible}
+#sub{position:absolute;left:5%;top:24.6%;font-size:.77cqw;letter-spacing:.33cqw;color:#849097}
 nav{position:absolute;left:5%;top:40.7%;display:grid;gap:1.04cqw}
 nav button{display:flex;align-items:center;height:3.55cqw;position:relative;color:#9daab0}
 nav svg{display:block;height:2.33cqw;width:auto;overflow:visible}
@@ -92,8 +92,8 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 @media(max-aspect-ratio:1/1){
  #ui,#page{top:calc(50% - 46vh);bottom:calc(50% - 46vh)}
  #room{top:-20%}
- #title{width:83%;top:10%;height:10%}
- #sub{top:21%;font-size:1.8cqw}
+ #title{width:88%;top:11%;height:auto}
+ #sub{top:calc(11% + 11cqw);font-size:1.8cqw}
  .brand svg{width:7cqw;height:7cqw}
  .micro,#mode .micro,footer.micro,#sound{font-size:1.9cqw}
  #sound svg{width:3cqw;height:3cqw}
@@ -120,12 +120,12 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.92</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.93</footer></div>
 <div id="page" hidden><div class="micro">СИФ / КОМПЛЕКС №27</div><h2></h2><div id="tabs"></div><div id="body"></div><button id="back">← Назад</button></div>
 </div></div>`;
 const q=s=>root.querySelector(s),stage=q('#stage'),ui=q('#ui'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
 const glyph={
- I:'M1 0H7M4 0V10M1 10H7',N:'M0 10V0L8 10V0',C:'M8 0H1.5L0 1.5V8.5L1.5 10H8',D:'M0 0H6L8 2V8L6 10H0Z',E:'M8 0H0V10H8M0 5H6',T:'M0 0H8M4 0V10',
+ I:'M1.5 0V10',N:'M0 10V0L8 10V0',C:'M8 0H1.5L0 1.5V8.5L1.5 10H8',D:'M0 0H6L8 2V8L6 10H0Z',E:'M8 0H0V10H8M0 5H6',T:'M0 0H8M4 0V10',
  '№':'M0 10V0L6 10V0M9 0H12V4H9ZM9 6H12','1':'M1 2.5L4 0H5V10M1 10H8','4':'M2 0L0 6H8M6 0V10','2':'M0 1.6L1.6 0H6.5L8 1.5V4L0 9V10H8','7':'M0 0H8L3 10',
  А:'M0 10V2L2 0H6L8 2V10M0 6H8',В:'M0 0H6L8 2V4L7 5H0M7 5L8 6V8L6 10H0V0',Г:'M0 10V0H8',Д:'M0 12V10H10V12M1 10L3 0H8V10',И:'M0 0V10L8 0V10',Й:'M0 0V10L8 0V10M2 -2.6L4 -1.6L6 -2.6',К:'M0 0V10M8 0L4 5H0M4 5L8 10',М:'M0 10V0L4 5L8 0V10',Н:'M0 0V10M8 0V10M0 5H8',О:'M2 0H6L8 2V8L6 10H2L0 8V2Z',Р:'M0 10V0H6L8 2V4L6 6H0',У:'M0 0L4 6L8 0M4 6L1 10H0',Ф:'M5 0V10M2 2H8L10 4V6L8 8H2L0 6V4Z',Х:'M0 0L8 10M8 0L0 10',Ч:'M0 0V4L2 6H8M8 0V10',Ь:'M0 0V10H6L8 8V6L6 4H0',Ы:'M0 0V10H5L7 8V6L5 4H0M10 0V10'
 };
@@ -136,9 +136,9 @@ function lettering(button,large=false){
   if(ch===' '){x+=large?2.3:5;continue}
   const num=ch==='№';
   paths+='<path d="'+glyph[ch]+'" transform="translate('+x+' 0)'+(num?' scale(.57)':'')+'" stroke="'+(num?'var(--a)':large&&'1427'.includes(ch)?'#c6d1d6':'currentColor')+'"/>';
-  x+=(num?7.3:'ДФЫ'.includes(ch)?10:8)+(large?3.5:3.3)
+  x+=(ch==='I'?3:num?8:'ДФЫ'.includes(ch)?10:8)+(large?3.95:3.3)
  }
- button.innerHTML='<svg aria-hidden="true" viewBox="0 '+(large?'-1.5':'-3.5')+' '+x+' '+(large?13:16)+'" preserveAspectRatio="none" fill="none" stroke-width="'+(large?2.85:1.04)+'" stroke-linecap="square" stroke-linejoin="bevel" style="aspect-ratio:'+x+'/16">'+paths+'</svg>';
+ button.innerHTML='<svg aria-hidden="true" viewBox="0 '+(large?'-1.5':'-3.5')+' '+x+' '+(large?13:16)+'" preserveAspectRatio="xMinYMid meet" fill="none" stroke-width="'+(large?2.45:1.04)+'" stroke-linecap="square" stroke-linejoin="bevel" style="aspect-ratio:'+x+'/'+(large?13:16)+'">'+paths+'</svg>';
 }
 lettering(q('#title'),true);items.forEach(el=>lettering(el));
 items[2].insertAdjacentHTML('beforeend','<span id="count"></span>');
@@ -215,6 +215,10 @@ function show(i){
  q('#back').focus({preventScroll:true})
 }
 items.forEach((b,i)=>{b.onpointerenter=()=>select(i);b.onfocus=()=>select(i);b.onclick=()=>{select(i);show(i)}});
+root.addEventListener('pointerover',e=>{
+ const button=e.target.closest('button');
+ if(e.pointerType!=='touch'&&button&&!button.contains(e.relatedTarget))document.dispatchEvent(new Event('incident-hover'))
+});
 function keys(e){
  if(leaving||$('sifPwaGuide')?.hidden===false)return;
  if(!page.hidden){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();back()}return}
@@ -242,5 +246,5 @@ function frame(t){
 }
 const paused=[...document.body.children].filter(e=>!e.inert&&!e.matches('script,style,link,#sifLoadingOverlay,[data-pwa-ui]'));
 paused.forEach(e=>e.inert=true);
-select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);frame(0)
+select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);frame(0);document.dispatchEvent(new Event('incident-menu-ready'))
 })();
