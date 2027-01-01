@@ -83,6 +83,13 @@ class Mission {
    return 1
  }
  cut(special){return (this.mods.rhRage?2:0)+(special&&this.mods.rhHard?this.rand(1,2):0)}
+ // Пролёт начинается за секунду до удара. Учитываем и оставшееся
+ // время закрытия, пока таймер перезарядки ещё не запущен.
+ get doorAvailableAt(){return this.door?this.openAt+5:this.readyAt}
+ rushDue(due,kind){
+   const lead=kind==='cross'?1:0;
+   return Math.max(due,this.doorAvailableAt+1.75+lead)
+ }
  start(){if(this.end||!this.power||this.running||!this.active)return;this.running=true;
   if(this.mods.rush)this.phase=this.current+1;
   if(this.phase===2){
@@ -232,8 +239,7 @@ class Mission {
    if(type){
     let warning=combo?Math.max(combo==='eclipse'?14:combo==='cross'?9:8,this.readyAt-t+4):(type==='yin'?r(10,12):r(7,8))-(this.mods.rush?1.5:0);
     if(this.mods.rush){
-      const availableAt=this.door?this.openAt+5:this.readyAt;
-      warning=Math.max(warning,availableAt-t+(combo==='cross'?4:3));
+      warning=Math.max(warning,this.doorAvailableAt-t+(combo==='cross'?4:3));
     }
     let special=combo||null;
     if(this.phase===2){
@@ -243,10 +249,7 @@ class Mission {
       this.previousSpecial=special?type:null;
     }
     const original=warning,cut=this.cut(special);
-    if(cut){
-      const availableAt=this.door?this.openAt+5:this.readyAt;
-      warning=Math.max(warning-cut,availableAt-t+(combo==='cross'?1.6:.6));
-    }
+    if(cut)warning=this.rushDue(t+warning-cut,combo)-t;
     this.episode={type,due:t+warning,since:t,strike:false,special};
     if(combo){
       this.episode.combo=combo;
@@ -303,14 +306,13 @@ class Mission {
 
    this.emit('passed');
    if((e.special==='relay'||e.special==='double')&&!this.end){
-     const due=Math.max(e.due+10-this.cut(true),this.readyAt+2.5);
+     const due=this.rushDue(Math.max(e.due+10-this.cut(true),this.readyAt+2.5),e.special);
      this.episode={type:e.special==='relay'?'yin':'yang',special:e.special+'Back',combo:e.combo,since:t,due,strike:false,back:true};
      this.nextAttack=Math.max(due+6,this.nextAttack);
      this.emit('approach');
    }
    if(e.special==='bounce'&&!this.end){
-     // Even a last-frame block has expired and fully recharged by +8s.
-     this.episode={type:'yin',special:'return',since:t,due:Math.max(t+9-this.cut(true),(this.door?this.openAt+5:this.readyAt)+.6),strike:false};
+     this.episode={type:'yin',special:'return',since:t,due:this.rushDue(t+9-this.cut(true),e.special),strike:false};
      this.nextAttack=Math.max(this.nextAttack,t+15);
      this.emit('approach');
    }
