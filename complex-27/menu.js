@@ -18,7 +18,8 @@ root.innerHTML=`
 #stage{position:absolute;inset:0;overflow:clip;--a:#a6e2f5;--rgb:116,201,246;background:#020406}
 #stage.hot{--a:#ff896d;--rgb:251,86,52}
 .aspect{position:absolute;width:min(100vw,177.7778vh);aspect-ratio:16/9;left:50%;top:50%;transform:translate(-50%,-50%);container-type:inline-size}
-#room{width:110%;aspect-ratio:1670/941;position:absolute;left:15%;top:-8.25%;background:url(images/office-sif.png) center/100% 100% no-repeat;will-change:transform;transition:filter .6s}
+#room{width:110%;aspect-ratio:1670/941;position:absolute;left:15%;top:2.5%;background:url(images/office-sif.png) center/100% 100% no-repeat;will-change:transform;transition:filter .6s}
+#room:before{content:'';position:absolute;inset:-1px 0 auto;height:9%;background:linear-gradient(#020406,transparent);pointer-events:none}
 #room:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,rgba(var(--rgb),.1),transparent 46%);pointer-events:none}
 #office{position:absolute;inset:0;background:#020406;overflow:hidden;--a:#a6e2f5;--rgb:116,201,246;}
 .showRush #office{visibility:hidden}
@@ -97,7 +98,7 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 }
 @media(max-aspect-ratio:1/1){
  #ui,#page{top:calc(50% - 46vh);bottom:calc(50% - 46vh)}
- #room{top:-20%}
+ #room{top:-9.25%}
  #title{width:88%;top:11%;height:auto}
  #sub{top:calc(11% + 11cqw);font-size:1.8cqw}
  .brand svg{width:7cqw;height:7cqw}
@@ -126,7 +127,7 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.99</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.100</footer></div>
 <div id="page" hidden><div class="micro">СИФ / КОМПЛЕКС №27</div><h2></h2><div id="tabs"></div><div id="body"></div><button id="back">← Назад</button></div>
 </div><div id="curtain" aria-hidden="true"></div></div>`;
 const q=s=>root.querySelector(s),stage=q('#stage'),ui=q('#ui'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
@@ -520,7 +521,7 @@ function prepare(){
 function frame(t){
  const fx=on('motionToggle'),move=fx&&parallax;
  x+=((move?tx:0)-x)*.075;y+=((move?ty:0)-y)*.075;
- room.style.transform='translate3d('+x*2.15+'%,'+y*1.45+'%,0)';
+ room.style.transform='translate3d('+x*2.15+'%,'+y*3.95+'%,0)';
  if(dust&&t-last>33){
   const dt=Math.min(.1,(t-last)/1000);last=t;dust.clearRect(0,0,1280,720);
   if(fx)for(const m of motes){
