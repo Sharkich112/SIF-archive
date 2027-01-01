@@ -232,12 +232,54 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
  function node(tag,parent,cls,value=''){
    const el=document.createElement(tag);el.className=cls;el.textContent=value;parent.append(el);return el
  }
+ // Reuse a short mechanical key sample. Never queue typing behind an autoplay lock.
+ let keyboard,keySample,lastKey=-1;
+ function soundOn(){
+   return !replay&&!document.hidden&&document.getElementById('soundToggle')?.getAttribute('aria-pressed')!=='false'
+ }
+ function unlockKeys(){
+   if(!soundOn())return;
+   try{
+     if(!keyboard){
+       const Audio=window.AudioContext||window.webkitAudioContext;
+       if(!Audio)return;
+       keyboard=new Audio();
+       const rate=keyboard.sampleRate;
+       keySample=keyboard.createBuffer(1,Math.ceil(rate*.055),rate);
+       const data=keySample.getChannelData(0);
+       let previous=0;
+       for(let i=0;i<data.length;i++){
+         const t=i/rate,n=Math.random()*2-1;
+         const snap=(n-previous)*Math.exp(-t*630);
+         const body=Math.sin(t*2540)*Math.exp(-t*132)+.43*Math.sin(t*7920)*Math.exp(-t*265);
+         const up=t-.018;
+         data[i]=.085*snap+.054*body+(up>0?.05*n*Math.exp(-up*455):0);
+         previous=n
+       }
+     }
+     if(keyboard.state==='suspended')keyboard.resume().catch(()=>{})
+   }catch{}
+ }
+ function keyClick(confirm=false){
+   if(!soundOn()||!keySample||!keyboard)return;
+   if(!confirm&&(keyboard.state!=='running'||keyboard.currentTime-lastKey<.045))return;
+   const source=keyboard.createBufferSource();
+   source.buffer=keySample;
+   source.playbackRate.value=confirm?.71:.89+Math.random()*.24;
+   source.connect(keyboard.destination);source.start();
+   lastKey=keyboard.currentTime
+ }
+ if(!reduced)unlockKeys();
+ terminal.addEventListener('pointerdown',unlockKeys);
+ terminal.addEventListener('touchend',unlockKeys,{passive:true});
  async function type(value,gap=false){
    const el=node('div',terminal,'bootLine bootCaret'+(gap?' bootGap':''));
    el.textContent=' ';terminal.scrollTop=terminal.scrollHeight;
    const start=performance.now(),step=reduced||replay?0:12;
    while(step&&performance.now()-start<value.length*step){
-     el.textContent=value.slice(0,1+Math.floor((performance.now()-start)/step));
+     const part=value.slice(0,1+Math.floor((performance.now()-start)/step));
+     if(part!==el.textContent&&part.trimEnd()!==el.textContent.trimEnd())keyClick();
+     el.textContent=part;
      await delay(16)
    }
    el.textContent=value;el.classList.remove('bootCaret');terminal.scrollTop=terminal.scrollHeight;return el
@@ -312,12 +354,21 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
  function enter(event){
    if(event?.type==='keydown'&&(event.ctrlKey||event.metaKey||event.altKey)&&event.key.length===1)return;
    event?.stopImmediatePropagation();event?.preventDefault();
+   if(event&&!event.repeat)unlockKeys();
    if(!ready||event?.repeat)return;
    if(blocked){location.reload();return}
    ready=false;
    window.removeEventListener('keydown',enter,true);
-   terminal.remove();
+   if(!replay){
+     keyClick(true);
+     if(keyboard)setTimeout(()=>keyboard.close().catch(()=>{}),250);
+     terminal.style.display='block';
+     terminal.style.pointerEvents='none';
+     const fade=terminal.animate([{opacity:1},{opacity:0}],{duration:reduced?130:180,easing:'ease-in',fill:'forwards'});
+     fade.onfinish=fade.oncancel=()=>terminal.remove();
+   }else terminal.remove();
    root.classList.remove('sif-loading');
+   if(!replay)document.dispatchEvent(new Event('incident-enter'));
    document.dispatchEvent(new Event('incident-menu-ready'));
  }
  window.addEventListener('keydown',enter,true);
@@ -4685,4 +4736,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=110"></script><script src="mission.js?v=112"></script><script src="evac.js?v=110"></script><script src="sound.js?v=90"></script><script src="menu.js?v=113"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=110"></script><script src="mission.js?v=112"></script><script src="evac.js?v=110"></script><script src="sound.js?v=90"></script><script src="menu.js?v=114"></script></body></html>

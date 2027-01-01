@@ -226,7 +226,7 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.113</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.114</footer></div>
 <section id="page" hidden aria-labelledby="padTitle">
  <div id="device"><canvas id="case" width="1680" height="992" aria-hidden="true"></canvas>
  <div id="marble" aria-hidden="true"><canvas width="256" height="144"></canvas><canvas width="256" height="144"></canvas></div>
@@ -490,7 +490,7 @@ function keys(e){
  if(!page.hidden){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)mode();return}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();back()}return}
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){select((index+(e.key==='ArrowDown'?1:3))%4);items[index].focus()}
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')mode();
- else if(e.key==='Enter'&&!root.activeElement)show(index);
+ else if(e.key==='Enter'&&!e.repeat&&!root.activeElement)show(index);
  else return;
  e.preventDefault();e.stopImmediatePropagation()
 }
@@ -770,7 +770,36 @@ function frame(t){
  }
  anim=requestAnimationFrame(frame)
 }
+// Use independent translation so menu selection and the room's parallax keep their transforms.
+async function enterMenu(){
+ if(leaving||changing)return;
+ changing=true;stage.classList.add('changing');q('#frame').inert=true;
+ const fx=on('motionToggle')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const runs=[];
+ try{
+   runs.push(stage.animate([{opacity:0},{opacity:1}],{
+     delay:fx?180:0,duration:fx?1040:190,easing:'cubic-bezier(.36,0,.24,1)',fill:'backwards'
+   }));
+   if(fx){
+     const slide=(el,from,delay,duration)=>{
+       runs.push(el.animate([{translate:from,opacity:0},{translate:'0px 0px',opacity:1}],
+         {delay,duration,fill:'backwards',easing:'cubic-bezier(.18,.79,.19,1)'}))
+     };
+     slide(q('.brand'),'0 -16vh',305,680);
+     slide(q('#title'),'0 -32vh',360,825);
+     slide(q('#sub'),'0 -36vh',415,820);
+     items.forEach((item,i)=>slide(item,'-45vw 0',515+i*75,715));
+     slide(q('#sound'),'22vw 0',420,700);
+     slide(q('#mode'),'0 30vh',585,750);
+     slide(q('footer'),'0 15vh',675,705);
+   }
+   await Promise.allSettled(runs.map(run=>run.finished));
+ }finally{
+   q('#frame').inert=false;stage.classList.remove('changing');changing=false
+ }
+}
+document.addEventListener('incident-enter',enterMenu,{once:true});
 const paused=[...document.body.children].filter(e=>!e.inert&&!e.matches('script,style,link,#sifLoadingOverlay,[data-pwa-ui]'));
 paused.forEach(e=>e.inert=true);
-select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);frame(0);prepare();document.dispatchEvent(new Event('incident-menu-ready'))
+select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);frame(0);prepare()
 })();
