@@ -207,8 +207,12 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 .hot #body [aria-pressed=true] .lever:after{background:white;box-shadow:0 0 1cqw #fffa}
 .hot #page #pane button:hover{border-color:white;background-color:#444;box-shadow:inset 0 0 0 1px #fff3}
 .hot #powerPad:hover{background:#fff2;box-shadow:0 0 1em #fff3}
-.hot #page[data-view="2"] #body article{border-left:.42cqw solid var(--a)}
-.hot #page[data-view="2"] #body svg{width:7.8cqw;height:7.8cqw;align-self:center}
+.hot #tabs button{background:#121212c9;color:#ccc;border-color:#fff5}
+.hot #tabs button[aria-pressed=true]{color:white;border-color:#ff896daa;background:#252525df;box-shadow:inset 0 -.31cqw var(--a)}
+.hot #tabs button:last-child{color:var(--a);border-color:transparent;background:none}
+.hot #body.grid button[aria-pressed=true]{border-color:#ff896dcc;box-shadow:inset .35cqw 0 var(--a)}
+.hot #body.grid [aria-pressed=true] svg,.hot #status,.hot #count{color:var(--a)}
+.hot #body{scrollbar-color:#aaa #131313}
 @media(aspect-ratio < 3/4){#marble{inset:.6% 1% .6% 2.2%;border-radius:7% / 4%}}
 </style>
 <div id="stage"><canvas id="rush" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="office"><div class="aspect">
@@ -222,7 +226,7 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.109</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.110</footer></div>
 <section id="page" hidden aria-labelledby="padTitle">
  <div id="device"><canvas id="case" width="1680" height="992" aria-hidden="true"></canvas>
  <div id="marble" aria-hidden="true"><canvas width="256" height="144"></canvas><canvas width="256" height="144"></canvas></div>
@@ -258,7 +262,7 @@ let index=0,parallax=true,anim,tx=0,ty=0,x=0,y=0,last=0,leaving=false,tab=0;
 try{parallax=localStorage.getItem('incidentPan')!=='0'}catch{}
 const on=id=>$(id).getAttribute('aria-pressed')==='true';
 function sync(){
- const opts=window.shiftOptions(),hot=!!opts.rush,count=Object.keys(opts).length;
+ const opts=window.shiftOptions(),hot=!!opts.rush,count=Object.keys(opts).length-Number(hot);
 
  if(hot!==stage.classList.contains('hot')||hot&&stage.classList.contains('static')===on('motionToggle')){
   reveal(hot);
@@ -268,7 +272,7 @@ function sync(){
  q('#glass strong').textContent='СИФ';
  q('#glass small').textContent='КОМПЛЕКС №27';
  q('#glass em').textContent='ОЖИДАНИЕ';
- q('#count').textContent=!hot&&count?'· '+count:'';
+ q('#count').textContent=count?'· '+count:'';
  const s=on('soundToggle');q('#sound span').textContent=s?'ЗВУК ВКЛ':'ЗВУК ВЫКЛ';q('#wave').style.display=s?'':'none';
  q('#sound').setAttribute('aria-pressed',String(s))
 }
@@ -342,6 +346,15 @@ function paintCase(){
 }
 paintCase();
 const paths={
+ rage:'M5 8l3 13-5 5 7 3-2 12 12-4 5 7 6-7 11 4-2-12 6-3-6-5 3-13-13 6-5-9-5 9zM12 20l8 4m15-4-7 4M16 32q8-10 16 0',
+ ad:'M3 8h42v32H3zM3 16h42M35 10l5 4m-5 0 5-4M24 19a9 9 0 1 0 .01 18 9 9 0 0 0 0-18m0 0q-10 4 0 9t0 9',
+ mute:'M4 20v10h9l10 8V12l-10 8zM31 19l12 12m0-12L31 31M6 5l36 38',
+ encore:'M5 20Q11 3 28 7q8 1 13 9M41 5v12H29M43 29q-6 17-23 13-8-1-13-9M7 44V32h12M24 14v12m0 5v3',
+ tea:'M6 20h30v6q0 14-13 14h-4Q6 40 6 26zM36 22h5q9 7-6 10M4 44h36M14 15C7 9 21 9 14 3M25 15C18 9 32 9 25 3',
+ truth:'M6 4h35v40H6zM12 11h4m6 0h4m6 0h4M12 17h4m6 0h4m6 0h4M13 30l7 6 15-13',
+ budget:'M5 7h38v33H5zM5 15h38M11 7l5 8m5-8 5 8m5-8 5 8M14 28h20',
+ fan:'M24 3a21 21 0 1 0 .01 42A21 21 0 0 0 24 3M24 20a4 4 0 1 0 .01 8A4 4 0 0 0 24 20M24 20Q12 8 26 8q9 0 1 13M28 24q12-12 12 2 0 9-13 1M24 28Q36 40 22 40q-9 0-1-13M20 24Q8 36 8 22q0-9 13-1',
+
  sound:'M4 17h9L25 7v34L13 31H4zM31 16q9 8 0 16M36 9q16 15 0 30',
  moon:'M28 6A19 19 0 1 0 43 33A18 18 0 0 1 28 6Z M12 24h3m4 0h3m-9 6q4 4 9 0',
  sun:'M24 12a12 12 0 1 0 .01 0M24 3v5m0 32v5M3 24h5m32 0h5M9 9l4 4m22 22 4 4M9 39l4-4m22-22 4-4M16 21h16m-15 0 2 4h3l2-4 2 4h4l2-4M21 29h6',
@@ -403,7 +416,7 @@ function back(){return travel(null)}
 q('#powerPad').onclick=back;
 function padStatus(){
  const opts=window.shiftOptions();
- q('#status').textContent=page.dataset.view==='2'&&!opts.rush?'ВКЛЮЧЕНО · '+Object.keys(opts).length:'';
+ q('#status').textContent=page.dataset.view==='2'?'ВКЛЮЧЕНО · '+(Object.keys(opts).length-Number(!!opts.rush)):'';
  q('#current').textContent=opts.rush?'ЧАС ПИК':'ПОСЛЕДНИЕ МИНУТЫ'
 }
 
@@ -424,13 +437,8 @@ function updateMods(){
  for(const button of body.querySelectorAll('[data-choice]'))button.setAttribute('aria-pressed',String(!!opts[button.dataset.choice]))
 }
 function mods(){
- padStatus();body.classList.toggle('grid',!window.shiftOptions().rush);
+ padStatus();body.classList.add('grid');
  tabs.replaceChildren();body.replaceChildren();body.scrollTop=0;
- if(window.shiftOptions().rush){
-  const locked=make(body,'article','');locked.innerHTML=icon([,,,'rush']);
-  const info=make(locked,'div','');make(info,'b','ЧАС ПИК');make(info,'small','В этом режиме дополнительные модификаторы недоступны. Выберите «Последние минуты», чтобы настроить смену.');
-  make(body,'button','Перейти в «Последние минуты» →').onclick=mode;return
- }
  ['Сложнее','Легче'].forEach((label,i)=>{
   const b=make(tabs,'button',label+' · '+api.groups[i].length);
   b.setAttribute('aria-pressed',String(tab===i));b.onclick=()=>{tab=i;mods();tabs.children[i].focus()}

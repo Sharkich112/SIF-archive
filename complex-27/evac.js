@@ -725,7 +725,7 @@
   class Evac {
     constructor(seed=Math.random,mods={}){
       this.rush=!!mods.rush;
-      this.hideYang=mods.stealth||mods.noYang;
+      this.ghost=!!mods.rhGhost;this.hideYang=mods.stealth||mods.noYang;
       const target=147+Math.floor(seed()*7),total=50+Math.floor(seed()*5), squad=Array.from({length:total},(_,i)=>i);
       this.total=total;
       this.stats={floor:-6,escaped:0,lost:0,alive:total,total,event:''};
@@ -871,7 +871,7 @@
       }
       const show=(route,flight)=>{
         const rev=flight.special==='doubleBack';
-        const dark=flight.type==='yin';
+        const dark=flight.type==='yin';if(this.ghost&&!dark)return;
         const dt=now-flight.due;
         if(dt>=-1&&dt<1){officeFlight(c,route,flight,now,true);return}
         if(dt>=1)return;
@@ -910,7 +910,7 @@
       if(final){
         escaped=this.finalCount;
         lost=this.total-escaped;
-        if(episode&&!episode.combo&&!(this.hideYang&&episode.type==='yang')&&now>=episode.due-1&&now<episode.due+1){
+        if(episode&&!episode.combo&&!((this.hideYang||this.ghost)&&episode.type==='yang')&&now>=episode.due-1&&now<episode.due+1){
           if(this.officeEpisode!==episode)this.officeAttack(episode);
           officeFlight(c,this.officeRoute,episode,now,this.rush);
           const dark=episode.type==='yin';
@@ -972,7 +972,7 @@
         for(const [x,y,kind] of icons)if(kind==='guard'||kind==='wounded')marker(c,x,y,kind);
         if(injured&&!event)event='ЯН • ДЕЗОРИЕНТАЦИЯ';
         const age=this.pass?.k===k?now-this.pass.now:Infinity;
-        if(age>=0&&age<1.6&&alarm!==red){
+        if(!this.ghost&&age>=0&&age<1.6&&alarm!==red){
           drawPass(c,this.pass.route,age/.58,false,this.rush);
           event='ЯН • ПРОЛЁТ';alarm=yellow;
         }
@@ -987,7 +987,7 @@
         const [x,y]=pointAt(left,left.length);
         haze(c,x,y,18+q*45,'255,42,18',q*.58);
         drawPass(c,left,q,true,true,final);
-        drawPass(c,right,q,false,true,final);
+        if(!this.ghost)drawPass(c,right,q,false,true,final);
         event='';
       }
       const alive=registered-lost-escaped;

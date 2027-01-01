@@ -34,19 +34,40 @@ const groups=[
 ],[
 ['rush','Час пик','Битва между светом, тьмой и человеком.','rush']
 ]];
-const conflicts=['moreYin lessYin noYin duo','moreYang lessYang noYang duo','spring rush','dry full','hot cool','short long','loadUp loadDown','allOff fuses','noYin allOff','noYin fuses','noYin steady','noYang stealth','noYang lethal'].map(x=>x.split(' '));
+const rushGroups=[[
+ ['rhYinUp','Тьма без очереди','Инь атакует чаще.','moon','+'],
+ ['rhYangUp','Солнце вышло на бис','Ян атакует чаще.','sun','+'],
+ ['rhRage','Бомбят оба','Оба атакуют чаще. На реакцию меньше времени.','rage'],
+ ['rhLogo','Купите Premium','Z-336 закрывает обзор своей символикой.','ad'],
+ ['rhMute','Микрофон за 0 ₽','Атаки Иня и Яна проходят беззвучно.','mute'],
+ ['rhLamp','Лампочка в доле','Инь больше не вызывает мерцание лампы.','lamp','×'],
+ ['rhGhost','Ян в режиме инкогнито','Яна не видно в коридорах.','ghost'],
+ ['rhHard','Добивание в подарок','На спецатаки сложнее среагировать. Они чаще повторяются.','encore']
+],[
+ ['rhYinDown','Инь взял отгул','Инь атакует реже.','moon','−'],
+ ['rhYangDown','Обеденный закат','Ян атакует реже.','sun','−'],
+ ['rhCalm','Валерьянка на двоих','Инь и Ян атакуют реже.','tea'],
+ ['rhPanel','Щиток прошёл полиграф','Лампочки щитка больше не врут.','truth'],
+ ['rhFew','Бюджет на спецэффекты урезан','Спецатаки встречаются реже.','budget'],
+ ['rhFuse','Пробки на суперклее','Инь больше не выбивает пробки.','plug','✓'],
+ ['rhCold','Дунул на процессор','Системы нагреваются медленнее.','fan']
+]];
+const rushIds=new Set(rushGroups.flat().map(row=>row[0]));
+const conflicts=['rhYinUp rhYinDown','rhYangUp rhYangDown','rhRage rhCalm','rhHard rhFew','moreYin lessYin noYin duo','moreYang lessYang noYang duo','spring rush','dry full','hot cool','short long','loadUp loadDown','allOff fuses','noYin allOff','noYin fuses','noYin steady','noYang stealth','noYang lethal'].map(x=>x.split(' '));
 const choices=new Set(),key='sifMods67';
 function select(id){
- if(choices.delete(id))return;
- if(id==='rush'||choices.has('rush'))choices.clear();
+ if(id==='rush'){
+   const active=choices.has(id);choices.clear();if(!active)choices.add(id);return
+ }
+ if(rushIds.has(id)!==choices.has('rush')||choices.delete(id))return;
  for(const group of conflicts)if(group.includes(id))for(const other of group)choices.delete(other);
  choices.add(id)
 }
-try{for(const id of JSON.parse(sessionStorage.getItem(key)||'[]'))if(groups.flat().some(row=>row[0]===id))select(id)}catch{}
+try{for(const id of JSON.parse(sessionStorage.getItem(key)||'[]'))if(rushIds.has(id)||groups.flat().some(row=>row[0]===id))select(id)}catch{}
 window.shiftOptions=()=>Object.fromEntries([...choices].map(id=>[id,true]));
 function save(){
  try{sessionStorage.setItem(key,JSON.stringify([...choices]))}catch{}
 }
-window.incidentMods={groups,change(id){select(id);save()},reset(){choices.clear();save()}};
+window.incidentMods={get groups(){return choices.has("rush")?rushGroups:groups},change(id){select(id);save()},reset(){const rush=choices.has("rush");choices.clear();if(rush)choices.add("rush");save()}};
 save();
 })();

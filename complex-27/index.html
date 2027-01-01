@@ -2035,7 +2035,7 @@ function zElectrical(breaker){
  buf.copyToChannel(data,0);return buf;
 }
 function zImpactSound(a,buffer=a.sounds?.[Number(a.closed)],volume=1){
- if(!buffer)return;
+ if(!buffer||(mission27?.mods.rhMute&&!a.randomTrip))return;
  if(!ac||document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false')return;
 
  const src=ac.createBufferSource(),level=ac.createGain();
@@ -2210,7 +2210,7 @@ function yangPass75(a){
  }
  if(!a.closed){
   try{zImpactSound(a)}catch{a.nodes.push(zTone(165,40,.8,.2,'triangle',.005))}
-  zRing.nodes.push(zTone(2450,2260,zRing.sec,.032,'sine',.008));
+  if(!mission27?.mods.rhMute)zRing.nodes.push(zTone(2450,2260,zRing.sec,.032,'sine',.008));
  }
 }
 // Одни и те же буферы используются повторно, источники у каждого пролёта свои.
@@ -2595,6 +2595,7 @@ function padDraw32(){
 
  }
  round(92,51,656,378,7,grad(110,40,393,476,'#d7f4ff11','#cedce005','#ffffff00'));
+ if(padOn32&&rushView90?.logo)mark110(c,420,240,116);
  padSurfaceUpdate33();
  if(padOn32){c.fillStyle='#00000015';for(let y=53;y<429;y+=4)c.fillRect(92,y,656,1)}
 }
@@ -3079,6 +3080,9 @@ document.addEventListener('keydown',e=>{
     else {ctx.globalAlpha=i>=2?(feedNight(i)?.23:i===2?0:.08):.44;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(i+1),x+6,y+11);if(usesIR(i)){ctx.textAlign='right';ctx.fillText('ИК',x+w-6,y+11)}}
     wash74(x,y,w,h,i,now);ctx.restore();
    }
+   if(rushView90?.logo&&!zRun?.tripped)boxes.forEach(([x,y,w,h],i)=>{
+     if(states[i])mark110(ctx,x+w/2,y+h/2,Math.min(w,h)*.32);
+   });
    if(!turning&&rearMode==='side')zPad(canvas);
    view.dataset.main=String(mainOn());view.dataset.lamp=String(lamp);view.dataset.night=String(night);view.dataset.power=states.map(Number).join('');
   }
@@ -3635,9 +3639,23 @@ function syncDoor27(){
 // K-1188. All deadlines follow the simulation, including tab suspension.
 // Rush Hour runs a separate set of perceptions. No mission state is altered.
 
+function mark110(c,x,y,r){
+ c.save();c.globalAlpha=.91;c.filter='none';c.globalCompositeOperation='source-over';
+ c.translate(x,y);c.scale(r/50,r/50);
+ function disk(y,r,color){c.beginPath();c.arc(0,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+ disk(0,50,'#060608');c.strokeStyle='#a5a5a5';c.lineWidth=1;c.stroke();
+ c.fillStyle='#f1efec';c.fill(new Path2D('M0 -50A50 50 0 0 1 0 50A25 25 0 0 1 0 0A25 25 0 0 0 0 -50Z'));
+ disk(-25,7,'#f1efec');disk(25,7,'#060608');c.restore();
+}
+function seal110(){
+ const el=document.createElement('canvas');el.width=el.height=512;
+ el.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:62%;width:auto;pointer-events:none;z-index:90';
+ mark110(el.getContext('2d'),256,256,251);return el
+}
 function rushExposure90(m){
  const R=(a,b)=>a+(b-a)*Math.random();
- const state=rushView90={feed:null,back:null,fake:null};
+ const state=rushView90={feed:null,back:null,fake:null,logo:m.mods.rhLogo};
+ let nextFlash=0;
  const cover=left07.querySelector('.outer07');
  const panel90=new Image();panel90.src='panel90.webp';
  frame88.src='images/easel.webp';voidPrint86.src='void90.webp';
@@ -3656,6 +3674,15 @@ function rushExposure90(m){
    ready=true;for(const k in uses)at[k]=t+R(2,12);
    at.face=t+R(.2,3);at.dog=t+R(.2,3);at.pan=t+R(7,30);at.read=t+R(1,4);
   }
+  if(state.logo&&motion()&&t>=nextFlash){
+    if(nextFlash){
+      const el=seal110();el.style.position='fixed';el.style.height='65vmin';el.style.zIndex='2147483646';
+      (inspect.open?inspect:document.body).append(el);
+      const flash=el.animate([{opacity:.85},{opacity:0}],{duration:160});
+      flash.onfinish=flash.oncancel=()=>el.remove();
+    }
+    nextFlash=t+R(8,17);
+  }
   const moving=busy07||turning||rearMode==='turn';
   const wall=!moving&&facing07,desk=!moving&&!facing07&&opened&&rearMode==='back';
   const cams=!moving&&!facing07&&opened&&rearMode==='side';
@@ -3672,7 +3699,7 @@ function rushExposure90(m){
     else if(faceSeen)cover.classList.remove('void90');
     else if(uses.face&&t>=at.face&&panel90.naturalWidth){uses.face--;cover.classList.add('void90')}
   }
-  if(!bank07.classList.contains('reverse90'))bank07.classList.add('reverse90');
+  if(!m.mods.rhPanel&&!bank07.classList.contains('reverse90'))bank07.classList.add('reverse90');
   if(state.fake&&t>=readUntil){state.fake=null;frame=-1}
   if(!state.fake&&uses.read&&desk&&padOn32&&inspect.open&&inspect.classList.contains("tablet32")&&t>=at.read&&!danger&&!returning35){
     uses.read--;readUntil=t+20;at.read=readUntil+R(10,18)
@@ -3848,6 +3875,7 @@ document.addEventListener('start27',()=>{
  <aside style="position:relative"><h3>Эвакуация</h3><div style="position:relative;isolation:isolate"><canvas id="floor71" aria-hidden="true" width="640" height="420"></canvas><canvas id="agents71" width="640" height="420" style="position:absolute;inset:0;background:transparent"></canvas></div><div id="power27"><span>Лишняя нагрузка на реактор</span><strong>0%</strong></div><div id="alert27"></div><canvas id="fusion72" width="480" height="480" aria-label="Z-336" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e0608;z-index:2;display:none"></canvas></aside></div>
  <footer><span id="sum27"></span><span id="door27" role="status"><svg viewBox="0 0 28 30" aria-hidden="true"><path class="openBolt" d="M5 15V9a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="3.5"/><path class="shutBolt" d="M5 15V9a6 6 0 0 1 12 0v6" fill="none" stroke="currentColor" stroke-width="3.5"/><path fill-rule="evenodd" d="M1 13h20v15H1zM9 18v5h4v-5z"/><path class="openBolt" d="M19 4l5-3 1 2-5 3zm2 4h6v2h-6z"/></svg><span style="color:inherit!important;text-shadow:none"></span></span><span>ЭТАЖ −07</span><time id="clock27"></time></footer>
  <div id="ask27" hidden><div role="dialog"><h3></h3><p></p><code></code><div><button data-a="no">Нет</button><button data-a="ok">ОК</button><button data-a="yes">Да</button></div></div></div>`;
+ if(options.rhLogo){panel.append(seal110());padUpdate32()}
  const fx=document.createElement('div');fx.id='gas27';document.body.append(fx);
  const radio=document.createElement('div');radio.id='radio27';radio.hidden=true;document.body.append(radio);
 
@@ -3903,7 +3931,7 @@ document.addEventListener('start27',()=>{
   }
   if(name==='united'){
    sign77('fusion',m.fusion.deadline-m.t);
-   sfx.fusion(m.fusion.deadline-m.t);
+   if(!options.rhMute)sfx.fusion(m.fusion.deadline-m.t);
    collision76(m.fusion.deadline-m.t);
    alarm72.style.display='block';
    dial72??=fusionDial72(alarm72);
@@ -3949,7 +3977,7 @@ document.addEventListener('start27',()=>{
    return
   }
   if(name==='fly'){
-    if(options.rush&&signature77==='yang'&&m.episode.due>m.t){
+    if(options.rush&&!options.rhMute&&signature77==='yang'&&m.episode.due>m.t){
       sfx.signal('yang',Math.min(1,m.episode.due-m.t),span78);
     }
     if(m.episode.combo==='eclipse')return;
@@ -3962,7 +3990,7 @@ document.addEventListener('start27',()=>{
    clearSignal77();
    if(e.special==='eclipse'&&e.blocked){
      if(!m.power){
-       switches07.forEach(b=>set07(b,false));
+       if(!options.rhFuse)switches07.forEach(b=>set07(b,false));
        escape76();
        const flare=document.createElement('div');
        flare.style.cssText='position:fixed;inset:0;background:#f3fcff;pointer-events:none;z-index:2147483645';
@@ -4079,7 +4107,7 @@ document.addEventListener('start27',()=>{
   if(volume!==volume27){volume27=volume;sfx.setVolume(volume)}
   // Рация у заднего правого угла. Направление меняется вместе с поворотом головы.
   const radioPan=facing07?-.55:!opened?.55:rearMode==='back'?-.55:.55;
-  sfx.update({radioPan,power:m.power,mask:m.mask,door:m.door,danger:m.evac,ring:m.ring,reduced:!motion()});
+  sfx.update({radioPan,power:m.power,mask:m.mask,door:m.door,danger:m.evac,ring:options.rhMute?0:m.ring,reduced:!motion()});
  }
  const evacCanvas=$('#agents71'),floorCanvas=$('#floor71'),clock27=$('#clock27');
  // Light curves are shared by all views. Only animate the visible physical surfaces.
@@ -4102,7 +4130,7 @@ document.addEventListener('start27',()=>{
  function sign77(kind,seconds){
    clearSignal77();signature77=kind;root.dataset.signal77=kind;
    start78=m.t;span78=seconds;
-   if(kind!=='fusion'&&kind!=='yang')sfx.signal(kind,seconds);
+   if(!options.rhMute&&kind!=='fusion'&&kind!=='yang')sfx.signal(kind,seconds);
    update77();
  }
  function update77(){
@@ -4120,7 +4148,7 @@ document.addEventListener('start27',()=>{
    if(key===view78)return;
    release78();view78=key;
    if(document.hidden||side==='turn')return;
-   const k=signature77;
+   const k=signature77,steadyLamp=options.rhLamp&&(m.episode?.type==='yin'||k==='relay');
    // Negative delay preserves the pulse phase across turns and when picking up the tablet.
    const timing={duration:span78*1000,delay:-elapsed*1000,fill:'both',composite:'add'};
    const tracks=curves78;
@@ -4143,7 +4171,7 @@ document.addEventListener('start27',()=>{
    if(side==='front'){
      if(mainOn()){illuminate(host,.62);illuminate(frontPlate,.85,.045)}
      illuminate(coffee78,.75,.07);
-     illuminate(frontWarm,.58,.12);
+     if(!steadyLamp)illuminate(frontWarm,.58,.12);
    }else if(side==='cams'){
      illuminate(zDoor,.72,.07);
      illuminate(pad,.52,.025);
@@ -4151,10 +4179,10 @@ document.addEventListener('start27',()=>{
    }else if(side==='rear'){
      illuminate(rearCanvas,.86,.08);illuminate(padTile32,.74);
    }else if(side==='wall'){
-     illuminate(stone07,.75,.1);illuminate(fixture42,.9,.03);
+     illuminate(stone07,.75,.1);if(!steadyLamp)illuminate(fixture42,.9,.03);
      illuminate(bank07,.9);
      for(const face of metal78)illuminate(face,.84,.05);
-     if(!m.power)illuminate(pool78,.76,.045);
+     if(!steadyLamp&&!m.power)illuminate(pool78,.76,.045);
    }else if(side==='pad')illuminate(padFace32,.73);
    else for(const face of pages78)illuminate(face,.84,.08);
  }
@@ -4435,4 +4463,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=106"></script><script src="mission.js?v=77"></script><script src="evac.js?v=90"></script><script src="sound.js?v=90"></script><script src="menu.js?v=109"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=110"></script><script src="mission.js?v=110"></script><script src="evac.js?v=110"></script><script src="sound.js?v=90"></script><script src="menu.js?v=110"></script></body></html>

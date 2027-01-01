@@ -1,15 +1,15 @@
 /* СИФ / 27. Deterministic simulation for a given random source; no DOM or wall clock. */
 class Mission {
  constructor(emit=()=>{},rnd=Math.random,mods={}){
-  const o=this.mods=Object.freeze({...mods});
-  this.heatRate=o.hot?1.1:o.cool?.8:1;
+  const o=this.mods=Object.freeze({...mods,...(mods.rhLamp?{steady:true}:{})});
+  this.heatRate=o.rhCold?.5:o.hot?1.1:o.cool?.8:1;
   this.factor=o.rush?.5:o.loadUp?1.05:o.loadDown?.95:1;
   this.faultInterval=o.rare?3:o.rush?2:1;
   this.doorLimit=o.rush?3:o.spring?5:0;
   this.openAt=Infinity;this.readyAt=0;this.shield=!!o.rush;
   this.meetingAt=Infinity;this.fusion=null;
   this.phase=0;this.finaleQueue=[];this.specials={yin:'bounce',yang:'nova'};
-  this.yinTrip=!o.fuses;
+  this.yinTrip=!o.fuses&&!o.rhFuse;
   this.scouts=!o.stealth&&!o.noYang;
   this.emit=emit;this.rand=(a,b)=>a+(b-a)*rnd();
   const r=this.rand;
@@ -30,11 +30,21 @@ class Mission {
   this.scoutAt=null;this.nextPower=o.stable?Infinity:r(73,110)*(o.rush?2:1);this.nextFault=r(19,26)*this.faultInterval;
   // Частота каждого вида задаёт и долю в очереди, и общий темп.
   const rate=(off,up,down)=>off?0:o.rush?4:o.duo||up?1.5:down?.5:1;
-  const yin=rate(o.noYin,o.moreYin,o.lessYin),yang=rate(o.noYang,o.moreYang,o.lessYang);
-  this.pace=(yin+yang)/2;
+  const both=o.rhRage?.2:o.rhCalm?-.3:0;
+  const weight=(up,down)=>4*(1+both+(up?.2:down?-.3:0));
+  const yin=o.rush?weight(o.rhYinUp,o.rhYinDown):rate(o.noYin,o.moreYin,o.lessYin),yang=o.rush?weight(o.rhYangUp,o.rhYangDown):rate(o.noYang,o.moreYang,o.lessYang);
+  this.pace=(yin+yang)/2;this.speed=o.rush?this.pace/4:1;
   this.nextAttack=this.pace?r(34,45)/this.pace:Infinity;
-  if(o.rush)this.nextAttack+=4;
+  if(o.rush)this.nextAttack+=4/this.speed;
   this.attacks=[];
+  if(o.rush&&yin!==yang){
+    let share=rnd();
+    for(let i=0;i<128;i++){
+      share+=yin/(yin+yang);
+      this.attacks.push(share>=1?'yin':'yang');
+      if(share>=1)share--;
+    }
+  }
   while(this.pace&&this.attacks.length<64){
    if(yin===yang){this.attacks.push(...(rnd()<.5?['yang','yin']:['yin','yang']));continue}
    const group=[...Array(2*yin).fill('yin'),...Array(2*yang).fill('yang')];
@@ -67,15 +77,27 @@ class Mission {
  get evac(){return Math.min(1,(this.total-this.life)/(this.total-this.reserve))}
  get gas(){return this.gasAt?Math.min(1,Math.max(0,(this.t-this.gasAt-this.gasDelay)/8)):0}
  get ring(){return Math.min(1,Math.max(0,(this.ringUntil-this.t)/this.ringTime||0))}
+ copies(){
+   if(this.mods.rhHard&&this.rand(0,1)<.3)return 2;
+   if(this.mods.rhFew&&this.rand(0,1)<.3)return 0;
+   return 1
+ }
+ cut(special){return (this.mods.rhRage?2:0)+(special&&this.mods.rhHard?this.rand(1,2):0)}
  start(){if(this.end||!this.power||this.running||!this.active)return;this.running=true;
   if(this.mods.rush)this.phase=this.current+1;
   if(this.phase===2){
     this.repeats={yin:2,yang:this.rand(0,1)<.5?2:3};
+    for(const k of ['yin','yang']){
+      let count=0;
+      for(let i=0;i<this.repeats[k];i++)count+=this.copies();
+      this.repeats[k]=count;
+    }
     this.previousSpecial=null;
   }
   if(this.phase===3){
-    this.finaleQueue=['relay','cross','double','eclipse','cross'];
-    this.meetingAt=this.t+this.rand(12,22);
+    this.finaleQueue=['relay','cross','double','eclipse','cross'].flatMap(k=>Array(this.copies()).fill(k));
+    this.fusionsLeft=this.copies();
+    this.meetingAt=this.fusionsLeft?this.t+this.rand(12,22):Infinity;
     this.nextAttack=Math.max(this.t+4,Math.min(this.nextAttack,this.t+6));
     this.scoutAt=null;
   }
@@ -91,7 +113,7 @@ class Mission {
  trip(manual=false){
   if(this.end||!this.power||this.fusion&&!manual)return;
   if(this.fusion){
-    this.fusion=null;this.emit('disarmed');
+    this.fusion=null;if(--this.fusionsLeft>0)this.meetingAt=this.t+this.rand(15,25);this.emit('disarmed');
   }
   this.power=false;this.blackouts++;this.emit('blackout')
  }
@@ -185,7 +207,7 @@ class Mission {
   if(this.fusion){
     const a=this.fusion;
     if(a.deadline===null&&t>=a.contact){
-      a.deadline=t+r(7,9);
+      a.deadline=t+r(7,9)-this.cut(true);
       this.emit('united');
     }
     if(a.deadline!==null&&t>=a.deadline)return this.finish('fusion');
@@ -220,6 +242,11 @@ class Mission {
       }
       this.previousSpecial=special?type:null;
     }
+    const original=warning,cut=this.cut(special);
+    if(cut){
+      const availableAt=this.door?this.openAt+5:this.readyAt;
+      warning=Math.max(warning-cut,availableAt-t+(combo==='cross'?1.6:.6));
+    }
     this.episode={type,due:t+warning,since:t,strike:false,special};
     if(combo){
       this.episode.combo=combo;
@@ -228,11 +255,11 @@ class Mission {
     // Считаем интервал от начала предупреждения. Разведка Яна может
     // попасть в конец предыдущей атаки, но сами атаки не пересекаются.
     if(this.mods.rush)this.nextAttack=this.attacks.length?
-      t+Math.max(warning+1,(r(32,47)+warning+1+1.5)/this.pace):Infinity;
+      t+Math.max(warning+1,Math.max(original+1,(r(32,47)+original+2.5)/4)/this.speed):Infinity;
     if(this.mods.rush){
-      if(this.phase<=1)this.nextAttack+=5;
-      if(combo)this.nextAttack=t+warning+6;
-      else if(special)this.nextAttack=Math.max(this.nextAttack,t+warning+7);
+      if(this.phase<=1)this.nextAttack+=5/this.speed;
+      if(combo)this.nextAttack=t+warning+6/this.speed;
+      else if(special)this.nextAttack=Math.max(this.nextAttack,t+warning+7/this.speed);
     }
     this.emit('approach');
    }
@@ -276,14 +303,14 @@ class Mission {
 
    this.emit('passed');
    if((e.special==='relay'||e.special==='double')&&!this.end){
-     const due=Math.max(e.due+10,this.readyAt+2.5);
+     const due=Math.max(e.due+10-this.cut(true),this.readyAt+2.5);
      this.episode={type:e.special==='relay'?'yin':'yang',special:e.special+'Back',combo:e.combo,since:t,due,strike:false,back:true};
      this.nextAttack=Math.max(due+6,this.nextAttack);
      this.emit('approach');
    }
    if(e.special==='bounce'&&!this.end){
      // Even a last-frame block has expired and fully recharged by +8s.
-     this.episode={type:'yin',special:'return',since:t,due:t+9,strike:false};
+     this.episode={type:'yin',special:'return',since:t,due:Math.max(t+9-this.cut(true),(this.door?this.openAt+5:this.readyAt)+.6),strike:false};
      this.nextAttack=Math.max(this.nextAttack,t+15);
      this.emit('approach');
    }
