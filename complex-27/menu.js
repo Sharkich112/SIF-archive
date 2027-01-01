@@ -21,12 +21,34 @@ root.innerHTML=`
 #room{width:110%;aspect-ratio:1670/941;position:absolute;left:15%;top:-5%;background:url(images/office-sif.png) center/100% 100% no-repeat;will-change:transform;transition:filter .6s}
 #room:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,rgba(var(--rgb),.1),transparent 46%);pointer-events:none}
 #abyss,#sign{pointer-events:none;position:absolute;opacity:0;transition:opacity .55s}
-#abyss,#ink{inset:0;width:100%;height:100%}
-#abyss:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#030303 0%,#030303ee 19%,#03030399 37%,transparent 65%),linear-gradient(0deg,#020202 0%,#020202cc 13%,transparent 33%,transparent 73%,#020202dd 100%)}
-#sign{width:53%;left:43.5%;top:-2%;filter:drop-shadow(0 0 1.8cqw #0009)}
+#abyss{inset:0;overflow:hidden}
+#abyss canvas{position:absolute;inset:-12%;width:124%;height:124%}
+#mist{opacity:.34}
+#sign{transform:rotate(-24deg)}
+.hot #ink{animation:tide 13s ease-in-out infinite alternate}
+.hot #mist{animation:mist 9s ease-in-out infinite alternate}
+.hot #sign{animation:orbit 52s linear infinite}
+@keyframes tide{
+ from{transform:translate3d(-5%,2%,0)}
+ to{transform:translate3d(4%,-4%,0) scale(1.12)}
+}
+@keyframes mist{
+ 0%{opacity:.08;transform:translate3d(4%,-3%,0) scale(1.1)}
+ 55%{opacity:.61;transform:translate3d(-2%,3%,0)}
+ 100%{opacity:.88;transform:translate3d(-5%,0,0) scale(1.18)}
+}
+@keyframes orbit{
+ 0%{transform:rotate(-24deg) scale(.97)}
+ 25%{transform:rotate(66deg) scale(1.025)}
+ 50%{transform:rotate(156deg) scale(.97)}
+ 75%{transform:rotate(246deg) scale(1.025)}
+ 100%{transform:rotate(336deg) scale(.97)}
+}
+#abyss:after{transform:translateZ(0);content:'';position:absolute;inset:0;background:linear-gradient(90deg,#030303 0%,#030303ee 19%,#03030399 37%,transparent 65%),linear-gradient(0deg,#020202 0%,#020202cc 13%,transparent 33%,transparent 73%,#020202dd 100%)}
+#sign{width:53%;left:43.5%;top:-2%;}
 .hot #abyss,.hot #sign{opacity:1}
 .hot #room,.hot #shade,.hot #dust{visibility:hidden}
-.hot #ui{text-shadow:0 1px 3px #000,0 0 6px #000}.hot nav button,.hot #title{filter:drop-shadow(0 1px 3px black)}.hot .micro{color:#c6c6c6}
+.hot #ui{transform:translateZ(0);text-shadow:0 1px 3px #000,0 0 6px #000}.hot nav button,.hot #title{filter:drop-shadow(0 1px 3px black)}.hot .micro{color:#c6c6c6}
 @media(max-aspect-ratio:1/1){
  #sign{width:66%;left:37%;top:calc(50% - 33cqw)}
  #abyss:after{background:linear-gradient(90deg,#000f 0%,#000d 38%,transparent 66%),linear-gradient(0deg,#000 0%,#000e 18%,transparent 45%,transparent 59%,#000e 78%,#000 100%)}
@@ -116,7 +138,7 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
  #tabs{gap:3cqw}#tabs button{font-size:3.1cqw}
 }
 </style>
-<div id="stage"><div id="abyss" aria-hidden="true"><canvas id="ink"></canvas></div><div id="frame"><canvas id="sign" width="900" height="900" aria-hidden="true"></canvas>
+<div id="stage"><div id="abyss" aria-hidden="true"><canvas id="ink" width="384" height="216"></canvas><canvas id="mist" width="384" height="216"></canvas></div><div id="frame"><canvas id="sign" width="900" height="900" aria-hidden="true"></canvas>
 <div id="room"><div id="glass"><div class="lock">${mark}</div>
 
 <strong></strong><small></small><em></em></div></div>
@@ -127,7 +149,7 @@ h2{font-size:2.6cqw;font-weight:600;letter-spacing:.24cqw;margin:0;text-transfor
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.94</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.0.95</footer></div>
 <div id="page" hidden><div class="micro">СИФ / КОМПЛЕКС №27</div><h2></h2><div id="tabs"></div><div id="body"></div><button id="back">← Назад</button></div>
 </div></div>`;
 const q=s=>root.querySelector(s),stage=q('#stage'),ui=q('#ui'),page=q('#page'),body=q('#body'),tabs=q('#tabs'),items=[...root.querySelectorAll('nav button')];
@@ -154,6 +176,11 @@ try{parallax=localStorage.getItem('incidentPan')!=='0'}catch{}
 const on=id=>$(id).getAttribute('aria-pressed')==='true';
 function sync(){
  const opts=window.shiftOptions(),hot=!!opts.rush,count=Object.keys(opts).length;
+ if(hot&&!readyRush)abyss();
+ if(hot!==stage.classList.contains('hot')){
+  cancelAnimationFrame(anim);
+  if(!hot)anim=requestAnimationFrame(frame)
+ }
  stage.classList.toggle('hot',hot);stage.classList.toggle('static',!on('motionToggle'));
  q('#name').textContent=hot?'Час пик':'Последние минуты';
  q('#glass strong').textContent='СИФ';
@@ -238,14 +265,13 @@ function keys(e){
 const room=q('#room'),dust=q('#dust').getContext('2d'),motes=Array.from({length:60},()=>[Math.random()*1280,Math.random()*720,Math.random(),Math.random()*6]);
 stage.onpointermove=e=>{const r=q('#frame').getBoundingClientRect();tx=Math.max(-1,Math.min(1,1-2*(e.clientX-r.left)/r.width));ty=Math.max(-1,Math.min(1,1-2*(e.clientY-r.top)/r.height))};
 stage.onpointerleave=()=>{tx=ty=0};
-// Two layers let the liquid background run at a lower resolution than the eyes.
+// Rasterize once. Only opacity and transforms change during playback.
+let readyRush=false;
 function abyss(){
- const field=q('#ink'),ctx=field.getContext('2d',{alpha:false}),sign=q('#sign'),g=sign.getContext('2d');
- const {sin,cos,PI,abs}=Math,tau=PI*2;
+ const {sin,cos,PI}=Math,tau=PI*2;
  let seed=336;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const plate=document.createElement('canvas');plate.width=plate.height=900;
- const c=plate.getContext('2d');
+ const c=q('#sign').getContext('2d');
  c.translate(450,450);
  function arc(h,x,y,r){h.beginPath();h.arc(x,y,r,0,tau)}
  function line(h,x,y,u,v){h.beginPath();h.moveTo(x,y);h.lineTo(u,v);h.stroke()}
@@ -264,24 +290,8 @@ function abyss(){
  const yin=new Path2D('M0 -310A310 310 0 0 1 0 310A155 155 0 0 1 0 0A155 155 0 0 0 0 -310Z');
  arc(c,0,0,310);c.fillStyle='#080808';c.fill();
  c.save();c.clip();c.fillStyle='#ebebeb';c.fill(yin);
- for(let k=0;k<2;k++){
-  c.save();c.clip(yin);c.translate(0,155);
-  const shade=c.createRadialGradient(0,0,30,0,0,190);
-  shade.addColorStop(0,k?'#fff9':'#000b');shade.addColorStop(.55,k?'#fff1':'#0001');shade.addColorStop(1,'#0000');
-  c.fillStyle=shade;c.fillRect(-195,-195,390,390);
-  // Fine capillaries growing from the sockets.
-  function vein(x,y,a,n,w){
-   c.lineWidth=w;c.strokeStyle=k?'#ffffff51':'#00000082';
-   c.beginPath();c.moveTo(x,y);let branch;
-   for(let j=0;j<n;j++){
-    a+=(rand()-.5)*.8;x+=cos(a)*4;y+=sin(a)*4;c.lineTo(x,y);
-    if(j===Math.floor(n*.38))branch=[x,y,a]
-   }
-   c.stroke();if(w>.72&&branch)vein(branch[0],branch[1],branch[2]+rand()-.5,Math.floor(n*.65),w*.58)
-  }
-  for(let i=0;i<95;i++){let a=rand()*tau;vein(49*cos(a),49*sin(a),a,6+Math.floor(rand()**2*53),.3+rand()**3*2.7)}
-  c.restore();c.rotate(PI)
- }
+ arc(c,0,-155,58);c.fill();
+ c.fillStyle='#080808';arc(c,0,155,58);c.fill();
  c.restore();
  c.lineWidth=6;c.strokeStyle='#000';arc(c,0,0,311);c.stroke();
  c.lineWidth=1.5;c.strokeStyle='#eee';arc(c,0,0,315);c.stroke();
@@ -291,26 +301,8 @@ function abyss(){
   d[j]=d[j+1]=d[j+2]=v
  }
  c.putImageData(tex,0,0);
- function eye(t,k,dx,dy){
-  g.save();g.translate(0,k?-155:155);
-  const blink=Math.max(0,1-abs(((t+k*2.8+1.9)%6.7)-3.35)*7);
-  const dark=k?'#eee':'#030303',light=k?'#050505':'#eee';
-  g.fillStyle=dark;arc(g,0,0,65);g.fill();
-  g.scale(1,1-.94*blink);arc(g,0,0,56);g.clip();
-  g.fillStyle=light;g.fill();
-  const dart=Math.tanh(12*sin(.92*t+k)*cos(.54*t));
-  g.translate(7*dart-17*dx,4*sin(1.2*t)-12*dy);
-  g.fillStyle=dark;arc(g,0,0,41);g.fill();
-  g.strokeStyle=light;g.lineWidth=1.3;
-  for(let i=0;i<137;i++){
-   const a=i*tau/137,r=18+7*sin(i*43),R=34+5*cos(17*i);
-   g.globalAlpha=.48+.31*cos(i*27);line(g,r*cos(a),r*sin(a),R*cos(a),R*sin(a))
-  }
-  g.globalAlpha=1;arc(g,0,0,17+4*sin(2*t+k));g.fill();
-  g.fillStyle=light;arc(g,-10,-12,5);g.fill();arc(g,-3,-16,1.8);g.fill();g.restore()
- }
- let pixels,prev=-100,lastFX,angle=0;
- function flow(t){
+ function flow(field,t){
+  const ctx=field.getContext('2d',{alpha:false}),pixels=ctx.createImageData(field.width,field.height);
   const w=field.width,h=field.height,buf=pixels.data;
   for(let j=0,p=0;j<h;j++){
    const v=(j/h-.45)*5;
@@ -325,32 +317,12 @@ function abyss(){
   }
   ctx.putImageData(pixels,0,0)
  }
- return (time,fx,x,y)=>{
-  const w=Math.min(480,Math.max(150,Math.round(270*innerWidth/innerHeight))),h=Math.min(560,Math.round(w*innerHeight/innerWidth));
-  const resized=!pixels||field.width!==w||field.height!==h;
-  if(!resized&&lastFX===fx&&(!fx||time-prev<40))return;
-  if(resized){field.width=w;field.height=h;pixels=ctx.createImageData(w,h)}
-  if(fx)angle+=Math.min(.08,(time-prev)*.001);
-  prev=time;lastFX=fx;
-  const t=angle;
-  flow(t);
-  const turn=-.42+t*.105+.16*sin(.77*t)+.07*sin(t*1.9);
-  g.clearRect(0,0,900,900);g.save();g.translate(450,450);g.rotate(turn);
-  const breath=.97+.026*sin(1.45*t);g.scale(breath,breath);
-  g.drawImage(plate,-450,-450);
-  for(let k=0;k<2;k++)eye(t,k,x*cos(turn)+y*sin(turn),y*cos(turn)-x*sin(turn));
-  g.restore();sign.style.transform='translate('+x*3+'%,'+y*3+'%)'
- }
+ flow(q('#ink'),0);flow(q('#mist'),4);
+ readyRush=true
 }
-let paintRush;
-
 function frame(t){
  const fx=on('motionToggle'),move=fx&&parallax;
  x+=((move?tx:0)-x)*.075;y+=((move?ty:0)-y)*.075;
- if(stage.classList.contains('hot')){
-  paintRush??=abyss();paintRush(t,fx,move?x:0,move?y:0);
-  anim=requestAnimationFrame(frame);return
- }
  room.style.transform='translate3d('+x*2.15+'%,'+y*3.95+'%,0)';
  if(dust&&t-last>33){
   const dt=Math.min(.1,(t-last)/1000);last=t;dust.clearRect(0,0,1280,720);
@@ -363,5 +335,5 @@ function frame(t){
 }
 const paused=[...document.body.children].filter(e=>!e.inert&&!e.matches('script,style,link,#sifLoadingOverlay,[data-pwa-ui]'));
 paused.forEach(e=>e.inert=true);
-select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);frame(0);document.dispatchEvent(new Event('incident-menu-ready'))
+select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);if(!stage.classList.contains('hot'))frame(0);document.dispatchEvent(new Event('incident-menu-ready'))
 })();
