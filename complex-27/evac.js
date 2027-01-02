@@ -597,6 +597,16 @@
     haze(c,348,246,61,'60,255,140',.65);
     circle(c,348,246,33,null,'#4eaf84',4);
     circle(c,348,246,18,green,'#caffdd',4);
+    // CAM 06, floor-plan coordinates. Sightline along the west corridor.
+    c.save();
+    c.translate(1380,692);
+    const cyan='#82e4ff';
+    shape([0,0,-94,-31,-94,4],'rgba(110,222,255,.32)',3,cyan);
+    line(c,0,0,39,-31,cyan,4);
+    line(c,39,-31,90,-31,cyan,4);
+    circle(c,0,0,16,cyan,'#03161b',6);
+    text(c,'CAM 06',108,-31,52,cyan);
+    c.restore();
     c.restore();
     box(c,469,261,152,83,'#1b1111','#b5634c',2);
     text(c,'ДО ВЗРЫВА',545,280,18,'#ffc399','center');
