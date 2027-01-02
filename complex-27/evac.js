@@ -540,7 +540,8 @@
     }
   }
   // Административно-жилой этаж комплекса №27, координаты с плана 1536×1024.
-  function officePlan(c){
+  function officePlan(c,security=false){
+    if(!security){
     box(c,0,0,W,H,'#061819');
     box(c,8,50,624,306,null,'#28514e',2);
     for(let i=16;i<630;i+=16)line(c,i,51,i,355,'#0c2424');
@@ -548,6 +549,7 @@
     c.save();
     c.translate(5,32);
     c.scale(.313,.313);
+    }else{c.save();}
     const wall='#75b5a8',hall='#225550',room='#0d2828';
     function shape(path,fill=room,width=5,edge=wall){
       c.beginPath();
@@ -594,6 +596,7 @@
       [1018,565,'ОТДЫХ'],[1234,565,'ИГРОВАЯ'],[182,779,'СЕРВЕРНАЯ',26],[322,779,'СКЛАД',31],
       [461,779,'ВЕНТИЛЯЦИЯ',24],[646,779,'ЭЛЕКТРОЩИТОВАЯ',23],[812,884,'ЛИФТЫ'],[1038,790,'ЛЕСТНИЦА',31],[921,991,'ВХОД']
     ])text(c,name,x,y,size,name==='ОФИС'?light:'#94c4b8','center');
+    if(security){c.restore();return}
     haze(c,348,246,61,'60,255,140',.65);
     circle(c,348,246,33,null,'#4eaf84',4);
     circle(c,348,246,18,green,'#caffdd',4);
@@ -1032,5 +1035,6 @@
       return this.stats;
     }
   }
+  Evac.drawSecurityPlan=c=>officePlan(c,true);
   window.Evac=Evac;
 })();

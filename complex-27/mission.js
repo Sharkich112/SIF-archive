@@ -25,8 +25,8 @@ class Mission {
   });
   this.current=0;this.running=false;this.dialog=0;this.power=true;this.door=false;this.reset=0;
   this.episode=null;this.hitAt=-20;this.ringUntil=0;this.gasAt=0;this.mask=false;
-  this.faultLoad=[10,15,20,25];
-  this.faults=[0,0,0,0];this.offline=[0,0,0,0];
+  this.faultLoad=[10,15,20,25,15,20,15];
+  this.faults=this.faultLoad.map(()=>0);this.offline=this.faultLoad.map(()=>0);
   this.scoutAt=null;this.nextPower=o.stable?Infinity:r(73,110)*(o.rush?2:1);this.nextFault=r(19,26)*this.faultInterval;
   // Частота каждого вида задаёт и долю в очереди, и общий темп.
   const rate=(off,up,down)=>off?0:o.rush?4:o.duo||up?1.5:down?.5:1;
@@ -215,7 +215,7 @@ class Mission {
     this.trip();this.nextPower=t+r(110,155)*(this.mods.rush?2:1)
   }
   if(!this.saved&&t>=this.nextFault){
-   const available=[0,1,2,3].filter(i=>!this.faults[i]);
+   const available=this.faults.filter(Boolean).length>=4?[]:this.faults.map((_,i)=>i).filter(i=>!this.faults[i]);
    if(available.length){
      this.faults[available[Math.floor(r(0,available.length))]]=1;
      if(this.power)this.emit('alarm')
