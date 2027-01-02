@@ -345,7 +345,8 @@
   function play(name) {
     if(!active||paused)return;
     if(name==='radio')announce();
-    if(['blast','death','win'].includes(name)){score=0;stopSpeech();mix(true)}
+    if(name==='blast')return finale(true);
+    if(['death','win'].includes(name)){score=0;stopSpeech();mix(true)}
     if(!ctx||!room)return;
     const safe=state.reduced ? .64:1;
     switch(name) {
@@ -375,17 +376,15 @@
       case 'reset':
         burst(1650,220,.19,.38);ping(52,147,.95,.15,'triangle',.08,.23);
         ping(540,570,.19,.057,'sine',.41);break;
-      case 'explosion': case 'blast': {
-        const final=name==='blast';
-        if(final){room.gain.cancelScheduledValues(now());room.gain.setValueAtTime(1,now())}
+      case 'explosion': {
         duckUntil=now()+2.1;
         ping(100,31,3.8,.41*safe,'sine',.02,.054);
-        burst(1250,87,1.7,(final ? .8 : .45)*safe,.02,.034);
+        burst(1250,87,1.7,.45*safe,.02,.034);
         burst(317,68,4.1,1.3*safe,.11,.21);
         burst(170,64,3.2,.88*safe,.49,.35);
         for(let i=0;i<12;i++)
           burst(680+Math.random()*1400,320,.31,.16*safe,.36+Math.random()*1.45,.006,1.6);
-        if(final)ease(room.gain,0,1.62);break;
+        break;
       }
       case 'radio':break; // Шум и щелчок уже в записи и звучат из того же угла.
       case 'mask':
@@ -484,10 +483,6 @@
     if(active)stop();
     if(!music){init(rush);if(rush)setupScore()}
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
-    if(ctx&&window.blast117&&!blastBuffer117&&file('blast117.mp3')!=='blast117.mp3'){
-      fetch(file('blast117.mp3')).then(r=>r.ok?r.arrayBuffer():Promise.reject())
-        .then(data=>ctx.decodeAudioData(data)).then(b=>blastBuffer117=b).catch(()=>{});
-    }
     active=true;paused=false;generation++;
     rising117=opening?now():null;voiceEnd118=voiceDuration;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
@@ -526,7 +521,6 @@
     Object.assign(state,s);mix();
   }
   function fadeScore(){fadeAt=performance.now()}
-  let blastBuffer117;
   function finale(blast){
     stop();
     if(!ctx)return;
@@ -540,38 +534,30 @@
     const out=gain(volume,limiter);
     if(blast){
       const t=now();
-      // Дальний гул переходит в рёв, затем удар и короткий треск пламени.
-      for(const [f,end,v] of [[34,76,.32],[53,106,.13]]){
-        const o=tone(f,'sine',envelope(out,t,3.55,v,2.95));
-        o.frequency.exponentialRampToValueAtTime(end,t+3);o.start();o.stop(t+3.55)
-      }
-      burst(86,1250,4.1,1.2,0,3,.68,out);
-      burst(320,2700,3.2,.65,.88,2.12,.8,out);
-      // A low pressure hit through the same master limiter as the room sound.
-      ping(95,28,.84,.83,'sine',3,.007,out);
-      if(blastBuffer117){
-        const src=ctx.createBufferSource();
-        src.buffer=blastBuffer117;
-        const level=gain(1.05,out);
-        level.gain.setValueAtTime(1.05,t+5.88);
-        level.gain.linearRampToValueAtTime(0,t+6.2);
-        src.connect(level);src.start(t+3);
-      }else{
-        burst(3800,86,.88,2.5,3,.006,.56,out);
-        burst(110,48,.85,3.2,3,.012,.88,out);
-        // Reverberation off concrete walls, then the smaller impacts of falling rubble.
-        for(let i=0;i<6;i++){
-          const a=Math.exp(-.32*i),delay=3.046+i*.102+.017*Math.random();
-          burst(1330*a+140,82,1.24,1.26*a,delay,.011,.64,out,(i%2?.56:-.56));
-          burst(134,58,1.8,1.45*a,delay+.025,.082,.72,out)
-        }
-        burst(500,56,2.54,1.2,3.48,.21,.72,out);
-        for(let i=0;i<29;i++){
-          const pan=Math.random()*1.65-.825,at=3.16+Math.pow(Math.random(),1.42)*2.34;
-          burst(700+Math.random()*4300,190,.18+Math.random()*.38,.065+Math.random()*.15,at,.005,1.6,out,pan);
-          if(i%3===0)burst(235,96,.43,.65,at+.018,.007,.76,out,pan)
-        }
-      }
+      // One pressure transient, timed on the audio clock. No lead-in or
+      // second detonation. The room goes silent even if rendering stalls.
+      limiter.threshold.value=-9;limiter.knee.value=6;limiter.ratio.value=7;
+      const level=volume*(state.reduced?.68:1);
+      out.gain.setValueAtTime(level,t);
+      out.gain.setValueAtTime(level,t+.137);
+      out.gain.linearRampToValueAtTime(0,t+.147);
+      const body=gain(0,out);
+      body.gain.setValueAtTime(0,t);
+      body.gain.linearRampToValueAtTime(.9,t+.005);
+      body.gain.exponentialRampToValueAtTime(.38,t+.064);
+      body.gain.exponentialRampToValueAtTime(.09,t+.146);
+      const wave=tone(108,'sine',body);
+      wave.frequency.setValueAtTime(108,t);
+      wave.frequency.exponentialRampToValueAtTime(51,t+.034);
+      wave.frequency.exponentialRampToValueAtTime(36,t+.146);
+      wave.start(t);wave.stop(t+.17);
+      burst(4350,620,.082,1.52,0,.0008,.56,out);
+      burst(1230,115,.21,1.74,.001,.003,.61,out);
+      burst(240,62,.32,2.1,.003,.008,.67,out);
+      burst(2100,270,.14,.84,.009,.001,.52,out,-.6);
+      burst(1660,160,.17,.72,.016,.002,.59,out,.58);
+      // Disconnect on the audio clock after the zero-gain tail.
+      wave.onended=()=>{out.disconnect();limiter.disconnect();ceiling.disconnect()};
     }else{
       for(const [f,v] of [[50,.022],[100.3,.008],[151,.003]])tone(f,'sine',gain(v,out)).start();
       hiss(filter('bandpass',1350,.56,gain(.012,out)),true).start()

@@ -53,7 +53,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42){filter:brightness(1.13) s
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
-<link rel="stylesheet" href="transfer.css?v=1000"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
+<link rel="stylesheet" href="transfer.css?v=1000c"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
 #left07{position:fixed;inset:0;z-index:2147482030;overflow:hidden;background:#000;isolation:isolate;touch-action:manipulation}
 #left07[hidden],.edge07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;isolation:isolate}
@@ -345,7 +345,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
    core.track(src,picture('cameras/'+src))
  }
  core.track('interface',loaded);
- for(const src of ['images/easel.webp','panel88.webp','panel90.webp','void87.webp','void90.webp','blast117.webp'])records.track(src,picture(src));
+ for(const src of ['images/easel.webp','panel88.webp','panel90.webp','void87.webp','void90.webp'])records.track(src,picture(src));
  // Keep compressed audio for the two modes. The existing sound engine uses assetURL.
  async function sound(name){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),44000);
@@ -2322,12 +2322,12 @@ function zShake(a){
 let zShafts;
 function zPrepareShafts(){
  if(zShafts)return;
- const plate=shaftPlate27(false);
+ const plate=shaftPlate27();
  plate.id='z336Shafts';plate.setAttribute('aria-hidden','true');
  zField.before(plate);zShafts=plate;
 }
-const shaftCache27=new Map();
-function shaftData27(reactor){
+let shaftPixels27;
+function shaftData27(){
  const data=new Uint8ClampedArray(824*464*4);
  for(let y=0;y<464;y++)for(let x=0;x<824;x++){
   const dx=Math.abs(x-411),dy=Math.abs(y-245);
@@ -2344,25 +2344,19 @@ function shaftData27(reactor){
   const intensity=(glow+k*Math.exp(-d/173)*1.12)*(1-.84*floor);
   const i=4*(y*824+x);
   data[i]=255;
-  data[i+1]=reactor?126+Math.min(1,intensity)*77:251;
-  data[i+2]=reactor?21+Math.min(1,intensity)*55:230;
+  data[i+1]=251;
+  data[i+2]=230;
   data[i+3]=255*intensity;
  }
  return data;
 }
-function shaftPlate27(reactor){
+function shaftPlate27(){
  const plate=makeCanvas(824,464),c=plate.getContext('2d');
- const pixels=new ImageData(shaftCache27.get(reactor)||shaftData27(reactor),824,464);
- shaftCache27.delete(reactor);
- c.putImageData(pixels,0,0);
- if(reactor){
-  c.globalCompositeOperation='destination-over';
-  c.fillStyle='rgba(255,73,3,.78)';c.fillRect(0,0,824,464);
- }
+ c.putImageData(new ImageData(shaftPixels27||shaftData27(),824,464),0,0);
+ shaftPixels27=null;
  const body=new Path2D('M235 132H587Q591 132 591 136V354Q591 358 587 358H432L434 373H496L505 381V387H317V381L326 373H386L388 358H235Q231 358 231 354V136Q231 132 235 132Z');
  c.globalCompositeOperation='destination-out';c.fill(body);
- c.globalCompositeOperation='source-over';c.fillStyle=reactor?'rgba(0,0,0,.88)':'rgba(0,0,0,.26)';c.fill(body);
- if(reactor){c.strokeStyle='#ffcb74';c.lineWidth=1.1;c.stroke(body)}
+ c.globalCompositeOperation='source-over';c.fillStyle='rgba(0,0,0,.26)';c.fill(body);
  return plate;
 }
 function zApproach(a){
@@ -2464,9 +2458,7 @@ function warmEffects71(){
    const pcm=[false,true].map(closed=>zImpactPCM(rate,yin,closed));
    postMessage({yin,pcm},pcm.flat().map(a=>a.buffer));
   }
-  for(const reactor of [false,true]){
-   const pixels=shaftData27(reactor);postMessage({reactor,pixels},[pixels.buffer]);
-  }
+  const pixels=shaftData27();postMessage({pixels},[pixels.buffer]);
   postMessage({done:true})
  }`;
  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
@@ -2477,7 +2469,7 @@ function warmEffects71(){
   worker.onerror=stop;
   worker.onmessage=({data})=>{
    if(data.done){stop();return}
-   if(data.pixels)shaftCache27.set(data.reactor,data.pixels);
+   if(data.pixels){if(!zShafts)shaftPixels27=data.pixels}
    else if(ac?.sampleRate===rate)attackBuffers71(data.yin,data.pcm);
   };
   worker.postMessage(rate);
@@ -4603,15 +4595,17 @@ document.addEventListener('start27',()=>{
   sfx.play(({start:'confirm',prompt:'click',fixed:'confirm'})[name]||name);
  }
  function finish(){
-  visions86.clear();clearSignal77();if(shock76)clear76();
   root.dataset.final27='';
-  if(inspect.open)finishInspect35();
-  zClearRing();zReset();radio.hidden=true;
   document.dispatchEvent(new Event('silence27'));ac?.close().catch(()=>{});
-  endShift27(m.end,motion(),()=>shaftPlate27(true),()=>{
-   states.forEach((on,i)=>{if(on)toggle(i)});
-   zOffline.fill(Infinity);rearDirty=true;last=0;
-   document.dispatchEvent(new Event('sif-breaker-trip'));
+  endShift27(m.end,cameraMotion(),blast=>{
+   visions86.clear();clearSignal77();if(shock76)clear76();
+   if(inspect.open)finishInspect35();
+   zClearRing();zReset();radio.hidden=true;
+   if(blast){
+    states.forEach((on,i)=>{if(on)toggle(i)});
+    zOffline.fill(Infinity);rearDirty=true;last=0;
+    document.dispatchEvent(new Event('sif-breaker-trip'));
+   }
   });
  }
  function setText71(element,text){if(element.textContent!==text)element.textContent=text}
@@ -4793,6 +4787,7 @@ document.addEventListener('start27',()=>{
   if(options.rush)sfx.advanceScore();
   let elapsed=Math.min(1,(now-lastTime)/1000);lastTime=now;
   if(!document.hidden)while(elapsed>0&&!m.end){let d=Math.min(.05,elapsed);m.tick(d);elapsed-=d}
+  if(m.end)return;
   if(options.rush)update77();
   visions86.tick();
   if(!m.end&&rushView90?.logo&&!document.hidden){
@@ -5039,4 +5034,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000b"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000"></script><script src="intro117.js?v=1000"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=1000b"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000c"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000c"></script><script src="intro117.js?v=1000"></script><script src="blast117.js?v=1000c"></script><script src="menu.js?v=1000b"></script></body></html>

@@ -386,15 +386,20 @@ const lastWords27={
  ]
 };
 
-function endShift27(outcome,motion,makeFlash,cutPower){
+function endShift27(outcome,motion,afterCut){
  const won=outcome==='saved'||outcome==='savedYin',blast=outcome==='blast'||outcome==='saved';
  const screen=document.createElement('dialog');
  screen.id='end27';screen.oncancel=e=>e.preventDefault();
  document.body.append(screen);screen.showModal();
- const stopBlast=won&&!blast?sfx.stop():sfx.finale(blast);
+ // A sound-device failure must never leave the player in a transparent modal.
+ try{
+  if(won&&!blast)sfx.stop();else sfx.finale(blast);
+ }catch(error){console.warn('Final audio unavailable',error)}
+ let ended=false;
  function black(){
-  if(blast){stopBlast?.();if(!won)sfx.finale(false)}
-  screen.replaceChildren();screen.className='black';
+  if(ended)return;
+  ended=true;
+  screen.className='black';screen.replaceChildren();
   setTimeout(()=>{
    const line=document.createElement('p');
    if(won){
@@ -423,25 +428,9 @@ function endShift27(outcome,motion,makeFlash,cutPower){
    action('В меню',false);
    screen.append(actions);
    actions.firstElementChild.focus({preventScroll:true});
-  },blast&&window.blast117?1500:3000);
+  },blast?1500:3000);
+  afterCut(blast);
  }
- if(!blast)return black();
- if(window.blast117)return window.blast117(screen,motion,cutPower,black);
- screen.className='quake';
- if(motion){
-  const frames=Array.from({length:81},(_,i)=>{
-   const k=i/80,s=(1+17*k*k)*(i%2?1:-1);
-   return {transform:'translate('+s*Math.sin(i*1.72)+'px,'+s*Math.cos(i*.32)+'px)'}
-  });
-  document.body.animate(frames,{duration:3000});
- }
- const flash=makeFlash();
- flash.setAttribute('aria-hidden','true');
- setTimeout(()=>{
-  cutPower();
-  screen.className=motion?'impact':'impact subdued';
-  screen.append(flash);
-  // Один удар без затухания. Весь свет обрывается вместе со звуком.
-  setTimeout(black,100)
- },3000)
+ if(!blast||!motion||!window.blast117)return black();
+ window.blast117(screen,black);
 }

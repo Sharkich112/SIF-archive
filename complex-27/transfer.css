@@ -68,8 +68,6 @@ dialog#end27.black[open],#end27.black::backdrop{background:#000}
 #end27 .actions27{display:flex;flex-wrap:wrap;justify-content:center;gap:.7em;margin-top:clamp(16px,7vh,80px);max-width:96vw}
 #end27 button{position:relative;font-size:max(13px,.64em);min-width:min(9em,42vw);padding:.7em 1.4em;background:#070707;border:1px solid #555;color:#ddd;outline:none}
 #end27 button:hover,#end27 button:focus-visible{background:#141414;border-color:#aaa}
-
-#end27.impact canvas{position:absolute;left:50%;top:50%;width:var(--sceneW);height:var(--sceneH);max-width:none;transform:translate(calc(-50% + var(--camX,0px)),calc(-50% + var(--camY,0px) - var(--offsetY,0px)));box-shadow:0 0 0 110vmax #ff4903c7;filter:blur(.85px)}
-html:is(.sif-room-projection,.at07,.yaw07) #end27.impact canvas{display:none}
-html:is(.sif-room-projection,.at07,.yaw07) dialog#end27.impact[open]{background:radial-gradient(ellipse at 86% 47%,#ffcd68,#ff7d13ef 46%,#ff4903cf)}
-dialog#end27.impact.subdued[open]{opacity:.28}
+/* The last live view stays behind this light until the hard cut. */
+#end27 .blastPulse{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 96% 120% at 48% 30%,#fffef1 0%,#ffefbfed 37%,#ffab57ad 74%,#f3692a61 100%)}
+#end27 .blastCut{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
