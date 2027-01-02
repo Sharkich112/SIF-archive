@@ -431,6 +431,6 @@ function endShift27(outcome,motion,afterCut){
   },blast?1500:3000);
   afterCut(blast);
  }
- if(!blast||!motion||!window.blast117)return black();
- window.blast117(screen,black);
+ if(!blast||!window.blast117)return black();
+ window.blast117(screen,black,motion);
 }
