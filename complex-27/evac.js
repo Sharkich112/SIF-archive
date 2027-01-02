@@ -607,6 +607,14 @@
     circle(c,0,0,16,cyan,'#03161b',6);
     text(c,'CAM 06',108,-31,52,cyan);
     c.restore();
+    // CAM 07 looks into the ventilation room from its upper-right corner.
+    c.save();
+    c.translate(519,712);
+    shape([0,0,-83,19,-20,51],'rgba(110,222,255,.32)',3,cyan);
+    line(c,0,0,19,37,cyan,4);line(c,19,37,19,152,cyan,4);line(c,19,152,8,152,cyan,4);
+    circle(c,0,0,16,cyan,'#03161b',6);
+    text(c,'CAM 07',0,188,52,cyan,'center');
+    c.restore();
     c.restore();
     box(c,469,261,152,83,'#1b1111','#b5634c',2);
     text(c,'ДО ВЗРЫВА',545,280,18,'#ffc399','center');
