@@ -44,15 +44,6 @@ function glow(c,x,y,rx,ry,col){
  const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');
  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
 }
-// Use the very same photograph as the inspection dialog. Both room
-// textures are registered to the 1672 by 941 original rear wall.
-function photo118(c,source,warm){
-  c.save();
-  c.beginPath();c.moveTo(921,455);c.lineTo(1047,448);c.lineTo(1060,605);c.lineTo(935,615);c.closePath();c.clip();
-  c.filter=warm?'brightness(1.47) saturate(.54)':'brightness(2.9) saturate(.15) sepia(.24)';
-  c.drawImage(warm||source,900,430,200,215,900,430,200,215);
-  c.restore()
-}
 // The stairwell has its own emergency circuit. Reuse CAM 02's actual
 // diffuser and reflected light so neither shifts when mains power drops.
 function stairLight(frame,dark){
@@ -149,15 +140,14 @@ function read(im){
 }
 let ready;
 function init(plate,rearPlate,onChange){
- const framed=load('images/lamp-warm-rear-photoframe.webp').catch(()=>null);
  const loadLayer=async(kind,img,parent)=>{
-   const [source,day]=await Promise.all([img, load('day'+kind+'118.webp').catch(()=>null)]);
+   const [source,day]=await Promise.all([img, load('day'+kind+'119.webp').catch(()=>null)]);
    const w=kind==='front'?1670:1672,h=941;
    const layer=surface(w,h);layer.className='day117';
    const c=layer.getContext('2d');
    if(!day)c.filter='grayscale(.85) brightness(3.2)';
    c.drawImage(day||source,0,0,w,h);c.filter='none';
-   if(kind==='rear'&&day)photo118(c,source,await framed);
+   // The original framed print is already in the daylight plate, including during turns.
    layers[kind]=layer;
    if(parent)document.querySelector(parent).append(layer);
    onChange();
