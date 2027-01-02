@@ -385,9 +385,10 @@ function endShift27(outcome,motion,makeFlash,cutPower){
     retry.onclick=()=>{try{sessionStorage.setItem('retry27','yes')}catch{}location.reload()};
     screen.append(line,retry);retry.focus({preventScroll:true});
    }
-  },3000);
+  },blast&&window.blast117?1500:3000);
  }
  if(!blast)return black();
+ if(window.blast117)return window.blast117(screen,motion,cutPower,black);
  screen.className='quake';
  if(motion){
   const frames=Array.from({length:81},(_,i)=>{

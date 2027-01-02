@@ -103,7 +103,7 @@
     music=new Audio();radio=new Audio();
     music.preload='auto';radio.preload='auto';
     music.loop=!rush;
-    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('corner43.mp3?v=85');
+    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('gas117.mp3');
     const AC=window.AudioContext||window.webkitAudioContext;
     if (!AC) return;
     try {ctx=new AC({latencyHint:'interactive'})} catch {return}
@@ -302,7 +302,13 @@
     if(ctx&&!force&&t-lastMix<.045)return;
     lastMix=t;
     const ring=clamp(state.ring), hum=clamp(state.hum), soft=state.reduced ? .65:1;
-    const a=(quiet77?0:1)*(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(fusionBus ? .13 : radioPending ? .21 : t<duckUntil||t<listenUntil87 ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
+    let introLevel=1;
+    if(rising117!==null){
+      const offset=t-rising117;
+      introLevel=clamp(offset/4.2)*(.49+.51*clamp((offset-17.1)/1.8));
+      if(offset>=19)rising117=null;
+    }
+    const a=introLevel*(quiet77?0:1)*(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(fusionBus ? .13 : radioPending ? .21 : t<duckUntil||t<listenUntil87 ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
     if(musicBus) ease(musicBus.gain,a,.1);
     else if(decks){deckVolume=clamp(a*volume);if(!cross)decks[slot].audio.volume=deckVolume}
     else music.volume=clamp(a*volume);
@@ -461,11 +467,29 @@
       setTimeout(()=>retiring.disconnect(),300);room=null;
     }
   }
-  function start(rush=false) {
+  let rising117=null;
+  function prime117(rush){
+    if(!music){init(rush);if(rush)setupScore()}
+    if(ctx)ctx.resume().catch(()=>{});
+    return ctx
+  }
+  function trip117(){
+    if(!ctx||!master)return;
+    burst(2150,120,.16,.68,0,.002,.64,master);
+    burst(4250,270,.14,.4,.041,.002,.95,master);
+    ping(151,38,.44,.28,'triangle',0,.003,master);
+    ping(100,31,.7,.08,'sine',.04,.02,master);
+  }
+  function start(rush=false,opening=false) {
     if(active)stop();
     if(!music){init(rush);if(rush)setupScore()}
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
+    if(ctx&&window.blast117&&!blastBuffer117&&file('blast117.mp3')!=='blast117.mp3'){
+      fetch(file('blast117.mp3')).then(r=>r.ok?r.arrayBuffer():Promise.reject())
+        .then(data=>ctx.decodeAudioData(data)).then(b=>blastBuffer117=b).catch(()=>{});
+    }
     active=true;paused=false;generation++;
+    rising117=opening?now():null;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
     if(ctx){ctx.resume().catch(()=>{});setup();listenUntil87=digitsUntil89=0;previousLaugh="";load86()}
     mix(true);music.currentTime=0;music.play().catch(()=>{});
@@ -491,13 +515,17 @@
     Object.assign(state,s);mix();
   }
   function fadeScore(){fadeAt=performance.now()}
+  let blastBuffer117;
   function finale(blast){
     stop();
     if(!ctx)return;
     master.disconnect();
     const limiter=ctx.createDynamicsCompressor();
     limiter.threshold.value=-12;limiter.ratio.value=10;limiter.attack.value=.002;
-    limiter.connect(ctx.destination);
+    // A soft ceiling catches the first transients before the compressor settles.
+    const ceiling=ctx.createWaveShaper();
+    ceiling.curve=Float32Array.from({length:2049},(_,i)=>1.15*Math.tanh((i-1024)/1152));
+    limiter.connect(ceiling);ceiling.connect(ctx.destination);
     const out=gain(volume,limiter);
     if(blast){
       const t=now();
@@ -508,14 +536,36 @@
       }
       burst(86,1250,4.1,1.2,0,3,.68,out);
       burst(320,2700,3.2,.65,.88,2.12,.8,out);
-      ping(162,28,.76,1.35,'triangle',3,.004,out);
-      burst(3800,86,.88,2.5,3,.006,.56,out);
-      burst(110,48,.85,3.2,3,.012,.88,out);
+      // A low pressure hit through the same master limiter as the room sound.
+      ping(95,28,.84,.83,'sine',3,.007,out);
+      if(blastBuffer117){
+        const src=ctx.createBufferSource();
+        src.buffer=blastBuffer117;
+        const level=gain(1.05,out);
+        level.gain.setValueAtTime(1.05,t+5.88);
+        level.gain.linearRampToValueAtTime(0,t+6.2);
+        src.connect(level);src.start(t+3);
+      }else{
+        burst(3800,86,.88,2.5,3,.006,.56,out);
+        burst(110,48,.85,3.2,3,.012,.88,out);
+        // Reverberation off concrete walls, then the smaller impacts of falling rubble.
+        for(let i=0;i<6;i++){
+          const a=Math.exp(-.32*i),delay=3.046+i*.102+.017*Math.random();
+          burst(1330*a+140,82,1.24,1.26*a,delay,.011,.64,out,(i%2?.56:-.56));
+          burst(134,58,1.8,1.45*a,delay+.025,.082,.72,out)
+        }
+        burst(500,56,2.54,1.2,3.48,.21,.72,out);
+        for(let i=0;i<29;i++){
+          const pan=Math.random()*1.65-.825,at=3.16+Math.pow(Math.random(),1.42)*2.34;
+          burst(700+Math.random()*4300,190,.18+Math.random()*.38,.065+Math.random()*.15,at,.005,1.6,out,pan);
+          if(i%3===0)burst(235,96,.43,.65,at+.018,.007,.76,out,pan)
+        }
+      }
     }else{
       for(const [f,v] of [[50,.022],[100.3,.008],[151,.003]])tone(f,'sine',gain(v,out)).start();
       hiss(filter('bandpass',1350,.56,gain(.012,out)),true).start()
     }
-    return ()=>{limiter.disconnect();out.disconnect()}
+    return ()=>{limiter.disconnect();ceiling.disconnect();out.disconnect()}
   }
-  window.sfx={pan90,resetPan90,ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
+  window.sfx={prime117,trip117,active117:()=>active,pan90,resetPan90,ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
 })();
