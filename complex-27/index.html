@@ -348,7 +348,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
      audio.set(name,URL.createObjectURL(data));
    }finally{clearTimeout(timer)}
  }
- for(const name of ['pa117.mp3','tech117.mp3','cut117.mp3','gas117.mp3','run86.mp3','giggle86.mp3','hush87.mp3','echo87.mp3','digits89.mp3','stormbound.mp3','Rush-Hour.m4a'])records.track(name,sound(name));
+ for(const name of ['pa118.mp3','tech118.mp3','cut117.mp3','gas118.mp3','run86.mp3','giggle86.mp3','hush87.mp3','echo87.mp3','digits89.mp3','stormbound.mp3','Rush-Hour.m4a'])records.track(name,sound(name));
  // The scene owns decoded bitmaps. Count its actual work instead of fetching them twice.
  window.boot113=(turns,sheets,prepare)=>{
    for(const [i,task] of turns.entries())records.track('turn '+(i+1),task,0);
@@ -1050,7 +1050,8 @@ function renderCameras(){
   if(i===4){watchOffice(b);b.append(el("span","CAM 05 / "+c),officeFeed,el("b","● В СЕТИ"))}else {img.src=i===0?cam01Assets.on:sifFeeds[i][feedNight(i)?'ir':'dark'];
   b.append(el('span','CAM 0'+(i+1)+' / '+c),img,el('b',i===3&&root.dataset.channelFour||'● В СЕТИ'));
   }b.onclick=()=>i===0?renderLiveCamera():renderFixedCamera(i);
-  if(!i||!feedNight(i))window.Day117?.linkCam(b,i,true);
+  b.dataset.night=String(i>0&&feedNight(i));
+  window.Day117?.linkCam(b,i,true);
   grid.append(b);
  });
  body.append(grid)
@@ -1126,7 +1127,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]{backdrop-filter:none!im
 html:not(.sif-powered) #powerControl[aria-pressed=false] svg{opacity:.94!important;width:54%;height:54%;filter:drop-shadow(0 0 2px #8bd9bd) drop-shadow(0 0 5px #4ba68288)!important;transition:opacity .2s,filter .2s}
 html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif-powered) #powerControl[aria-pressed=false]:focus-visible svg{opacity:1!important;filter:drop-shadow(0 0 3px #a8f3d9) drop-shadow(0 0 7px #70cba6aa)!important}
 @media(prefers-reduced-motion:reduce){html.photo-ready #officeScene{transition:none!important}}
-</style><script src="./pwa.js" defer></script><script src="day117.js?v=117"></script><script id="sif-wall-lighting">
+</style><script src="./pwa.js" defer></script><script src="day117.js?v=118"></script><script id="sif-wall-lighting">
 /* SIF-27: right-hand CCTV wall. Four independent emitters, one room plate. */
 (() => {
  'use strict';
@@ -1237,7 +1238,24 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  html.photo-ready.sif-desk-lamp-on #sifWarmFront{opacity:1}
  html.sif-room-projection #sifFrontRig #sifWarmFront{display:none!important}
  #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:70.3%;top:59.4%;transform:translate(-50%,-50%);width:2.0%;height:2.7%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
- #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
+
+ /* The daylight turn keeps the four fully composited views at native detail. */
+ html[data-turn118] #sifFrontRig{
+   left:50%;top:50%;right:auto;bottom:auto;width:var(--sceneW);height:var(--sceneH);
+   --camX:0px;--camY:var(--offsetY);overflow:hidden!important;transform-origin:center;
+ }
+ html[data-turn118] #sifFrontRig #officeScene,html[data-turn118] #sifFrontRig #sifWarmFront{display:block!important}
+ html[data-turn118] #sifFrontRig #coffee27{margin-top:0!important}
+ html[data-turn118] #sifWallView .pinbox{visibility:inherit}
+ html[data-turn118] #sifWallView :is(.wall-tools,.sif-edge){visibility:hidden!important}
+ html[data-turn118=RW].yaw07 #sifWallView{visibility:visible!important}
+ html[data-turn118].yaw07 #left07 .stone07{opacity:1}
+ html[data-turn118] :is(#sifFrontRig,.wall-scene,.rear-scene,.room07)::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:110;
+  opacity:var(--corner118,0);
+  background:linear-gradient(to right,#12151386,#090c0d26 .8%,transparent 8%,transparent 92%,#090c0d26 99.2%,#12151385)
+ }
+  #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
  #sifWallView button.lamp-switch:hover{outline:none} #sifWallView button.lamp-switch:focus-visible:not(:hover){outline:1px solid rgba(220,190,130,.65);outline-offset:1px}
  html:not([data-tripped]) #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
  @media(prefers-reduced-motion:reduce){#sifWarmFront{transition:none}}
@@ -1456,6 +1474,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  // Exact inset of each screen from the approved 1672x941 background.
  const boxes=[[375,150,462,218],[897,148,408,222],[375,428,462,221],[897,429,408,220]].map(([x,y,w,h])=>[x/2,y/2,w/2,h/2]);
  // Coordinates of the lower bezels in the original 1254 x 705 plate.
+ const daylightGlass=[[371,145,470,230],[888,144,425,231],[371,422,470,234],[888,422,425,235]].map(box=>box.map(x=>x/2));
  const bezels=[[453,287,620],[825,287,975],[453,498,620],[825,498,975]];
  const states=[false,false,false,false],amount=[0,0,0,0],powerKeys=[];
  let night=false,lamp=true,due=0,frameId=0,last=0,prepared=false,opened=false,noiseIndex=0,ac;
@@ -1500,7 +1519,61 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  window.addEventListener('blur',resetAim);
  window.addEventListener('resize',()=>{if(opened){roomGeometry();rearGeometry();aim()}},{passive:true});
  const shift=(x,y,z=0)=>'translate3d('+x+'px,'+y+'px,'+z+'px) ';
- function pose(i){
+
+ // Each live surface forms one face of a rectangular room. A shared
+ // pinhole maps the same world edge to the same pixel on adjacent faces.
+ // No intermediate JPEGs, resampling, cloned screens or WebGL contexts.
+ let turn118='';
+ function begin118(route){
+  turn118=route;root.dataset.turn118=route;
+  film.hidden=true;
+ }
+ function end118(){
+  if(!turn118)return;
+  turn118='';delete root.dataset.turn118;
+  root.style.removeProperty('--corner118');
+  room07.style.visibility='';rearScene.style.visibility='';
+ }
+ function project118(route,p){
+  const vw=innerWidth,vh=innerHeight,wall=route[1]==='W';
+  const sw=geometry?.rightW||Math.max(vw,ASPECT*vh)*1.24;
+  const offset=readPx('--offsetY',0);
+  function face(id){
+   if(id==='F')return [frontRig,readPx('--sceneW',vw*1.6),readPx('--sceneH',vh*1.6),
+     readPx('--camX',0),readPx('--camY',-vh*.065)-offset];
+   if(id==='W')return [room07,vw*overscan07,vh*overscan07,wallX07,wallY07];
+   const cam=id==='S';
+   const dx=route==='SR'?rearFromX:panX,dy=route==='SR'?rearFromY:panY;
+   return [cam?scene:rearScene,sw,sw/(cam?ASPECT:rearAspect),dx,dy]
+  }
+  const a=face(route[0]),b=face(route[1]);
+  // Moving away from the table or cameras releases that view's parallax.
+  if(route==='SR'){
+   const dest=rearDest?b:a;dest[3]=0;dest[4]=0
+  }
+  const q=1-p,arc=Math.PI/2*p,sign=route==='FW'?-1:1;
+  const cos=Math.cos(arc),sin=Math.sin(arc),depth=cos+sin;
+  const x=a[3]*q*q+b[3]*p*p;
+  const y=a[4]*q+b[4]*p-vh*.012*(sin*cos*2)**2;
+  const ratio=a[2]/a[1]*q+b[2]/b[1]*p;
+  // The diagonal is further away than either wall. Keep its top and
+  // bottom outside the frame, including at the extremes of parallax.
+  const half=(a[1]*q+b[1]*p)*.5;
+  const f=Math.max(half,Math.min(vh*.97,(vh*.5+Math.abs(y)+2)*depth)*Math.min(1/ratio,2.1));
+  const split=(cos-sin)/depth*f+sign*x;
+  function plane([node,w,h],yaw,visible){
+   node.style.visibility=visible?'visible':'hidden';
+   if(!visible)return;
+   const width=node===room07?vw:w;
+   const pivot=node===room07?'':'translate(-50%,-50%) ';
+   // A subpixel overdraw prevents cracks at fractional display scales.
+   node.style.transform=pivot+shift(x,y)+'perspective('+f+'px) translateZ('+f+'px) rotateY('+yaw+'deg) translateZ('+(-width*.5)+'px) scale('+(1+3*sin*cos/width)+','+(ratio*w/h)+')'
+  }
+  root.style.setProperty('--corner118',String(2*sin*cos));
+  plane(a,sign*p*90,split>=-vw/2-3);
+  plane(b,-sign*q*90,split<=vw/2+3)
+ }
+  function pose(i){
   if(previous===i)return;
   previous=i;
   // Ease is already sampled into the 37 moving exposures. The screens
@@ -1541,6 +1614,11 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    // Time-based playhead. Reversing never seeks to an endpoint first.
    const advance=dt*N/turnDuration;
    step=animated&&cameraMotion()?(turnTo?Math.min(N,step+advance):Math.max(0,step-advance)):turnTo;
+   if(turn118==='FS'&&step>0&&step<N){
+    const p=.5-.5*Math.cos(Math.PI*step/N);
+    previous=step;project118('FS',p);view.dataset.yaw=(90*p).toFixed(2);view.dataset.facing='turn';return true
+   }
+   end118();
    const i=Math.round(step);
    if(i>0&&i<N){pose(i);return true}
    turning=false;step=i;last=0;
@@ -1693,7 +1771,8 @@ const reader=new Image();reader.src='images/reader.webp';
 
 const readerLayers=[];
 function paintReader(){
- if(!reader.naturalWidth)return;
+ // The full-resolution plate is drawn by the interactive keypad in normal light.
+ if(lit117()||!reader.naturalWidth)return;
  const x=W*.803,y=H*.275,w=W*.06,h=H*.153;
  if(!readerLayers.length){
   // Bake the metal finish once, keeping the grazing light on the screen side.
@@ -1710,7 +1789,7 @@ function paintReader(){
    c.putImageData(img,0,0);readerLayers.push(layer);
   }
  }
- const light=[lit117()?.92:mainOn()?.38:0,deskLampOn?.14*(zRun?.light??1):0,0,0];
+ const light=[mainOn()?.38:0,deskLampOn?.14*(zRun?.light??1):0,0,0];
  for(const i of [1,3])light[usesIR(i)?3:2]+=Math.sqrt(amount[i])*(i===1?.49:.18);
  ctx.save();ctx.translate(x,y);
  ctx.shadowColor='#000d';ctx.shadowBlur=6;ctx.shadowOffsetX=3;ctx.shadowOffsetY=4;
@@ -1933,9 +2012,16 @@ function manual77(){
 }
 function restore07(){
  if(!zRun?.tripped)return;
+ const resume=zRun.resumeOffice;
  breakerDoor(true);
  zRun.shake=null;zRun.nodes=[];
  zReset();
+ if(resume&&!mission27&&!root.hasAttribute('data-lab27')){
+  root.dataset.day117='';
+  resume.cameras.forEach((on,i)=>{if(on!==states[i])toggle(i)});
+  if(resume.main&&!root.classList.contains('sif-powered'))document.getElementById('powerControl').click();
+  last=0;rearDirty=true;
+ }
  zTone(540,115,.064,.085,'triangle',.002);
 };
 const zOffline=[0,0,0,0,0];
@@ -2357,7 +2443,13 @@ function zStrike(a){
     const pulse=flash.animate([{opacity:motion()?1:.12},{opacity:motion()?1:.12,offset:.21},{background:'#000',opacity:1,offset:.22},{background:'#000',opacity:1}],{duration:540});
     pulse.onfinish=pulse.oncancel=()=>flash.remove();
   }
-  a.tripped=true;a.oldLamp=mission27?(a.oldLamp??deskLampOn):false;
+  // A local breaker cut before the incident must black out the office
+  // immediately, then restore only devices that were on before the cut.
+  if(lit117()&&!mission27){
+   a.resumeOffice={main:root.classList.contains('sif-powered'),cameras:states.slice(),lamp:deskLampOn};
+   root.removeAttribute('data-day117');
+  }
+  a.tripped=true;a.oldLamp=mission27?(a.oldLamp??deskLampOn):a.resumeOffice?.lamp??false;
   states.forEach((on,i)=>{if(on)toggle(i)});
   night=false;nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');
   for(let i=1;i<5;i++)if(feedNight(i))switchFeed(i);
@@ -3030,7 +3122,7 @@ document.addEventListener('keydown',e=>{
  function prepareRear(){
   if(rearPrepared||rearPreparing||!rearPlate.naturalWidth)return;
   rearPreparing=true;
-  const w=rearCanvas.width,h=rearCanvas.height;
+  const w=1254,h=705;
   const source=makeCanvas(w,h),sc=source.getContext('2d',{willReadFrequently:true});
   sc.drawImage(rearPlate,0,0,w,h);const base=sc.getImageData(0,0,w,h).data;
   rearLayers.push(source);
@@ -3096,9 +3188,20 @@ document.addEventListener('keydown',e=>{
   rearContext.globalCompositeOperation='lighter';
   // Exactly the approved darkened preview gains.
   if(lit117()&&daylight.layers.rear)rearContext.drawImage(daylight.layers.rear,0,0,rearCanvas.width,rearCanvas.height);
-  else for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));if(i===0&&deskLampOn&&lampLoaded(lampImages.rearMainOn))rearContext.drawImage(lampImages.rearMainOn,0,0,rearCanvas.width,rearCanvas.height);else rearContext.drawImage(i>0&&usesIR(i-1)?rearGreen[i-1]:rearLayers[i],0,0)}
+  else for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));if(i===0&&deskLampOn&&lampLoaded(lampImages.rearMainOn))rearContext.drawImage(lampImages.rearMainOn,0,0,rearCanvas.width,rearCanvas.height);else rearContext.drawImage(i>0&&usesIR(i-1)?rearGreen[i-1]:rearLayers[i],0,0,rearCanvas.width,rearCanvas.height)}
   rearContext.globalAlpha=1;
-  if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearWarm))zWarm(rearContext,lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
+  if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearWarm)){
+   if(lit117()){
+    rearContext.save();rearContext.globalCompositeOperation='screen';
+    // Avoid re-exposing the photo under the moving lamp.
+    rearContext.beginPath();rearContext.rect(0,0,1672,941);rearContext.moveTo(921,455);
+    rearContext.lineTo(1047,448);rearContext.lineTo(1060,605);rearContext.lineTo(935,615);rearContext.closePath();
+    rearContext.clip('evenodd');rearContext.globalAlpha=.82
+   }
+   zWarm(rearContext,lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
+   if(lit117())rearContext.restore();
+   rearContext.globalAlpha=1;
+  }
   rearContext.globalCompositeOperation='source-over';
   if(inspect.open&&dog86&&!inspect.classList.contains('tablet32'))hideFrame88(rearContext);
   else photo88(rearContext,[0,0,rearCanvas.width,rearCanvas.height],0,deskLevels);
@@ -3132,7 +3235,7 @@ document.addEventListener('keydown',e=>{
   if((dest&&rearMode==='back')||(!dest&&rearMode==='side'))return;
   hideEdgeHint();
   states.forEach((on,i)=>{if(on)prepareRearLight(i)});
-  if(dest&&!rearReady()&&cameraMotion()){
+  if(dest&&!lit117()&&!rearReady()&&cameraMotion()){
    if(rearWaiting)return;rearWaiting=true;rearBtn.textContent='Стол …';rearBtn.setAttribute('aria-busy','true');
    // The still is always usable in reduced-motion mode; on a failed atlas
    // load leave the user at the cameras rather than showing a broken turn.
@@ -3145,10 +3248,14 @@ document.addEventListener('keydown',e=>{
   }
   if(!rearPrepared){prepareRear();if(!rearPrepared)return}
   rearDest=dest?rearN:0;rearFromX=panX;rearFromY=panY;
-  if(!cameraMotion()||!rearReady()){rearFinish(dest);return}
+  if(!cameraMotion()||(!lit117()&&!rearReady())){rearFinish(dest);return}
   rearMode='turn';view.dataset.rear='turn';view.dataset.transitioning='true';rearTime=performance.now();rearPrev=-1;
   rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=true;
   film.hidden=false;mat.hidden=false;scene.style.visibility='visible';
+  if(lit117()){
+   begin118('SR');rearGeometry();rearScene.hidden=false;
+   paintRear(performance.now(),true);project118('SR',dest?0:1)
+  }
  }
  function rearTick(now){
   if(rearMode==='back'){
@@ -3163,6 +3270,11 @@ document.addEventListener('keydown',e=>{
   if(rearMode!=='turn')return;
   let elapsed=clamp((now-rearTime)/rearDuration,0,1);
   if(!cameraMotion())elapsed=1;
+  if(turn118==='SR'){
+   if(elapsed>=1){end118();rearFinish(!!rearDest);return}
+   const p=.5-.5*Math.cos(Math.PI*(rearDest?elapsed:1-elapsed));
+   project118('SR',p);view.dataset.yaw=(90+90*p).toFixed(2);view.dataset.facing='turn';return
+  }
   const i=Math.round(rearDest?elapsed*rearN:(1-elapsed)*rearN);
   if(elapsed>=1&&(!rearDest||rearPrev===rearN-1||!cameraMotion())){rearFinish(!!rearDest);return}
   const index=clamp(i,1,rearN-1);
@@ -3221,6 +3333,7 @@ document.addEventListener('keydown',e=>{
     mat.hidden=false;view.hidden=false;turn.hidden=true;
    }
    view.dataset.transitioning='true';film.hidden=false;
+   if(lit117()&&cameraMotion())begin118('FS');
   }
   if(rearMode==='side'){if(!cameraTick(now))return}else rearTick(now);
   if(!prepared)prepare();
@@ -3232,7 +3345,7 @@ document.addEventListener('keydown',e=>{
    // После потери контекста браузер возвращает единичную матрицу.
    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-   if(turning||rearMode==='turn')ctx.clearRect(0,0,W,H);
+   if((turning||rearMode==='turn')&&!turn118)ctx.clearRect(0,0,W,H);
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(lit117()&&daylight.layers.side)ctx.drawImage(daylight.layers.side,0,0,W,H);
@@ -3242,7 +3355,7 @@ document.addEventListener('keydown',e=>{
      for(const box of boxes)ctx.fillRect(...box);
     }
 
-    if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
+    if(deskLampOn&&!lit117()&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
    }
 
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
@@ -3265,7 +3378,7 @@ document.addEventListener('keydown',e=>{
    ctx.textBaseline='alphabetic';ctx.globalAlpha=1;
    if(motion())noiseIndex=(noiseIndex+1)%grain.length;
    for(let i=0;i<4;i++){
-    const [x,y,w,h]=boxes[i];
+    const [x,y,w,h]=(lit117()?daylightGlass:boxes)[i];
     if(anomaly){
      const a=canvas.getBoundingClientRect();
      signal(ctx,x,y,w,h,Math.max(0,(now-started)/1000),{x:a.left+(x+w/2)*a.width/W,y:a.top+(y+h/2)*a.height/H,soft:a.width*w/W*.28});
@@ -3274,11 +3387,20 @@ document.addEventListener('keydown',e=>{
     if(zRun?.tripped||!states[i])continue;
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);
     if(zCamera(i,x,y,w,h,now)){ctx.restore();continue}
-    const dayCam=lit117()&&!usesIR(i)&&daylight.feeds[i===0&&!lamp?5:channel(i)];
+    const dayCam=lit117()&&daylight.camera(i===0&&!lamp?5:channel(i),usesIR(i));
     if(dayCam){
       ctx.drawImage(dayCam,x,y,w,h);
       ctx.globalAlpha=.085;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;
       ctx.fillStyle='#021211c7';ctx.fillRect(x+3,y+3,45,11);ctx.fillStyle='#d9f9e3';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(channel(i)+1),x+6,y+11);
+      if(usesIR(i)){
+       ctx.fillStyle='#061d0aa8';ctx.fillRect(x+w-24,y+3,21,11);
+       ctx.fillStyle='#deffdb';ctx.fillText('ИК',x+w-18,y+11);
+      }
+      if(i===3&&root.dataset.channelFour){
+       ctx.fillStyle='#061d1bd9';ctx.fillRect(x+w*.16,y+h*.34,w*.68,h*.32);
+       ctx.fillStyle='#d2f5fa';ctx.textAlign='center';ctx.textBaseline='middle';
+       ctx.font='bold 22px monospace';ctx.fillText(root.dataset.channelFour,x+w/2,y+h/2);
+      }
       ctx.restore();continue
     }
     if(i===0&&frame&&frames[frame].naturalWidth)feed78(frames[frame],x,y,w,h,i);
@@ -3317,7 +3439,7 @@ document.addEventListener('keydown',e=>{
    step=0;due=0;opened=true;animated=useStrip;
    startTurn(N);
   }
-  if(!cameraMotion()||ready){begin(ready);return}
+  if(!cameraMotion()||ready||lit117()){begin(ready||lit117());return}
   waiting=true;turn.setAttribute('aria-busy','true');turn.textContent='Камеры …';
   // Keep the terminal usable even on an incomplete or very slow offline cache.
   let timer;
@@ -3688,7 +3810,7 @@ document.addEventListener('keydown',e=>{
   busy07=true;hideEdgeHint();nav07();
   const n=Number(back),frames=routes07[n];
   const hot=banks07[n].length===24&&keys07[n]===gains07(back,back?0:frontLight()).join('/');
-  const decoded=hot||!cameraMotion()?null:prepare07(frames);
+  const decoded=lit117()||hot||!cameraMotion()?null:prepare07(frames);
   try{
    if(entering)from07=back?'back':'front';
    if(!entering){
@@ -3709,7 +3831,20 @@ document.addEventListener('keydown',e=>{
     else showBack07();
    }else showFront07();
    root.classList.add('yaw07');root.classList.remove('at07');
-   if(play&&cameraMotion()){
+   if(lit117()&&cameraMotion()){
+    const route=back?'RW':'FW';
+    begin118(route);project118(route,entering?0:1);
+    await new Promise(resolve=>{
+     const start=performance.now();
+     function tick(now){
+      const t=clamp((now-start)/turnDuration,0,1);
+      if(t>=1||!cameraMotion()){resolve();return}
+      project118(route,.5-.5*Math.cos(Math.PI*(entering?t:1-t)));
+      requestAnimationFrame(tick)
+     }
+     requestAnimationFrame(tick)
+    })
+   }else if(play&&cameraMotion()){
     const paint=arcPlayer07(back,frames);fly07.hidden=false;
     paint(entering?1:arcLen);
     await new Promise(resolve=>{
@@ -3728,6 +3863,10 @@ document.addEventListener('keydown',e=>{
    facing07=entering;left07.hidden=!entering;
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
+   if(turn118==='RW'){
+    rearScene.style.transform='translate(-50%,-50%) '+shift(panX,panY);lastPosition='';
+   }
+   end118();
    fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
    room07.style.transform='';left07.style.visibility='';stone07.style.opacity='';
    // Не передавать остаточный угол в плавное приближение щитка.
@@ -4150,6 +4289,7 @@ function exposure86(m){
 
 document.addEventListener('incident-menu-exit',()=>{
  states.forEach((on,i)=>{if(!on)toggle(i)});
+ zLamp(true);
 },{once:true});
 document.addEventListener('power-cut117',()=>{
  states.forEach((on,i)=>{if(on)toggle(i)});
@@ -4557,7 +4697,44 @@ document.addEventListener('start27',()=>{
  zLamp(true);sfx.setVolume(document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false'?0:.66);if(!sfx.active117())sfx.start(!!options.rush);render();requestAnimationFrame(tick27)
 });
 
- const bakeDay117=daylight.init?.(plate,rearPlate,()=>{last=0;rearDirty=true;padKey32='';padCache42=null});
+ const bakeDay117=daylight.init?.(plate,rearPlate,()=>{
+   const lit=lit117(),w=lit?1672:1254;
+   if(canvas.width!==w){
+     canvas.width=w;canvas.height=lit?940:705;
+     rearCanvas.width=w;rearCanvas.height=lit?941:705;
+   }
+   last=0;rearDirty=true;padKey32='';padCache42=null
+ });
+ // The back worktop returns onto both adjacent walls. Register the two
+ // mitred edges once in common 1672×941 coordinates before the first turn.
+ bakeDay117?.then(()=>{
+  const {rear,side,wall}=daylight.layers;
+  if(!rear||!wall||!side)return;
+  const edge=makeCanvas(166,941);edge.getContext('2d').drawImage(wall,0,0);
+  function worktop(target,flip,span,top,far){
+   const c=target.getContext('2d');
+   c.save();
+   if(flip){c.translate(target.width,0);c.scale(-1,1)}
+   else c.drawImage(edge,135,675,31,140,135,564,31,251);
+   c.scale(span/166,1);
+   c.save();
+   c.beginPath();c.moveTo(0,top);c.lineTo(166,far);c.lineTo(166,far+30);c.lineTo(0,937);c.closePath();c.clip();
+   c.translate(0,top);c.transform(1,(far-top)/166,0,(907-top)/346,0,0);
+   c.drawImage(rear,flip?64:1460,556,166,382,0,0,166,382);
+   if(!flip){
+    c.strokeStyle='#191713';c.lineWidth=5;c.beginPath();c.moveTo(0,3);c.quadraticCurveTo(45,0,68,-7);c.stroke()
+   }
+   c.restore();
+   c.save();
+   c.beginPath();c.moveTo(0,905);c.lineTo(166,far-2);c.lineTo(166,far+31);c.lineTo(142,far+80);c.lineTo(142,941);c.lineTo(0,941);c.closePath();c.clip();
+   c.transform(1,(far-804)/166,0,1.001,0,159);
+   c.drawImage(edge,0,0);
+   c.restore();
+   c.restore()
+  }
+  worktop(wall,false,166,552,539);
+  worktop(side,true,110,572,561)
+ });
  const turnBoot113=cameraMotion()?sources.map(()=>{
    const entry={};entry.job=new Promise((ok,fail)=>{entry.ok=ok;entry.fail=fail});return entry
  }):[];
@@ -4769,4 +4946,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=110"></script><script src="mission.js?v=117"></script><script src="evac.js?v=110"></script><script src="sound.js?v=117"></script><script src="intro117.js?v=117"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=117"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=110"></script><script src="mission.js?v=117"></script><script src="evac.js?v=110"></script><script src="sound.js?v=118"></script><script src="intro117.js?v=118"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=118"></script></body></html>

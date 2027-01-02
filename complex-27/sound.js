@@ -103,7 +103,7 @@
     music=new Audio();radio=new Audio();
     music.preload='auto';radio.preload='auto';
     music.loop=!rush;
-    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('gas117.mp3');
+    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('gas118.mp3');
     const AC=window.AudioContext||window.webkitAudioContext;
     if (!AC) return;
     try {ctx=new AC({latencyHint:'interactive'})} catch {return}
@@ -305,8 +305,8 @@
     let introLevel=1;
     if(rising117!==null){
       const offset=t-rising117;
-      introLevel=clamp(offset/4.2)*(.49+.51*clamp((offset-17.1)/1.8));
-      if(offset>=19)rising117=null;
+      introLevel=clamp(offset/4.2)*(.49+.51*clamp((offset-voiceEnd118)/1.8));
+      if(offset>=voiceEnd118+1.8)rising117=null;
     }
     const a=introLevel*(quiet77?0:1)*(fadeAt===null?score:score*clamp(1-(performance.now()-fadeAt)/4200)**2)*(fusionBus ? .13 : radioPending ? .21 : t<duckUntil||t<listenUntil87 ? .4 : 1)*(1-hum*.4)*(1-ring*.75);
     if(musicBus) ease(musicBus.gain,a,.1);
@@ -467,7 +467,7 @@
       setTimeout(()=>retiring.disconnect(),300);room=null;
     }
   }
-  let rising117=null;
+  let rising117=null,voiceEnd118=0;
   function prime117(rush){
     if(!music){init(rush);if(rush)setupScore()}
     if(ctx)ctx.resume().catch(()=>{});
@@ -480,7 +480,7 @@
     ping(151,38,.44,.28,'triangle',0,.003,master);
     ping(100,31,.7,.08,'sine',.04,.02,master);
   }
-  function start(rush=false,opening=false) {
+  function start(rush=false,opening=false,voiceDuration=0) {
     if(active)stop();
     if(!music){init(rush);if(rush)setupScore()}
     if(ctx&&rush&& !fusionBuffers[1])preloadFusion();
@@ -489,7 +489,7 @@
         .then(data=>ctx.decodeAudioData(data)).then(b=>blastBuffer117=b).catch(()=>{});
     }
     active=true;paused=false;generation++;
-    rising117=opening?now():null;
+    rising117=opening?now():null;voiceEnd118=voiceDuration;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
     if(ctx){ctx.resume().catch(()=>{});setup();listenUntil87=digitsUntil89=0;previousLaugh="";load86()}
     mix(true);music.currentTime=0;music.play().catch(()=>{});
