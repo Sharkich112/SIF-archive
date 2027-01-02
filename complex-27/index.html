@@ -51,6 +51,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42){filter:brightness(1.13) s
 @media(prefers-reduced-motion:reduce){#inspect .card{transition:none}}
 </style><link rel="preload" as="image" href="./cameras/cam03-dark.png">
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
+<link rel="preload" as="image" href="./cameras/cam06-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
 <link rel="stylesheet" href="transfer.css?v=1000c"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
@@ -343,7 +344,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
  for(const src of ['office-sif.png','office.jpg','lamp-warm-front.webp','lamp-warm-side.webp','reader.webp','box07.webp','bank07.webp','left14.webp','bounce14.webp','guard17.webp','office-desk-back-photoframe.webp','office-desk-back-photoframe-on.webp','lamp-warm-rear-photoframe.webp','lamp-warm-front-turn.webp','lamp-warm-rear-photoframe-turn.webp']){
    core.track(src,picture('images/'+src))
  }
- for(const src of ['cam01-on.webp','cam01-ir-off.webp','cam01-ir-on.webp','cam02-dark.webp','cam02-night.webp','cam03-dark.png','cam03-night.webp','cam04-dark.webp','cam04-night.webp','cam05-night.webp']){
+ for(const src of ['cam01-on.webp','cam01-ir-off.webp','cam01-ir-on.webp','cam02-dark.webp','cam02-night.webp','cam03-dark.png','cam03-night.webp','cam04-dark.webp','cam04-night.webp','cam05-night.webp','cam06-night.webp']){
    core.track(src,picture('cameras/'+src))
  }
  core.track('interface',loaded);
@@ -773,6 +774,7 @@ html.fx-off #sifUtilityBody .cam01-noise:before,html.fx-off #sifUtilityBody .cam
 #sifUtilityBody .cam01-live-tag,#sifUtilityBody .cam01-mode{position:absolute;z-index:3;top:.65em;font-size:.73em;color:#d4ede6;text-shadow:0 1px 3px #000;background:#00110b94;padding:.25em .45em;pointer-events:none}
 #sifUtilityBody .cam01-live-tag{left:.65em;color:#8effb4}
 #sifUtilityBody .cam01-mode{right:.65em}
+#sifUtilityBody .cam01-stage.blackFeed :is(.cam01-live-tag,.cam01-mode,.cam01-noise){display:none}
 #sifUtilityBody .cam01-stage[data-night=true]{border-color:#5f9a69}
 #sifUtilityBody .cam01-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.55em;margin-top:.7em}
 #sifUtilityBody .cam01-toggle{width:auto;margin:0;padding:.6em .8em;white-space:normal}
@@ -849,7 +851,9 @@ const paintOffice=(()=>{
 const sifFeeds=[null,
  {dark:'./cameras/cam02-dark.webp',ir:'./cameras/cam02-night.webp'},
  {dark:'./cameras/cam03-dark.png',ir:'./cameras/cam03-night.webp'},
- {dark:'./cameras/cam04-dark.webp',ir:'./cameras/cam04-night.webp'}
+ {dark:'./cameras/cam04-dark.webp',ir:'./cameras/cam04-night.webp'},
+ null, // CAM 05 is drawn live.
+ {dark:'./cameras/cam03-dark.png',ir:'./cameras/cam06-night.webp'}
 ];
 const feedNight=i=>document.documentElement.dataset['cam0'+(i+1)+'Night']==='true';
 function switchFeed(i){
@@ -1043,7 +1047,7 @@ function renderViewer(){
  body.replaceChildren();body.scrollTop=0;
  viewerShortcuts.forEach(b=>folderItem(b.querySelector('span').textContent,()=>{closeApp();b.click()}));
 }
-const cameras=['Лифтовый холл','Лестница','Развилка коридора','Коридор','У офиса'];
+const cameras=['Лифтовый холл','Лестница','Развилка коридора','Коридор','У офиса','Угловой коридор'];
 let cameraTimer=0,cameraAudio=null;
 document.addEventListener('silence27',()=>cameraAudio?.close().catch(()=>{}));
 const cam01Assets={on:'./cameras/cam01-on.webp',irOn:'./cameras/cam01-ir-on.webp',irOff:'./cameras/cam01-ir-off.webp'};
@@ -1098,7 +1102,8 @@ function renderFixedCamera(i){
  stage.append(noise,el('span','● LIVE · '+label,'cam01-live-tag'),status);body.append(stage);
  const controls=el('div',null,'cam01-controls'),toggle=el('button','','util-item cam01-toggle');toggle.type='button';
  controls.append(toggle,el('span','ЛОКАЛЬНЫЙ КАНАЛ · СИГНАЛ ЕСТЬ','cam01-link'));body.append(controls);
- function draw(){const infrared=feedNight(i);stage.dataset.night=String(infrared);stage.dataset.lamp=String(i!==2&&i!==4);noise.hidden=(i===2||i===4)&&!infrared;if(i===4)paintOffice();
+ function draw(){const infrared=feedNight(i);stage.dataset.night=String(infrared);stage.dataset.lamp=String(i!==2&&i!==4&&i!==5);noise.hidden=(i===2||i===4||i===5)&&!infrared;
+ stage.classList.toggle('blackFeed',i===5&&!infrared);if(i===4)paintOffice();
  for(const [id,im] of Object.entries(frames))im.classList.toggle('cam01-visible',id===(infrared?'ir':'dark'));
  toggle.setAttribute('aria-pressed',String(infrared));toggle.textContent='◉ Ночное видение: '+(infrared?'ВКЛ':'ВЫКЛ');
  if(stage.dataset.error!=='true')status.textContent=infrared?'ИК / НОЧНОЕ ВИДЕНИЕ':'ОБЫЧНЫЙ РЕЖИМ'}
@@ -1106,7 +1111,7 @@ function renderFixedCamera(i){
  draw();if(i===4)watchOffice(stage,draw);
 }
 function renderCameras(){
- stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 5 КАНАЛОВ В СЕТИ');
+ stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 6 КАНАЛОВ В СЕТИ');
  const grid=el('div',null,'camera-grid');
  cameras.forEach((c,i)=>{
   const b=el('button',null,'camera-feed camera-online'),img=el('img');
@@ -1652,8 +1657,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   }
   return pair;
  });
- let officeSlot=false;
- const channel=i=>i===3&&officeSlot?4:i;
+ let officeSlot=false,cornerSlot=false;
+ const channel=i=>i===2&&cornerSlot?5:i===3&&officeSlot?4:i;
  const usesIR=i=>i===0?night:feedNight(channel(i));
  const makeCanvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
  const plateCanvas=makeCanvas(W,H),plateCtx=plateCanvas.getContext('2d',{willReadFrequently:true});
@@ -1724,10 +1729,22 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    view.dataset['night0'+(i+1)]=String(on);
   }
   button.onclick=()=>sound(switchFeed(channel(i)));
+  if(i===2)root.addEventListener('cam06mode',()=>{sync();last=0;rearDirty=true});
   if(i===3)root.addEventListener('cam05mode',()=>{sync();last=0;rearDirty=true});
   root.addEventListener('cam0'+(i+1)+'mode',()=>{sync();last=0;rearDirty=true});
   sync();tools.append(button);irButtons.push(button);
  }
+ const corner=document.createElement('button');
+ corner.type='button';corner.textContent='→ CAM 06';corner.title='Сменить канал третьего монитора';
+ corner.onclick=()=>{
+  cornerSlot=!cornerSlot;
+  corner.textContent=cornerSlot?'→ CAM 03':'→ CAM 06';
+  const label=cornerSlot?'CAM 06':'CAM 03';
+  powerKeys[2].title=label+' · Питание';
+  powerKeys[2].setAttribute('aria-label','Кнопка питания '+label);
+  root.dispatchEvent(new Event('cam0'+(channel(2)+1)+'mode'));
+ };
+ tools.append(corner);
  const swap=document.createElement('button');swap.type='button';swap.textContent='→ CAM 05';swap.title='Сменить канал четвёртого монитора';
  swap.onclick=()=>{
   officeSlot=!officeSlot;swap.textContent=officeSlot?'→ CAM 04':'→ CAM 05';
@@ -2020,7 +2037,7 @@ function restore07(){
  zReset();
  zTone(540,115,.064,.085,'triangle',.002);
 };
-const zOffline=[0,0,0,0,0];
+const zOffline=Array(sifFeeds.length).fill(0);
 function zLamp(on){
  if(zRun?.yin){frontWarm.style.removeProperty('opacity');frontWarm.style.removeProperty('filter');pad.classList.remove('dip42')}
  deskLampOn=on;root.classList.toggle('sif-desk-lamp-on',on);
@@ -2445,7 +2462,7 @@ function zStrike(a){
   a.tripped=true;a.oldLamp=mission27?(a.oldLamp??deskLampOn):false;
   states.forEach((on,i)=>{if(on)toggle(i)});
   night=false;nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');
-  for(let i=1;i<5;i++)if(feedNight(i))switchFeed(i);
+  for(let i=1;i<sifFeeds.length;i++)if(feedNight(i))switchFeed(i);
   root.dataset.tripped='';root.dataset.z336='strike';
   document.dispatchEvent(new Event('sif-breaker-trip'));
   zLamp(false);zState('');
@@ -2453,7 +2470,7 @@ function zStrike(a){
   if(inspect.open&&!inspect.classList.contains('tablet32'))finishInspect35();
   paintRear(performance.now(),true);
   enlarge(false);
-  if(!a.randomTrip)for(let i=0;i<5;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
+  if(!a.randomTrip)for(let i=0;i<zOffline.length;i++)zOffline[i]=performance.now()+5000+Math.random()*10000;
   trip07();
   // A fast breaker reset must not truncate the retreat.
   zImpactSound(a,a.breaker,.53);
@@ -2690,7 +2707,7 @@ for(const k of '123456789⌫0✓'){const key=document.createElement('button');ke
 const hit=document.createElement('button');hit.className='inspectHit';hit.setAttribute('aria-label','Осмотреть фотографию');rearObjects.append(hit);
 const inspect=document.createElement('dialog');inspect.id='inspect';inspect.setAttribute('aria-label','Фотография в рамке');inspect.innerHTML='<div class="lift"><div class="card"><div class="print"><i></i></div><div class="board"><span>3012</span></div></div></div><nav><button>Перевернуть</button><button>Закрыть</button></nav>';document.body.append(inspect);
 let red86=false,dog86=false,shadow86=-1;
-const shadows86=[[.49,.76,.62],[.32,.82,.54],[.38,.71,.44],[.555,.57,.28],[.51,.80,.52]];
+const shadows86=[[.49,.76,.62],[.32,.82,.54],[.38,.71,.44],[.555,.57,.28],[.51,.80,.52],[.34,.46,.31]];
 const figure86=new Path2D('M-4 14Q-10 1 0 0Q8 0 6 9L5 15L13 21L15 40L14 65L11 65L8 37L8 59L6 96L10 100H1L-1 64L-5 99H-14L-10 95L-10 57L-9 34L-15 65L-17 63L-15 26Q-14 19 -4 14Z');
 function silhouette86(i,x,y,w,h){
  const [u,v,r]=shadows86[i];
@@ -3531,10 +3548,12 @@ document.addEventListener('keydown',e=>{
      paintOffice();feed78(officeFeed,x,y,w,h,i);wash74(x,y,w,h,i,now);ctx.globalAlpha=1;
      ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 05'+(usesIR(i)?'   ИК':''),x+6,y+11);ctx.restore();continue
     }
-    const fixed=i>0&&fixedFrames[i][feedNight(i)?'ir':'dark'];
+    const k=channel(i);
+    if(k===5&&!usesIR(i)){ctx.restore();continue}
+    const fixed=i>0&&fixedFrames[k][usesIR(i)?'ir':'dark'];
     if(fixed&&fixed.naturalWidth)feed78(fixed,x,y,w,h,i);
     if(i===3&&root.dataset.channelFour){ctx.fillStyle='#b5f6db';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 23px monospace';ctx.shadowColor='#65d9ad';ctx.shadowBlur=6;ctx.fillText(root.dataset.channelFour,x+w/2,y+h/2)}else if(i>0&&!fixed.naturalWidth){ctx.globalAlpha=.91;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#b9c9c8';ctx.textAlign='center';ctx.font='10px monospace';ctx.fillText(i===2?'CAM 03 — НЕТ СВЯЗИ':i===3?'CAM 04 — НЕТ СВЯЗИ':'НЕТ СИГНАЛА',x+w/2,y+h/2)}
-    else {ctx.globalAlpha=i>=2?(feedNight(i)?.23:i===2?0:.08):.44;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(i+1),x+6,y+11);if(usesIR(i)){ctx.textAlign='right';ctx.fillText('ИК',x+w-6,y+11)}}
+    else {ctx.globalAlpha=i>=2?(usesIR(i)?.23:i===2?0:.08):.44;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(k+1),x+6,y+11);if(usesIR(i)){ctx.textAlign='right';ctx.fillText('ИК',x+w-6,y+11)}}
     wash74(x,y,w,h,i,now);ctx.restore();
    }
    if(rushView90?.logo&&!zRun?.tripped&&states.some(Boolean)){
@@ -4319,7 +4338,7 @@ function rushExposure90(m){
   if(a&&(danger||!m.power||!cams||t-a.at>=a.span)){state.feed=null;last=0}
   if(!cams||!m.power||danger||state.feed||t<nextFeed)return;
   nextFeed=t+.3;
-  const slots=states.map((on,i)=>on&&zOffline[channel(i)]<=performance.now()&&(i!==0||night||lamp)?channel(i):-1).filter(k=>k>=0);
+  const slots=states.map((on,i)=>on&&zOffline[channel(i)]<=performance.now()&&(i!==0||night||lamp)?channel(i):-1).filter(k=>k>=0&&(k!==5||feedNight(k)));
   if(!slots.length)return;
   const fly=uses.fly&&t>=at.fly&&m.nextAttack-t>2;
   if(!fly&&(!uses.logo||t<at.logo))return;
@@ -4379,7 +4398,7 @@ function cameraVision90(c,k,x,y,w,h){
 function exposure86(m){
  const rand=(a,b)=>a+(b-a)*Math.random(), twice=()=>1+Math.floor(rand(0,2));
  const uses={dog:twice(),face:1,smile:1+twice(),red:twice(),static:1,run:1,giggle:twice()};
- const at={},held=new Set(),seen=new Set(),channels=Array.from({length:5},()=>Math.random()<.72);
+ const at={},held=new Set(),seen=new Set(),channels=Array.from({length:sifFeeds.length},()=>Math.random()<.72);
  let ready=false,next=0,soundAt=0,until=0,redEnd=0,disposed=false;
  const cover=left07.querySelector('.outer07');
  const duplicate=document.createElement('span');duplicate.className='repeat87';duplicate.setAttribute('aria-hidden','true');scene.append(duplicate);
@@ -4444,7 +4463,7 @@ function exposure86(m){
   if(uses.red&&t>=at.red&&deskLampOn&&!inspect.open){
    red(true);redEnd=t+rand(6.1,7.7);uses.red--;at.red=t+rand(33,64);next=redEnd+rand(2,5);
   }else if(view==='smile'){
-   const slots=states.map((on,i)=>on?channel(i):-1).filter(k=>channels[k]&&zOffline[k]<=performance.now()&&(k!==0||night||lamp)&&(k!==2||feedNight(k)));
+   const slots=states.map((on,i)=>on?channel(i):-1).filter(k=>channels[k]&&zOffline[k]<=performance.now()&&(k!==0||night||lamp)&&((k!==2&&k!==5)||feedNight(k)));
    if(slots.length){
     const shadow=slots[Math.floor(rand(0,slots.length))];channels[shadow]=false;
     shadow86=shadow;until=t+rand(4,8);next=until+rand(5,12);
@@ -5085,4 +5104,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000q"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000r"></script><script src="intro117.js?v=1000d"></script><script src="blast117.js?v=1000r"></script><script src="menu.js?v=1000b"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000q"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000r"></script><script src="intro117.js?v=1000d"></script><script src="blast117.js?v=1000r"></script><script src="menu.js?v=1000cam6"></script></body></html>
