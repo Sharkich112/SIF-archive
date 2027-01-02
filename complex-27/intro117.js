@@ -13,17 +13,17 @@ html[data-intro117=black] #sifWallView{pointer-events:none}
 #cc117{position:fixed;z-index:2147483645;bottom:5vh;left:50%;transform:translateX(-50%);text-align:center;max-width:85vw;width:max-content;padding:.45em 1em;color:#e5f5f8;background:#000d;font:clamp(12px,1.3vw,20px)/1.4 monospace;pointer-events:none}
 `;
 document.head.append(style);
-const clips={pa:12.1,tech:17.0,cut:1.8};
+const clips={pa:13.45,tech:19.65,cut:1.8};
 const words={
- pa:[[0,'Внимание! Всем сотрудникам комплекса.'],[2.44,'В результате неизвестного саботажа главный реактор комплекса начал перегреваться с невероятной скоростью.'],[7.93,'Просим сохранять спокойствие и как можно скорее покинуть комплекс.']],
- tech:[[0,'Сообщение заведующим информационной частью комплекса. Говорит старший техник.'],[4.18,'Срочно, любой ценой сохраните всю документацию, хранящуюся на серверах комплекса №27.'],[9.50,'Для уменьшения нагрузки на реактор во всём комплексе было отключено большинство систем, включая свет.'],[13.91,'У вас на это не более девяти минут.'],[16.19,'Удачи!']]
+ pa:[[0,'Внимание! Всем сотрудникам комплекса.'],[2.60,'В результате неизвестного саботажа главный реактор комплекса начал перегреваться с невероятной скоростью.'],[8.85,'Просим сохранять спокойствие и как можно скорее покинуть комплекс.']],
+ tech:[[0,'Сообщение заведующим информационной частью комплекса. Говорит старший техник.'],[4.36,'Срочно, любой ценой сохраните всю документацию, хранящуюся на серверах комплекса №27.'],[10.87,'Для уменьшения нагрузки на реактор во всём комплексе было отключено большинство систем, включая свет.'],[16.25,'У вас на это не более девяти минут.'],[18.79,'Удачи!']]
 };
 const buffers={};
 let pending,started=false;
 function decode(ctx){
  if(!ctx)return Promise.resolve();
  return pending??=Promise.allSettled(Object.keys(clips).map(async k=>{
-   const url=window.assetURL(k+(k==='cut'?'117':'118')+'.mp3');
+   const url=window.assetURL(k+(k==='cut'?'117':'1000')+'.mp3');
    const res=await fetch(url,typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(6000)}:{});
    if(!res.ok)throw Error(k);
    const b=buffers[k]=await ctx.decodeAudioData(await res.arrayBuffer());

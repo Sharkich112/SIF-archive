@@ -85,7 +85,7 @@ class Mission {
  cut(special){return (this.mods.rhRage?2:0)+(special&&this.mods.rhHard?this.rand(1,2):0)}
  // Пролёт начинается за секунду до удара. Учитываем и оставшееся
  // время закрытия, пока таймер перезарядки ещё не запущен.
- get doorAvailableAt(){return this.door?this.openAt+5:this.readyAt}
+ get doorAvailableAt(){return this.door?this.openAt+(this.mods.rush?5:10):this.readyAt}
  rushDue(due,kind){
    const lead=kind==='cross'?1:0;
    return Math.max(due,this.doorAvailableAt+1.75+lead)
@@ -162,7 +162,7 @@ class Mission {
    f.p+=100*dt/f.duration;
    if(f.done<f.points.length&&f.p>=f.points[f.done]){
     f.p=f.points[f.done];this.dialog=1;if(this.power)this.emit('prompt')
-   }else if(f.p>=100){
+   }else if(f.p>=100-1e-10){
     f.p=100;this.running=false;this.current++;
     if(this.current===3){this.saved=true;
      this.faults.fill(0);
@@ -173,6 +173,22 @@ class Mission {
  finish(outcome){this.end=outcome;this.emit('end')}
  tick(dt){
   if(this.end)return;
+  // Resolve events in order even when they share a frame. At exact ties
+  // the door opens before impact, and the final upload misses the deadline.
+  let first=dt;
+  if(this.door&&this.t+dt+1e-8>=this.openAt){
+    const e=this.episode;
+    const impact=e&&!e.strike?(e.whiteAt&&!e.whiteHit?e.whiteAt:e.due):Infinity;
+    first=Math.min(impact,this.openAt)-this.t;
+  }
+  if(this.current===2&&this.running&&!this.dialog&&!this.fusion){
+    const f=this.active;
+    if(f.done===f.points.length)first=Math.min(first,(100-f.p)*f.duration/100+1e-9)
+  }
+  if(first>1e-8&&dt-first>1e-8){
+    this.tick(first);
+    return this.tick(dt-first)
+  }
   const rate=this.reactorRate,oldHeat=this.thermalLoad;
   const r=this.rand;this.t+=dt;
   const t=this.t;
@@ -376,15 +392,30 @@ function endShift27(outcome,motion,makeFlash,cutPower){
    const line=document.createElement('p');
    if(won){
     line.textContent='СИФ не забудет вас';
-    const thanks=document.createElement('small');thanks.textContent='Спасибо что играли :)';
+    const thanks=document.createElement('small');thanks.textContent='Спасибо, что играли :)';
     screen.append(line,thanks);
    }else{
     const options=lastWords27[outcome];
     line.textContent=options[Math.floor(Math.random()*options.length)];
-    const retry=document.createElement('button');retry.textContent='Заново';
-    retry.onclick=()=>{try{sessionStorage.setItem('retry27','yes')}catch{}location.reload()};
-    screen.append(line,retry);retry.focus({preventScroll:true});
+    screen.append(line);
    }
+   const actions=document.createElement('div');actions.className='actions27';
+   function action(label,retry){
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    button.onclick=()=>{
+     if(!retry&&window.returnToMenu27){window.returnToMenu27();return}
+     try{
+      if(retry)sessionStorage.setItem('retry27','yes');
+      else sessionStorage.removeItem('retry27');
+     }catch{}
+     location.reload();
+    };
+    actions.append(button)
+   }
+   if(!won)action('Заново',true);
+   action('В меню',false);
+   screen.append(actions);
+   actions.firstElementChild.focus({preventScroll:true});
   },blast&&window.blast117?1500:3000);
  }
  if(!blast)return black();

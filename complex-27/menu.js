@@ -28,7 +28,7 @@ root.innerHTML=`
 #frame{z-index:11}
 #stage.changing #frame{pointer-events:none}
 #stage.changing #curtain{pointer-events:auto}
-.hot #ui{touch-action:pinch-zoom}
+.hot #ui{touch-action:pan-y pinch-zoom}
 #ui{transform:translateZ(0)}
 #title path,.micro,#name{transition:color .75s,stroke .85s}
 
@@ -75,7 +75,20 @@ footer{position:absolute;left:5%;right:4.8%;bottom:4.15%;display:flex;align-item
 footer.micro{font-size:.72cqw;color:#72818b;letter-spacing:.12cqw}
 footer i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffffff20,transparent)}
 #stage.static *{animation:none!important;transition:none!important}
-#stage.exit{opacity:0;transition:opacity .42s}
+#stage.exit{cursor:default}
+#stage.exit #frame{pointer-events:none}
+#stage.exit #glass{overflow:hidden}
+#stage.exit #glass:after{box-shadow:inset 0 0 1.8cqw rgba(var(--rgb),.18)}
+#page #body button.quit{color:#ffc7ac;border-color:#925d50}
+#page #body button:disabled{opacity:.72;cursor:default}
+/* Blend excess image into the letterbox even when the moving shade fades. */
+@media(aspect-ratio < 16/9){
+ #office .aspect{overflow:hidden}
+ #office .aspect:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020406,transparent 9%,transparent 94%,#020406)}
+}
+@media(aspect-ratio > 16/9){
+ #office .aspect:after{content:'';position:absolute;inset:0 -25% 0 96%;pointer-events:none;background:linear-gradient(to right,transparent,#020406 87%)}
+}
 @media(max-aspect-ratio:4/3){
  .aspect{width:100vw}
  #ui{top:-14%;bottom:-14%}
@@ -226,7 +239,7 @@ h2{font:bold 3.55cqw/1.1 monospace;letter-spacing:.12cqw;margin:0;text-transform
 <nav aria-label="Главное меню"><button aria-label="Начать игру"></button><button aria-label="Архив"></button><button aria-label="Модификаторы"></button><button aria-label="Настройки"></button></nav>
 <button id="sound" class="micro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></button>
 <div id="mode"><span class="micro">ВЫБРАННЫЙ РЕЖИМ</span><div class="row"><button class="arr" aria-label="Предыдущий режим">‹</button><button id="name" aria-live="polite"></button><button class="arr" aria-label="Следующий режим">›</button></div><div id="dots"><i></i><i></i></div></div>
-<footer class="micro">СИФ © 2027<i></i>V.0.119</footer></div>
+<footer class="micro">СИФ © 2027<i></i>V.1.0</footer></div>
 <section id="page" hidden aria-labelledby="padTitle">
  <div id="device"><canvas id="case" width="1680" height="992" aria-hidden="true"></canvas>
  <div id="marble" aria-hidden="true"><canvas width="256" height="144"></canvas><canvas width="256" height="144"></canvas></div>
@@ -261,27 +274,34 @@ items[2].insertAdjacentHTML('beforeend','<span id="count"></span>');
 let index=0,parallax=true,anim,tx=0,ty=0,x=0,y=0,last=0,leaving=false,tab=0;
 try{parallax=localStorage.getItem('incidentPan')!=='0'}catch{}
 const on=id=>$(id).getAttribute('aria-pressed')==='true';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const effects=()=>on('motionToggle')&&!reduced.matches;
 function sync(){
  const opts=window.shiftOptions(),hot=!!opts.rush,count=Object.keys(opts).length-Number(hot);
-
- if(hot!==stage.classList.contains('hot')||hot&&stage.classList.contains('static')===on('motionToggle')){
-  reveal(hot);
- }
- stage.classList.toggle('hot',hot);stage.classList.toggle('static',!on('motionToggle'));
+ const refresh=hot!==stage.classList.contains('hot')||stage.classList.contains('static')===effects();
+ stage.classList.toggle('hot',hot);stage.classList.toggle('static',!effects());
+ if(refresh)reveal(hot);
  q('#name').textContent=hot?'Час пик':'Последние минуты';
  q('#glass strong').textContent='СИФ';
  q('#glass small').textContent='КОМПЛЕКС №27';
  q('#glass em').textContent='ОЖИДАНИЕ';
  q('#count').textContent=count?'· '+count:'';
  const s=on('soundToggle');q('#sound span').textContent=s?'ЗВУК ВКЛ':'ЗВУК ВЫКЛ';q('#wave').style.display=s?'':'none';
- q('#sound').setAttribute('aria-pressed',String(s))
+ q('#sound').setAttribute('aria-pressed',String(s));
+ if(!page.hidden&&page.dataset.view==='3')syncMotion()
+}
+function syncMotion(){
+ const toggleFx=q('[data-motion]');
+ toggleFx.disabled=reduced.matches;
+ toggleFx.setAttribute('aria-pressed',String(effects()));
+ toggleFx.querySelector('small').textContent=reduced.matches?'Анимация ограничена системной настройкой движения':'Анимация фона и переходов'
 }
 function sound(){$('soundToggle').click();sync();const b=q('#body [data-sound]');if(b)b.setAttribute('aria-pressed',String(on('soundToggle')))}
 q('#sound').onclick=sound;
 let changing=false,firstFrame;
 const loaded=new Promise(done=>{firstFrame=done});
 async function cut(change,needRush=false){
- if(!on('motionToggle')){change();return}
+ if(!effects()){change();return}
  const veil=q('#curtain');
  try{
   const fade=veil.animate([{opacity:0},{opacity:1}],{duration:125,easing:'ease-in',fill:'forwards'});
@@ -387,7 +407,7 @@ function updateClock(){q('#bar time').textContent=new Date().toTimeString().slic
 async function travel(i,swap){
  if(changing||leaving)return;
  changing=true;stage.classList.add('changing');
- const opening=i!=null,fx=on('motionToggle'),out={transform:'translate3d(calc(-50vw - 55%),0,0) rotate(-3deg)'},home={transform:'translate3d(0,0,0) rotate(0deg)'};
+ const opening=i!=null,fx=effects(),out={transform:'translate3d(calc(-50vw - 55%),0,0) rotate(-3deg)'},home={transform:'translate3d(0,0,0) rotate(0deg)'};
  async function buttons(exit){
   const motions=items.map((button,j)=>{
    const at={translate:'0px 0px'},gone={translate:'-54vw 0px'};
@@ -451,13 +471,68 @@ function mods(){
  })
 }
 function show(i){
- if(leaving||changing)return;
+ if(leaving||changing||!page.hidden)return;
  if(i)return travel(i);
- if(!i){
-  leaving=true;cancelAnimationFrame(panFrame);panFrame=0;cancelAnimationFrame(resizeFrame);window.removeEventListener("resize",resize);stage.classList.add('exit');document.dispatchEvent(new Event('incident-menu-exit'));host.inert=true;paused.forEach(e=>e.inert=false);
+ return launch()
+}
+// The game is already mounted under this opaque host. Keep it inert while the
+// monitor powers on, then uncover the real level, including its running boot bar.
+async function launch(){
+ leaving=true;
+ const fx=effects(),rush=stage.classList.contains('hot');
+ cancelAnimationFrame(anim);cancelAnimationFrame(panFrame);cancelAnimationFrame(resizeFrame);
+ clearInterval(padClock);clearTimeout(workerWatch);
+ window.removeEventListener('resize',resize);
+ reduced.removeEventListener?.('change',sync);
+ stage.onpointerdown=stage.onpointermove=stage.onpointercancel=stage.onpointerleave=null;
+ q('#frame').inert=true;stage.classList.add('exit');
+ let guard;
+ try{
+  document.dispatchEvent(new Event('incident-menu-exit'));
   if(!on('powerControl'))$('powerControl').click();
-  setTimeout(()=>{cancelAnimationFrame(anim);worker?.terminate();host.remove();document.removeEventListener('keydown',keys,true);document.documentElement.classList.remove('incident-open')},420);
-  return
+  document.documentElement.classList.remove('incident-open');
+  if(!host.animate)return;
+  const run=(el,frames,duration,delay=0,easing='cubic-bezier(.36,0,.26,1)')=>
+    el.animate(frames,{duration,delay,easing,fill:'both'});
+  if(fx){
+   const slide=(el,translate,delay=0)=>run(el,[{translate:'0px 0px',opacity:1},{translate,opacity:0}],360,delay,'cubic-bezier(.45,0,.45,1)');
+   items.forEach((b,i)=>slide(b,'-9vw 0',i*30));
+   slide(q('.brand'),'0 -6vh');slide(q('#title'),'0 -8vh',42);slide(q('#sub'),'0 -8vh',82);
+   slide(q('#sound'),'6vw 0');slide(q('#mode'),'0 8vh',48);slide(q('footer'),'0 4vh');
+   if(rush){
+    // Let the emblem fill the field of view, then lose the signal.
+    const disk=q('#rush');
+    disk.style.transformOrigin='70% 48%';
+    const zoom=innerWidth<innerHeight?'translate3d(-15%,2%,0) scale(1.65)':'translate3d(-14%,2%,0) scale(1.65) rotate(-3deg)';
+    run(disk,[{transform:'none'},{transform:zoom}],790,0,'cubic-bezier(.45,0,.58,1)');
+   }else{
+    const glass=q('#glass'),monitor=glass.getBoundingClientRect();
+    const target=$('loginScreen').getBoundingClientRect();
+    const scale=target.width/monitor.width;
+    if(isFinite(scale)&&scale>0){
+     const dx=innerWidth*.5-(monitor.left+monitor.width*.5);
+     const dy=innerHeight*.435-(monitor.top+monitor.height*.5);
+     const initial=room.style.transform||'translate3d(0,0,0)';
+     room.style.transformOrigin='50% 51.45%';
+     run(room,[{transform:initial+' scale(1)'},{transform:initial+' translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')'}],765,0,'cubic-bezier(.33,.04,.32,1)');
+    }
+    run(q('#shade'),[{opacity:1},{opacity:0}],505);
+    run(q('#dust'),[{opacity:1},{opacity:0}],400);
+    // A single, low-contrast phosphor trace collapses into the monitor.
+    run(glass,[{transform:'scale(1)',opacity:1},{transform:'scale(1,.018)',opacity:.78,offset:.7},{transform:'scale(.16,.008)',opacity:0}],310,255,'ease-in-out');
+   }
+   run(q('#curtain'),[{opacity:0},{opacity:1}],rush?435:345,rush?275:365,'ease-in');
+  }
+  // Fade the entire host. Fading its inner stage alone exposes a black
+  // background and turns removal into a hard cut.
+  const fade=run(host,[{opacity:1},{opacity:0}],fx?740:180,fx?690:0);
+  await Promise.race([fade.finished.catch(()=>{}),new Promise(resolve=>{guard=setTimeout(resolve,fx?2100:500)})]);
+ }finally{
+  clearTimeout(guard);
+  worker?.terminate();host.remove();
+  document.removeEventListener('keydown',keys,true);
+  paused.forEach(e=>e.inert=false);
+  if(!$('archiveLogin').hidden&&on('powerControl'))$('sifKeyInput').focus({preventScroll:true})
  }
 }
 function openPanel(i){
@@ -474,9 +549,13 @@ function openPanel(i){
  else{
   toggle('Звук','Музыка и звуки терминала',()=>on('soundToggle'),sound).dataset.sound='';
   toggle('Параллакс','Движение камеры в главном меню',()=>parallax,()=>{parallax=!parallax;sendPan();try{localStorage.setItem('incidentPan',parallax?'1':'0')}catch{}});
-  toggle('Визуальные эффекты','Анимация фона и переходов',()=>on('motionToggle'),()=>$('motionToggle').click());
+  toggle('Визуальные эффекты','Анимация фона и переходов',effects,()=>$('motionToggle').click()).dataset.motion='';
+  syncMotion();
   const install=$('sifPwaInstall');
-  if(install&&!matchMedia('(display-mode: standalone)').matches)make(body,'button','Установить игру ↗').onclick=()=>install.click()
+  if(window.incidentDesktop){
+   const quit=make(body,'button','Выйти из игры');
+   quit.className='quit';quit.onclick=()=>window.close()
+  }else if(install&&!matchMedia('(display-mode: standalone)').matches)make(body,'button','Установить игру ↗').onclick=()=>install.click()
  }
 }
 items.forEach((b,i)=>{b.onpointerenter=()=>{if(!changing)select(i)};b.onfocus=()=>select(i);b.onclick=()=>{select(i);show(i)}});
@@ -484,13 +563,29 @@ root.addEventListener('pointerover',e=>{
  const button=e.target.closest('button');
  if(e.pointerType!=='touch'&&button&&!button.contains(e.relatedTarget))document.dispatchEvent(new Event('incident-hover'))
 });
+function movePanel(direction){
+ if(page.dataset.view==='1'){
+  body.scrollBy(0,direction*body.clientHeight*.65);
+  return
+ }
+ const choices=[...page.querySelectorAll('#tabs button,#body button:enabled,#back')];
+ const at=choices.indexOf(root.activeElement);
+ const choice=choices[((at<0?choices.length-1:at)+direction+choices.length)%choices.length];
+ choice.focus({preventScroll:true});choice.scrollIntoView({block:'nearest'})
+}
 function keys(e){
- if(changing){e.preventDefault();e.stopImmediatePropagation();return}
- if(leaving||$('sifPwaGuide')?.hidden===false)return;
- if(!page.hidden){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)mode();return}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();back()}return}
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){select((index+(e.key==='ArrowDown'?1:3))%4);items[index].focus()}
- else if(e.key==='ArrowLeft'||e.key==='ArrowRight')mode();
- else if(e.key==='Enter'&&!e.repeat&&!root.activeElement)show(index);
+ if(e.altKey||e.ctrlKey||e.metaKey||e.key==='F11')return;
+ if(changing||leaving||e.repeat&&['Enter',' ','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return}
+ if($('sifPwaGuide')?.hidden===false)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')mode();
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  const direction=e.key==='ArrowDown'?1:-1;
+  if(page.hidden){
+   select((index+direction+items.length)%items.length);
+   items[index].focus({preventScroll:true})
+  }else movePanel(direction)
+ }else if(e.key==='Escape'&&!page.hidden)back();
+ else if(e.key==='Enter'&&page.hidden&&(!root.activeElement||items.includes(root.activeElement)))show(index);
  else return;
  e.preventDefault();e.stopImmediatePropagation()
 }
@@ -717,7 +812,7 @@ function painter(draw,port=self,software=false){
   if(data.canvas)port.postMessage(true)
  }
 }
-let worker,prepared=false,resizeFrame;
+let worker,prepared=false,resizeFrame,workerWatch;
 function size(){
  return {w:Math.max(1,Math.round(innerWidth*devicePixelRatio)),h:Math.max(1,Math.round(innerHeight*devicePixelRatio))}
 }
@@ -725,19 +820,22 @@ function resize(){
  cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>worker.postMessage(size()))
 }
 function reveal(hot){
- if(!prepared||leaving)return;
+ if(leaving)return;
  cancelAnimationFrame(panFrame);panFrame=0;
  cancelAnimationFrame(anim);
  stage.classList.toggle('showRush',hot);
- worker.postMessage({live:hot,fx:on('motionToggle'),pan:[parallax?tx:0,parallax?ty:0]});
+ if(prepared)worker.postMessage({live:hot,fx:effects(),pan:[parallax?tx:0,parallax?ty:0]});
  if(!hot)anim=requestAnimationFrame(frame)
 }
 function prepare(){
  function ready(){
+  clearTimeout(workerWatch);
+  if(leaving)return;
   prepared=true;firstFrame();
   if(stage.classList.contains('hot'))reveal(true)
  }
  function fallback(){
+  clearTimeout(workerWatch);
   if(leaving)return;
   worker?.terminate();prepared=false;
   const old=q('#rush'),canvas=old.cloneNode(false);old.replaceWith(canvas);
@@ -754,13 +852,24 @@ function prepare(){
   worker.onmessage=e=>e.data==='lost'?fallback():ready();
   worker.onerror=fallback;
   const canvas=q('#rush').transferControlToOffscreen();
+  // A stalled worker must not leave the player behind an opaque mode curtain.
+  workerWatch=setTimeout(fallback,4500);
   worker.postMessage({canvas,...size()},[canvas])
  }catch{fallback()}
 }
+let lastPan=0;
 function frame(t){
- const fx=on('motionToggle'),move=fx&&parallax;
- x+=((move?tx:0)-x)*.075;y+=((move?ty:0)-y)*.075;
- room.style.transform='translate3d('+x*2.15+'%,'+y*3.95+'%,0)';
+ if(leaving||stage.classList.contains('hot'))return;
+ const fx=effects(),move=fx&&parallax;
+ const k=fx?1-Math.exp(-.00468*Math.min(100,t-lastPan)):1;
+ lastPan=t;
+ const nx=move?tx:0,ny=move?ty:0;
+ if(nx!==x||ny!==y){
+  x=Math.abs(nx-x)<.0001?nx:x+(nx-x)*k;
+  y=Math.abs(ny-y)<.0001?ny:y+(ny-y)*k;
+  room.style.transform='translate3d('+x*2.15+'%,'+y*3.95+'%,0)'
+ }
+ if(!fx){dust.clearRect(0,0,1280,720);return}
  if(dust&&t-last>33){
   const dt=Math.min(.1,(t-last)/1000);last=t;dust.clearRect(0,0,1280,720);
   if(fx)for(const m of motes){
@@ -771,10 +880,10 @@ function frame(t){
  anim=requestAnimationFrame(frame)
 }
 // Use independent translation so menu selection and the room's parallax keep their transforms.
-async function enterMenu(){
+async function enterMenu(event){
  if(leaving||changing)return;
  changing=true;stage.classList.add('changing');q('#frame').inert=true;
- const fx=on('motionToggle')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const fx=effects()&&!event?.detail?.returning;
  const runs=[];
  try{
    runs.push(stage.animate([{opacity:0},{opacity:1}],{
@@ -799,7 +908,8 @@ async function enterMenu(){
  }
 }
 document.addEventListener('incident-enter',enterMenu,{once:true});
+reduced.addEventListener?.('change',sync);
 const paused=[...document.body.children].filter(e=>!e.inert&&!e.matches('script,style,link,#sifLoadingOverlay,[data-pwa-ui]'));
 paused.forEach(e=>e.inert=true);
-select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);frame(0);prepare()
+select(0);sync();document.body.append(host);document.title='INCIDENT №1427';document.documentElement.classList.add('incident-open');document.addEventListener('keydown',keys,true);cancelAnimationFrame(anim);frame(0);prepare()
 })();

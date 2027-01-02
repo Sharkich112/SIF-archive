@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" class="sif-loading"><head><meta charset="utf-8"><script>window.day117Feeds={src:'cams117.webp',cols:2,rows:3}</script><style id="sif-startup-critical">
+<!doctype html><html lang="ru" class="sif-loading"><head><meta charset="utf-8"><style id="sif-startup-critical">
 html.sif-loading{background:#000!important}html.sif-loading body{background:#000!important;overflow:hidden!important}
 html.sif-loading body>:not(#sifLoadingOverlay){visibility:hidden!important}
 #sifLoadingOverlay{display:none;position:fixed;inset:0;z-index:2147483647;background:#000;pointer-events:auto}
@@ -53,7 +53,7 @@ html.sif-desk-lamp-on #sifWallView .pinbox:not(.dip42){filter:brightness(1.13) s
 <link rel="preload" as="image" href="./cameras/cam03-night.webp">
 <link rel="preload" as="image" href="./cameras/cam04-dark.webp">
 <link rel="preload" as="image" href="./cameras/cam04-night.webp">
-<link rel="stylesheet" href="transfer.css?v=50"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
+<link rel="stylesheet" href="transfer.css?v=1000"><link rel="preload" href="images/guard17.webp" as="image"><link rel="preload" href="images/box07.webp" as="image"><link rel="preload" href="images/bank07.webp" as="image"><link rel="preload" href="images/bounce14.webp" as="image"><link rel="preload" href="images/left14.webp" as="image"><style>/* Четвёртая стена. Каждый вид проецируется вместе со своими живыми элементами. */
 #left07{position:fixed;inset:0;z-index:2147482030;overflow:hidden;background:#000;isolation:isolate;touch-action:manipulation}
 #left07[hidden],.edge07[hidden]{display:none!important}
 html.yaw07 #sifFrontRig{display:block;position:fixed;inset:0;z-index:2147481900;isolation:isolate}
@@ -222,8 +222,17 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
 (()=>{
  const root=document.documentElement,terminal=document.getElementById('sifLoadingOverlay');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let replay=false;
- try{replay=sessionStorage.getItem('retry27')==='yes'}catch{}
+ let replay=false,returning=false;
+ try{
+   replay=sessionStorage.getItem('retry27')==='yes';
+   returning=!replay&&sessionStorage.getItem('menu27')==='yes';
+   sessionStorage.removeItem('menu27')
+ }catch{}
+ const fastBoot=replay||returning;
+ window.returnToMenu27=()=>{
+   try{sessionStorage.removeItem('retry27');sessionStorage.setItem('menu27','yes')}catch{}
+   location.reload();
+ };
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const loaded=new Promise(done=>document.addEventListener('DOMContentLoaded',done,{once:true}));
  const audio=new Map(),failures=[];
@@ -235,7 +244,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
  // Six short keyboard transients, mono PCM at 24 kHz. No network request during boot.
  let keyboard,keys,nextKey=0,previousKey=0;
  function soundOn(){
-   return !replay&&!document.hidden&&document.getElementById('soundToggle')?.getAttribute('aria-pressed')!=='false'
+   return !fastBoot&&!document.hidden&&document.getElementById('soundToggle')?.getAttribute('aria-pressed')!=='false'
  }
  function unlockKeys(){
    if(!soundOn())return;
@@ -286,7 +295,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
  async function type(value,gap=false){
    const el=node('div',terminal,'bootLine bootCaret'+(gap?' bootGap':''));
    el.textContent=' ';terminal.scrollTop=terminal.scrollHeight;
-   const start=performance.now(),step=reduced||replay?0:22;
+   const start=performance.now(),step=reduced||fastBoot?0:22;
    while(step&&performance.now()-start<value.length*step){
      const part=value.slice(0,1+Math.floor((performance.now()-start)/step));
      if(part!==el.textContent&&part.trimEnd()!==el.textContent.trimEnd())keyClick();
@@ -318,7 +327,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
      bar=node('span',node('span',line,'bootMeter'),'bootBar');
      pct=node('span',line,'bootPct');paint();
      terminal.scrollTop=terminal.scrollHeight;
-     await Promise.all(tasks);await delay(reduced||replay?0:150)
+     await Promise.all(tasks);await delay(reduced||fastBoot?0:150)
    }
    return {track,show}
  }
@@ -348,10 +357,10 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
      audio.set(name,URL.createObjectURL(data));
    }finally{clearTimeout(timer)}
  }
- for(const name of ['pa118.mp3','tech118.mp3','cut117.mp3','gas118.mp3','run86.mp3','giggle86.mp3','hush87.mp3','echo87.mp3','digits89.mp3','stormbound.mp3','Rush-Hour.m4a'])records.track(name,sound(name));
+ for(const name of ['pa1000.mp3','tech1000.mp3','cut117.mp3','gas1000.mp3','run86.mp3','giggle86.mp3','hush87.mp3','echo87.mp3','digits89.mp3','stormbound.mp3','Rush-Hour.m4a'])records.track(name,sound(name));
  // The scene owns decoded bitmaps. Count its actual work instead of fetching them twice.
  window.boot113=(turns,sheets,prepare)=>{
-   for(const [i,task] of turns.entries())records.track('turn '+(i+1),task,0);
+   for(const [i,task] of turns.entries())records.track('turn '+(i+1),task,60000);
    for(const im of sheets){
      const job=im.complete?(im.naturalWidth?Promise.resolve():Promise.reject(Error())):new Promise((yes,no)=>{
        im.addEventListener('load',yes,{once:true});im.addEventListener('error',no,{once:true})
@@ -379,21 +388,23 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
      fade.onfinish=fade.oncancel=()=>terminal.remove();
    }else terminal.remove();
    root.classList.remove('sif-loading');
-   if(!replay)document.dispatchEvent(new Event('incident-enter'));
+   if(!replay)document.dispatchEvent(new CustomEvent('incident-enter',{detail:{returning}}));
    document.dispatchEvent(new Event('incident-menu-ready'));
  }
  window.addEventListener('keydown',enter,true);
  terminal.addEventListener('click',enter);
  async function boot(){
-   for(const value of ['Год 2014','Месяц Декабрь','Число [ЗАСЕКРЕЧЕНО]','Время [ЗАСЕКРЕЧЕНО]','Место - Комплекс №27'])await type(value);
-   await type('Повтор записи инцидента 1427...',true);
+   if(!fastBoot){
+     for(const value of ['Год 2014','Месяц Декабрь','Число [ЗАСЕКРЕЧЕНО]','Время [ЗАСЕКРЕЧЕНО]','Место - Комплекс №27'])await type(value);
+     await type('Повтор записи инцидента 1427...',true);
+   }else await type(returning?'СИФ / ВОЗВРАТ В АРХИВ':'СИФ / ПОВТОР ЗАПИСИ');
    await core.show('Запуск:');
    await loaded;
-   await type('Найдено 3 записи происходящего из трёх разных офисов...',true);
+   if(!fastBoot)await type('Найдено 3 записи происходящего из трёх разных офисов...',true);
    await records.show('Загрузка записей:');
    blocked=!!window.boot113||!window.intro117||!window.sfx?.prime117||!window.Mission||!window.Evac||!window.sfx||!window.incidentMods||(!replay&&!document.getElementById('incidentMenu'));
    if(failures.length)console.warn('INCIDENT 1427',failures);
-   if(replay&&!blocked){ready=true;enter();return}
+   if(fastBoot&&!blocked){ready=true;enter();return}
    if(!blocked&&failures.length)await type('Часть ресурсов недоступна · '+failures.length,true);
    terminal.querySelector('.bootAudio')?.remove();
    const prompt=await type(blocked?'Ошибка запуска. Нажмите любую клавишу для повтора ':'Нажмите любую клавишу для запуска ',true);
@@ -451,6 +462,8 @@ form.addEventListener('submit',e=>{
  e.preventDefault();e.stopImmediatePropagation();
  pass.value='';pass.blur();status.textContent='';
  if(root.hasAttribute('data-z336')){status.textContent='КАНАЛ ЗАНЯТ';return}
+ // Attack practice needs the camera wall and the breaker. Leave the bright prologue.
+ root.removeAttribute('data-day117');
  document.dispatchEvent(new CustomEvent('sif-z336',{detail:code}));
 },true);
 form.onsubmit=e=>{e.preventDefault();if(root.hasAttribute("data-intro117"))return;if(pass.value==='05082016'){
@@ -1008,7 +1021,7 @@ function renderLiveCamera(){
  function draw(){const key=infrared?(lamp?'irOn':'irOff'):(lamp?'on':'');for(const [id,img] of Object.entries(frames))img.classList.toggle('cam01-visible',id===key);stage.dataset.night=String(infrared);stage.dataset.lamp=String(lamp);if(stage.dataset.error!=='true')status.textContent=infrared?'ИК / НОЧНОЕ ВИДЕНИЕ':'ОБЫЧНЫЙ РЕЖИМ'}
  function later(){cameraTimer=setTimeout(()=>{if(!stage.isConnected||panel.hidden||activeApp!=='cameras'){stopCamera();return}if(document.hidden||root.classList.contains('sif-standby')||reduced.matches||document.getElementById('motionToggle')?.getAttribute('aria-pressed')==='false'){later();return}lamp=!lamp;draw();later()},lamp?2600+Math.random()*4900:650+Math.random()*1700)}
  toggle.addEventListener('click',()=>{infrared=!infrared;toggle.setAttribute('aria-pressed',String(infrared));toggle.textContent='◉ Ночное видение: '+(infrared?'ВКЛ':'ВЫКЛ');nightSound(infrared);draw()});
- window.Day117?.linkCam(stage,0);draw();later();
+ draw();later();
 }
 function watchOffice(host,refresh){
  let mode;
@@ -1039,7 +1052,7 @@ function renderFixedCamera(i){
  toggle.setAttribute('aria-pressed',String(infrared));toggle.textContent='◉ Ночное видение: '+(infrared?'ВКЛ':'ВЫКЛ');
  if(stage.dataset.error!=='true')status.textContent=infrared?'ИК / НОЧНОЕ ВИДЕНИЕ':'ОБЫЧНЫЙ РЕЖИМ'}
  toggle.onclick=()=>{nightSound(switchFeed(i));draw()};
- window.Day117?.linkCam(stage,i);draw();if(i===4)watchOffice(stage,draw);
+ draw();if(i===4)watchOffice(stage,draw);
 }
 function renderCameras(){
  stopCamera();body.replaceChildren();body.scrollTop=0;note('СИФ / КОМПЛЕКС 27 · ЛОКАЛЬНОЕ ВИДЕОНАБЛЮДЕНИЕ · 5 КАНАЛОВ В СЕТИ');
@@ -1051,7 +1064,7 @@ function renderCameras(){
   b.append(el('span','CAM 0'+(i+1)+' / '+c),img,el('b',i===3&&root.dataset.channelFour||'● В СЕТИ'));
   }b.onclick=()=>i===0?renderLiveCamera():renderFixedCamera(i);
   b.dataset.night=String(i>0&&feedNight(i));
-  window.Day117?.linkCam(b,i,true);
+  
   grid.append(b);
  });
  body.append(grid)
@@ -1127,7 +1140,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]{backdrop-filter:none!im
 html:not(.sif-powered) #powerControl[aria-pressed=false] svg{opacity:.94!important;width:54%;height:54%;filter:drop-shadow(0 0 2px #8bd9bd) drop-shadow(0 0 5px #4ba68288)!important;transition:opacity .2s,filter .2s}
 html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif-powered) #powerControl[aria-pressed=false]:focus-visible svg{opacity:1!important;filter:drop-shadow(0 0 3px #a8f3d9) drop-shadow(0 0 7px #70cba6aa)!important}
 @media(prefers-reduced-motion:reduce){html.photo-ready #officeScene{transition:none!important}}
-</style><script src="./pwa.js" defer></script><script src="day117.js?v=119"></script><script id="sif-wall-lighting">
+</style><script src="./pwa.js" defer></script><script src="day117.js?v=1000"></script><script id="sif-wall-lighting">
 /* SIF-27: right-hand CCTV wall. Four independent emitters, one room plate. */
 (() => {
  'use strict';
@@ -1239,20 +1252,6 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  html.sif-room-projection #sifFrontRig #sifWarmFront{display:none!important}
  #sifWallView button.lamp-switch,#sifWallView button.lamp-switch[aria-pressed=true]{position:absolute;left:70.3%;top:59.4%;transform:translate(-50%,-50%);width:2.0%;height:2.7%;min-width:0;min-height:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;clip-path:none;opacity:1;color:transparent;pointer-events:auto;z-index:2;cursor:pointer;touch-action:manipulation}
 
- /* The daylight turn keeps the four fully composited views at native detail. */
- html[data-turn118] #sifFrontRig{
-   left:50%;top:50%;right:auto;bottom:auto;width:var(--sceneW);height:var(--sceneH);
-   --camX:0px;--camY:var(--offsetY);overflow:hidden!important;transform-origin:center;
- }
- html[data-turn118] #sifFrontRig #officeScene,html[data-turn118] #sifFrontRig #sifWarmFront{display:block!important}
- /* Opaque night backgrounds bleed through the antialiased edge of the
-    daylight canvases on fractionally positioned planes. */
- html[data-turn118][data-day117] :is(#sifFrontRig #officeScene,#left07 .stone07,#sifWallView .wall-scene,#sifWallView .rear-scene){background:none!important}
- html[data-turn118] #sifFrontRig #coffee27{margin-top:0!important}
- html[data-turn118] #sifWallView .pinbox{visibility:inherit}
- html[data-turn118] #sifWallView :is(.wall-tools,.sif-edge){visibility:hidden!important}
- html[data-turn118=RW].yaw07 #sifWallView{visibility:visible!important}
- html[data-turn118].yaw07 #left07 .stone07{opacity:1}
   #sifWallView button.lamp-switch::before,#sifWallView button.lamp-switch::after{display:none!important}
  #sifWallView button.lamp-switch:hover{outline:none} #sifWallView button.lamp-switch:focus-visible:not(:hover){outline:1px solid rgba(220,190,130,.65);outline-offset:1px}
  html:not([data-tripped]) #sifWallView .rear-scene[data-power="00000"][data-lamp="false"] .lamp-switch::before{display:block!important;content:'';position:absolute;left:39%;right:39%;top:49%;height:1px;background:#a49d83;opacity:.5;transform:none!important;animation:none!important}
@@ -1293,8 +1292,9 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    return Math.min(2.55,Math.max(.14,1+v*pressure*(kind==='fusion'?1:Math.min(1,t*5))));
  }
  const frontPlate=document.getElementById('officeScene');
- const daylight=window.Day117||{lit:()=>false,layers:{},feeds:[]};
- const lit117=daylight.lit;
+ // No side views before the power cut. The terminal and its parallax remain live.
+ const frontOnly=()=>root.hasAttribute('data-day117')||root.dataset.intro117==='black'||root.classList.contains('incident-open');
+
  const frontWarm=document.createElement('div');frontWarm.id='sifWarmFront';frontWarm.setAttribute('aria-hidden','true');frontPlate.after(frontWarm);
  // Кружка находится на плоскости стола. Локальные координаты отсчитаны от края фотографии.
  {
@@ -1472,7 +1472,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  // Exact inset of each screen from the approved 1672x941 background.
  const boxes=[[375,150,462,218],[897,148,408,222],[375,428,462,221],[897,429,408,220]].map(([x,y,w,h])=>[x/2,y/2,w/2,h/2]);
  // Coordinates of the lower bezels in the original 1254 x 705 plate.
- const daylightGlass=[[371,145,470,230],[888,144,425,231],[371,422,470,234],[888,422,425,235]].map(box=>box.map(x=>x/2));
+
  const bezels=[[453,287,620],[825,287,975],[453,498,620],[825,498,975]];
  const states=[false,false,false,false],amount=[0,0,0,0],powerKeys=[];
  let night=false,lamp=true,due=0,frameId=0,last=0,prepared=false,opened=false,noiseIndex=0,ac;
@@ -1518,59 +1518,6 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  window.addEventListener('resize',()=>{if(opened){roomGeometry();rearGeometry();aim()}},{passive:true});
  const shift=(x,y,z=0)=>'translate3d('+x+'px,'+y+'px,'+z+'px) ';
 
- // Each live surface forms one face of a rectangular room. A shared
- // pinhole maps the same world edge to the same pixel on adjacent faces.
- // No intermediate JPEGs, resampling, cloned screens or WebGL contexts.
- let turn118='';
- function begin118(route){
-  turn118=route;root.dataset.turn118=route;
-  film.hidden=true;
- }
- function end118(){
-  if(!turn118)return;
-  turn118='';delete root.dataset.turn118;
-  room07.style.visibility='';rearScene.style.visibility='';
- }
- function project118(route,p){
-  const vw=innerWidth,vh=innerHeight,wall=route[1]==='W';
-  const sw=geometry?.rightW||Math.max(vw,ASPECT*vh)*1.24;
-  const offset=readPx('--offsetY',0);
-  function face(id){
-   if(id==='F')return [frontRig,readPx('--sceneW',vw*1.6),readPx('--sceneH',vh*1.6),
-     readPx('--camX',0),readPx('--camY',-vh*.065)-offset];
-   if(id==='W')return [room07,vw*overscan07,vh*overscan07,wallX07,wallY07];
-   const cam=id==='S';
-   const dx=route==='SR'?rearFromX:panX,dy=route==='SR'?rearFromY:panY;
-   return [cam?scene:rearScene,sw,sw/(cam?ASPECT:rearAspect),dx,dy]
-  }
-  const a=face(route[0]),b=face(route[1]);
-  // Moving away from the table or cameras releases that view's parallax.
-  if(route==='SR'){
-   const dest=rearDest?b:a;dest[3]=0;dest[4]=0
-  }
-  const q=1-p,arc=Math.PI/2*p,sign=route==='FW'?-1:1;
-  const cos=Math.cos(arc),sin=Math.sin(arc),depth=cos+sin;
-  const x=a[3]*q*q+b[3]*p*p;
-  const y=a[4]*q+b[4]*p-vh*.012*(sin*cos*2)**2;
-  const ratio=a[2]/a[1]*q+b[2]/b[1]*p;
-  // The diagonal is further away than either wall. Keep its top and
-  // bottom outside the frame, including at the extremes of parallax.
-  const half=(a[1]*q+b[1]*p)*.5;
-  const f=Math.max(half,Math.min(vh*.97,(vh*.5+Math.abs(y)+2)*depth)*Math.min(1/ratio,2.1));
-  const split=(cos-sin)/depth*f+sign*x;
-  function plane([node,w,h],yaw,visible){
-   node.style.visibility=visible?'visible':'hidden';
-   if(!visible)return;
-   const width=node===room07?vw:w;
-   const pivot=node===room07?'':'translate(-50%,-50%) ';
-   // Overlap by one screen pixel per side at mid-turn. A screen-space
-   // offset keeps the shared texture at the same height on both faces.
-   const bleed=Math.sign(yaw)*2.25*sin*cos/(node===room07?overscan07:1);
-   node.style.transform=pivot+shift(x+bleed,y)+'perspective('+f+'px) translateZ('+f+'px) rotateY('+yaw+'deg) translateZ('+(-width*.5)+'px) scaleY('+(ratio*w/h)+')'
-  }
-  plane(a,sign*p*90,split>=-vw/2-3);
-  plane(b,-sign*q*90,split<=vw/2+3)
- }
   function pose(i){
   if(previous===i)return;
   previous=i;
@@ -1588,7 +1535,7 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   // or per-pixel reprojection while turning.
   const height=width*928/1648,left=(vw-width)/2+dx,top=(vh-height)/2+dy;
   const rect=[left*film.width/vw,top*film.height/vh,width*film.width/vw,height*film.height/vh];
-  const light=lit117()?1:mainOn()?startLight+(1-startLight)*Math.min(1,p*2):startLight*Math.max(0,1-p*1.25)**2;
+  const light=mainOn()?startLight+(1-startLight)*Math.min(1,p*2):startLight*Math.max(0,1-p*1.25)**2;
   cell.globalAlpha=1;cell.globalCompositeOperation='source-over';
   if(deskLampOn&&lampLoaded(lampImages.frontTurn)){
    cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
@@ -1612,11 +1559,6 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
    // Time-based playhead. Reversing never seeks to an endpoint first.
    const advance=dt*N/turnDuration;
    step=animated&&cameraMotion()?(turnTo?Math.min(N,step+advance):Math.max(0,step-advance)):turnTo;
-   if(turn118==='FS'&&step>0&&step<N){
-    const p=.5-.5*Math.cos(Math.PI*step/N);
-    previous=step;project118('FS',p);view.dataset.yaw=(90*p).toFixed(2);view.dataset.facing='turn';return true
-   }
-   end118();
    const i=Math.round(step);
    if(i>0&&i<N){pose(i);return true}
    turning=false;step=i;last=0;
@@ -1770,7 +1712,7 @@ const reader=new Image();reader.src='images/reader.webp';
 const readerLayers=[];
 function paintReader(){
  // The full-resolution plate is drawn by the interactive keypad in normal light.
- if(lit117()||!reader.naturalWidth)return;
+ if(!reader.naturalWidth)return;
  const x=W*.803,y=H*.275,w=W*.06,h=H*.153;
  if(!readerLayers.length){
   // Bake the metal finish once, keeping the grazing light on the screen side.
@@ -2010,16 +1952,9 @@ function manual77(){
 }
 function restore07(){
  if(!zRun?.tripped)return;
- const resume=zRun.resumeOffice;
  breakerDoor(true);
  zRun.shake=null;zRun.nodes=[];
  zReset();
- if(resume&&!mission27&&!root.hasAttribute('data-lab27')){
-  root.dataset.day117='';
-  resume.cameras.forEach((on,i)=>{if(on!==states[i])toggle(i)});
-  if(resume.main&&!root.classList.contains('sif-powered'))document.getElementById('powerControl').click();
-  last=0;rearDirty=true;
- }
  zTone(540,115,.064,.085,'triangle',.002);
 };
 const zOffline=[0,0,0,0,0];
@@ -2441,13 +2376,7 @@ function zStrike(a){
     const pulse=flash.animate([{opacity:motion()?1:.12},{opacity:motion()?1:.12,offset:.21},{background:'#000',opacity:1,offset:.22},{background:'#000',opacity:1}],{duration:540});
     pulse.onfinish=pulse.oncancel=()=>flash.remove();
   }
-  // A local breaker cut before the incident must black out the office
-  // immediately, then restore only devices that were on before the cut.
-  if(lit117()&&!mission27){
-   a.resumeOffice={main:root.classList.contains('sif-powered'),cameras:states.slice(),lamp:deskLampOn};
-   root.removeAttribute('data-day117');
-  }
-  a.tripped=true;a.oldLamp=mission27?(a.oldLamp??deskLampOn):a.resumeOffice?.lamp??false;
+  a.tripped=true;a.oldLamp=mission27?(a.oldLamp??deskLampOn):false;
   states.forEach((on,i)=>{if(on)toggle(i)});
   night=false;nv.textContent='CAM 01 · ИК ВЫКЛ';nv.setAttribute('aria-pressed','false');
   for(let i=1;i<5;i++)if(feedNight(i))switchFeed(i);
@@ -2918,7 +2847,7 @@ function padSprite32(levels){
  for(let y=0;y<320;y++)for(let x=0;x<800;x++){
   const j=(800*y+x)*4;if(!a[j+3])continue;
   const u=(x-400)/5,v=(y-160)/5+.061*u;
-  const light=lit117()?.78:warm*(.61+.0027*u),self=padOn32 ? .27 : 0;
+  const light=warm*(.61+.0027*u),self=padOn32 ? .27 : 0;
   const screen=padOn32&&Math.abs(u)<55+.205*v&&v> -16&&v<16;
   a[j]*=screen?1:Math.min(1.48,self+blue*.68+ir*.46+light);
   a[j+1]*=screen?1:Math.min(1.37,self+blue*.93+ir+light*.79);
@@ -3185,19 +3114,10 @@ document.addEventListener('keydown',e=>{
   rearDirty=false;rearContext.globalAlpha=1;rearContext.globalCompositeOperation='source-over';rearContext.fillStyle='#000';rearContext.fillRect(0,0,rearCanvas.width,rearCanvas.height);
   rearContext.globalCompositeOperation='lighter';
   // Exactly the approved darkened preview gains.
-  if(lit117()&&daylight.layers.rear)rearContext.drawImage(daylight.layers.rear,0,0,rearCanvas.width,rearCanvas.height);
-  else for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));if(i===0&&deskLampOn&&lampLoaded(lampImages.rearMainOn))rearContext.drawImage(lampImages.rearMainOn,0,0,rearCanvas.width,rearCanvas.height);else rearContext.drawImage(i>0&&usesIR(i-1)?rearGreen[i-1]:rearLayers[i],0,0,rearCanvas.width,rearCanvas.height)}
+  for(let i=0;i<5;i++){if(deskLevels[i]<.001)continue;rearContext.globalAlpha=Math.min(1,deskLevels[i]*(i===0?.45:.18));if(i===0&&deskLampOn&&lampLoaded(lampImages.rearMainOn))rearContext.drawImage(lampImages.rearMainOn,0,0,rearCanvas.width,rearCanvas.height);else rearContext.drawImage(i>0&&usesIR(i-1)?rearGreen[i-1]:rearLayers[i],0,0,rearCanvas.width,rearCanvas.height)}
   rearContext.globalAlpha=1;
   if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearWarm)){
-   if(lit117()){
-    rearContext.save();rearContext.globalCompositeOperation='screen';
-    // Avoid re-exposing the photo under the moving lamp.
-    rearContext.beginPath();rearContext.rect(0,0,1672,941);rearContext.moveTo(921,455);
-    rearContext.lineTo(1047,448);rearContext.lineTo(1060,605);rearContext.lineTo(935,615);rearContext.closePath();
-    rearContext.clip('evenodd');rearContext.globalAlpha=.82
-   }
    zWarm(rearContext,lampImages.rearWarm,0,0,rearCanvas.width,rearCanvas.height);
-   if(lit117())rearContext.restore();
    rearContext.globalAlpha=1;
   }
   rearContext.globalCompositeOperation='source-over';
@@ -3229,11 +3149,11 @@ document.addEventListener('keydown',e=>{
   requestAnimationFrame(refreshEdgeHint);
  }
  function rearStart(dest){
-  if(turning||rearMode==='turn'||!opened)return;
+  if(frontOnly()||turning||rearMode==='turn'||!opened)return;
   if((dest&&rearMode==='back')||(!dest&&rearMode==='side'))return;
   hideEdgeHint();
   states.forEach((on,i)=>{if(on)prepareRearLight(i)});
-  if(dest&&!lit117()&&!rearReady()&&cameraMotion()){
+  if(dest&&!rearReady()&&cameraMotion()){
    if(rearWaiting)return;rearWaiting=true;rearBtn.textContent='Стол …';rearBtn.setAttribute('aria-busy','true');
    // The still is always usable in reduced-motion mode; on a failed atlas
    // load leave the user at the cameras rather than showing a broken turn.
@@ -3246,14 +3166,10 @@ document.addEventListener('keydown',e=>{
   }
   if(!rearPrepared){prepareRear();if(!rearPrepared)return}
   rearDest=dest?rearN:0;rearFromX=panX;rearFromY=panY;
-  if(!cameraMotion()||(!lit117()&&!rearReady())){rearFinish(dest);return}
+  if(!cameraMotion()||!rearReady()){rearFinish(dest);return}
   rearMode='turn';view.dataset.rear='turn';view.dataset.transitioning='true';rearTime=performance.now();rearPrev=-1;
   rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=true;
   film.hidden=false;mat.hidden=false;scene.style.visibility='visible';
-  if(lit117()){
-   begin118('SR');rearGeometry();rearScene.hidden=false;
-   paintRear(performance.now(),true);project118('SR',dest?0:1)
-  }
  }
  function rearTick(now){
   if(rearMode==='back'){
@@ -3268,11 +3184,6 @@ document.addEventListener('keydown',e=>{
   if(rearMode!=='turn')return;
   let elapsed=clamp((now-rearTime)/rearDuration,0,1);
   if(!cameraMotion())elapsed=1;
-  if(turn118==='SR'){
-   if(elapsed>=1){end118();rearFinish(!!rearDest);return}
-   const p=.5-.5*Math.cos(Math.PI*(rearDest?elapsed:1-elapsed));
-   project118('SR',p);view.dataset.yaw=(90+90*p).toFixed(2);view.dataset.facing='turn';return
-  }
   const i=Math.round(rearDest?elapsed*rearN:(1-elapsed)*rearN);
   if(elapsed>=1&&(!rearDest||rearPrev===rearN-1||!cameraMotion())){rearFinish(!!rearDest);return}
   const index=clamp(i,1,rearN-1);
@@ -3284,16 +3195,16 @@ document.addEventListener('keydown',e=>{
   const rect=[((vw-rightW)/2+dx)*film.width/vw,((vh-height)/2+dy)*film.height/vh,rightW*film.width/vw,height*film.height/vh];
   const levels=rearLightTargets();
   cell.globalAlpha=1;cell.globalCompositeOperation='source-over';cell.fillStyle='#000';cell.fillRect(0,0,film.width,film.height);
-  if(index===rearN-1&&!lit117()){
+  if(index===rearN-1){
    // Last exposure is already within half a degree of the endpoint. Use
    // the exact interactive light composite here, not a second exposure.
    paintRear(now,true);cell.drawImage(rearCanvas,...rect);padProject32(cell,rect,0,deskLevels);
   }else{
    // Main-light atlas is already exposed at the resting desk's .45 gain.
-   if(lit117()||levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
+   if(levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
    // Compose active camera lights at atlas resolution, then upscale once.
    // This avoids four full-window additive blits on slower devices.
-   if(!lit117()&&levels.slice(1).some(Boolean)){
+   if(levels.slice(1).some(Boolean)){
     const mix=rearLightContext;mix.globalAlpha=1;mix.globalCompositeOperation='source-over';mix.fillStyle='#000';mix.fillRect(0,0,640,360);
     mix.globalCompositeOperation='lighter';
     for(let n=0;n<4;n++){
@@ -3331,7 +3242,6 @@ document.addEventListener('keydown',e=>{
     mat.hidden=false;view.hidden=false;turn.hidden=true;
    }
    view.dataset.transitioning='true';film.hidden=false;
-   if(lit117()&&cameraMotion())begin118('FS');
   }
   if(rearMode==='side'){if(!cameraTick(now))return}else rearTick(now);
   if(!prepared)prepare();
@@ -3343,17 +3253,16 @@ document.addEventListener('keydown',e=>{
    // После потери контекста браузер возвращает единичную матрицу.
    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-   if((turning||rearMode==='turn')&&!turn118)ctx.clearRect(0,0,W,H);
+   if(turning||rearMode==='turn')ctx.clearRect(0,0,W,H);
    else{
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-    if(lit117()&&daylight.layers.side)ctx.drawImage(daylight.layers.side,0,0,W,H);
-    else if(mainOn()&&prepared){ctx.globalAlpha=Math.min(1,pulse78??1);ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1}
+    if(mainOn()&&prepared){ctx.globalAlpha=Math.min(1,pulse78??1);ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1}
     if(zRun?.tripped&&prepared){
      ctx.globalAlpha=.115;ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1;
      for(const box of boxes)ctx.fillRect(...box);
     }
 
-    if(deskLampOn&&!lit117()&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
+    if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
    }
 
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
@@ -3361,7 +3270,7 @@ document.addEventListener('keydown',e=>{
     const target=zRun?.tripped?0:anomaly?(anomaly==="777"?.45:.22):states[i]?(i===0?frame?framePower[frame]:.035:usesIR(i)?.34:[0,.055,.01,.035][i]):0;
     amount[i]+= (target*feedGain78(i)-amount[i])*Math.min(1,dt/180);
     if(amount[i]<.001)amount[i]=0;
-    if(prepared&&amount[i]&&!lit117()){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,amount[i]*2.2);ctx.drawImage((!anomaly&&usesIR(i))?green[i]:neutral[i],0,0)}
+    if(prepared&&amount[i]){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,amount[i]*2.2);ctx.drawImage((!anomaly&&usesIR(i))?green[i]:neutral[i],0,0)}
    }
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
    doorLight();paintReader();
@@ -3376,7 +3285,7 @@ document.addEventListener('keydown',e=>{
    ctx.textBaseline='alphabetic';ctx.globalAlpha=1;
    if(motion())noiseIndex=(noiseIndex+1)%grain.length;
    for(let i=0;i<4;i++){
-    const [x,y,w,h]=(lit117()?daylightGlass:boxes)[i];
+    const [x,y,w,h]=boxes[i];
     if(anomaly){
      const a=canvas.getBoundingClientRect();
      signal(ctx,x,y,w,h,Math.max(0,(now-started)/1000),{x:a.left+(x+w/2)*a.width/W,y:a.top+(y+h/2)*a.height/H,soft:a.width*w/W*.28});
@@ -3385,22 +3294,6 @@ document.addEventListener('keydown',e=>{
     if(zRun?.tripped||!states[i])continue;
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);
     if(zCamera(i,x,y,w,h,now)){ctx.restore();continue}
-    const dayCam=lit117()&&daylight.camera(i===0&&!lamp?5:channel(i),usesIR(i));
-    if(dayCam){
-      ctx.drawImage(dayCam,x,y,w,h);
-      ctx.globalAlpha=.085;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;
-      ctx.fillStyle='#021211c7';ctx.fillRect(x+3,y+3,45,11);ctx.fillStyle='#d9f9e3';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(channel(i)+1),x+6,y+11);
-      if(usesIR(i)){
-       ctx.fillStyle='#061d0aa8';ctx.fillRect(x+w-24,y+3,21,11);
-       ctx.fillStyle='#deffdb';ctx.fillText('ИК',x+w-18,y+11);
-      }
-      if(i===3&&root.dataset.channelFour){
-       ctx.fillStyle='#061d1bd9';ctx.fillRect(x+w*.16,y+h*.34,w*.68,h*.32);
-       ctx.fillStyle='#d2f5fa';ctx.textAlign='center';ctx.textBaseline='middle';
-       ctx.font='bold 22px monospace';ctx.fillText(root.dataset.channelFour,x+w/2,y+h/2);
-      }
-      ctx.restore();continue
-    }
     if(i===0&&frame&&frames[frame].naturalWidth)feed78(frames[frame],x,y,w,h,i);
     if(channel(i)===4){
      paintOffice();feed78(officeFeed,x,y,w,h,i);wash74(x,y,w,h,i,now);ctx.globalAlpha=1;
@@ -3428,7 +3321,7 @@ document.addEventListener('keydown',e=>{
   waiting=false;turn.removeAttribute('aria-busy');turn.textContent='Камеры →';
  }
  function enter(){
-  if(root.classList.contains('sif-loading')||opened||waiting)return;
+  if(frontOnly()||root.classList.contains('sif-loading')||opened||waiting)return;
   const token=++request;
   function begin(useStrip){
    if(request!==token)return;
@@ -3437,7 +3330,7 @@ document.addEventListener('keydown',e=>{
    step=0;due=0;opened=true;animated=useStrip;
    startTurn(N);
   }
-  if(!cameraMotion()||ready||lit117()){begin(ready||lit117());return}
+  if(!cameraMotion()||ready){begin(ready);return}
   waiting=true;turn.setAttribute('aria-busy','true');turn.textContent='Камеры …';
   // Keep the terminal usable even on an incomplete or very slow offline cache.
   let timer;
@@ -3686,7 +3579,6 @@ document.addEventListener('keydown',e=>{
   };
  }
  function gains07(back,light){
-  if(lit117())return [1,1,0];
   const dark=root.hasAttribute('data-tripped'),heat=dark?0:zRun?.light??Number(deskLampOn);
   const levels=rearLightTargets();
   const desk=back?(dark?0:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
@@ -3802,13 +3694,14 @@ document.addEventListener('keydown',e=>{
   }
  }
  async function yaw07(dest){
+  if(frontOnly())return;
   if(busy07||turning||rearMode==='turn'||waiting||rearWaiting||inspect.open)return;
   const entering=dest==='wall',back=entering?isBack07():dest==='back';
   if(entering===facing07)return;
   busy07=true;hideEdgeHint();nav07();
   const n=Number(back),frames=routes07[n];
   const hot=banks07[n].length===24&&keys07[n]===gains07(back,back?0:frontLight()).join('/');
-  const decoded=lit117()||hot||!cameraMotion()?null:prepare07(frames);
+  const decoded=hot||!cameraMotion()?null:prepare07(frames);
   try{
    if(entering)from07=back?'back':'front';
    if(!entering){
@@ -3829,20 +3722,7 @@ document.addEventListener('keydown',e=>{
     else showBack07();
    }else showFront07();
    root.classList.add('yaw07');root.classList.remove('at07');
-   if(lit117()&&cameraMotion()){
-    const route=back?'RW':'FW';
-    begin118(route);project118(route,entering?0:1);
-    await new Promise(resolve=>{
-     const start=performance.now();
-     function tick(now){
-      const t=clamp((now-start)/turnDuration,0,1);
-      if(t>=1||!cameraMotion()){resolve();return}
-      project118(route,.5-.5*Math.cos(Math.PI*(entering?t:1-t)));
-      requestAnimationFrame(tick)
-     }
-     requestAnimationFrame(tick)
-    })
-   }else if(play&&cameraMotion()){
+   if(play&&cameraMotion()){
     const paint=arcPlayer07(back,frames);fly07.hidden=false;
     paint(entering?1:arcLen);
     await new Promise(resolve=>{
@@ -3861,10 +3741,6 @@ document.addEventListener('keydown',e=>{
    facing07=entering;left07.hidden=!entering;
    root.classList.toggle('at07',entering);frontRig.inert=entering;view.inert=entering;
   }finally{
-   if(turn118==='RW'){
-    rearScene.style.transform='translate(-50%,-50%) '+shift(panX,panY);lastPosition='';
-   }
-   end118();
    fly07.hidden=true;fly07.style.transform='';frontRig.style.transform='';frontRig.style.visibility=opened?'hidden':'';
    room07.style.transform='';left07.style.visibility='';stone07.style.opacity='';
    // Не передавать остаточный угол в плавное приближение щитка.
@@ -3881,7 +3757,7 @@ document.addEventListener('keydown',e=>{
  },true);
  const edgeActions=new Map([[front07,()=>yaw07('wall')],[back07,()=>yaw07('wall')],[toMonitor07,()=>yaw07('front')],[toDesk07,()=>yaw07('back')],[turn,enter],[wallReturn,exit],[rearBtn,()=>rearStart(1)],[rearBack,()=>rearStart(0)]]);
  function edgeAvailable(el){
-  return !busy07&&!turning&&!waiting&&!rearWaiting&&rearMode!=='turn'&&!root.classList.contains('sif-loading')&&
+  return !frontOnly()&&!busy07&&!turning&&!waiting&&!rearWaiting&&rearMode!=='turn'&&!root.classList.contains('sif-loading')&&
    !el.hidden&&el.getClientRects().length>0&&!el.disabled;
  }
  for(const [el,action] of edgeActions){
@@ -4286,8 +4162,7 @@ function exposure86(m){
 }
 
 document.addEventListener('incident-menu-exit',()=>{
- states.forEach((on,i)=>{if(!on)toggle(i)});
- zLamp(true);
+ hideEdgeHint();zLamp(true);
 },{once:true});
 document.addEventListener('power-cut117',()=>{
  states.forEach((on,i)=>{if(on)toggle(i)});
@@ -4343,7 +4218,7 @@ document.addEventListener('start27',()=>{
   };
   b.onclick=e=>{if(!e.detail)place(i)};
  });
- $('#leave27').onclick=()=>{if(confirm('Завершить смену и вернуться к терминалу?'))location.reload()};
+ $('#leave27').onclick=()=>{if(confirm('Завершить смену и вернуться в меню?'))window.returnToMenu27()};
  ask.onclick=e=>{if(e.target.dataset.a){m.respond(e.target.dataset.a);render()}};
  function event(name){
   if(name==='start'&&options.rush)sfx.section(m.phase);
@@ -4466,7 +4341,7 @@ document.addEventListener('start27',()=>{
     lcd.classList.remove('yang27');lcd.textContent=digits.padEnd(3,'-');lcd.classList.toggle('entered',!!digits)
    }
    if(zRun&&!zRun.tripped){if(zRun.safe)zReset();else zAfter(zRun)}syncDoor27();return}
-  if(name==='radio'){radioEnd=m.t+6.86;radio.textContent='РАЦИЯ  /  Всем постам! Всем постам! На минус четвёртом этаже рванула ёмкость с усыпляющим газом! Экстренно ускорить эвакуацию!'}
+  if(name==='radio'){radioEnd=m.t+(sfx.radioDuration?.()||8.3);radio.textContent='РАЦИЯ  /  Всем постам! Всем постам! На минус четвёртом этаже рванула ёмкость с усыпляющим газом! Экстренно ускорить эвакуацию!'}
   if(name==='explosion'&&motion())document.body.animate([{transform:'none'},{transform:'translateY(1.3vh)'},{transform:'translateY(-.8vh)'},{transform:'none'}],350);
   if(name==='done'){
    if(!options.rush)sfx.fadeScore();
@@ -4506,7 +4381,7 @@ document.addEventListener('start27',()=>{
   $('.meter27 div').style.width=m.completion+'%';
   setText71($('#info27'),m.saved?'Передача завершена':m.dialog?'Нужно разрешение':m.running?'Идёт передача…':'Готово к приёму');
   setText71($('#sum27'),'Передано '+m.current+' / 3   ·   '+Math.floor(m.completion)+' %');
-  const doorLabel=$('#door27 span'),status=m.cooldown?'Открыта · '+m.cooldown+' с':m.doorSeconds?'Закрыта · '+m.doorSeconds+' с':m.door?'Дверь закрыта':'Дверь открыта';if(doorLabel.textContent!==status)setText71(doorLabel,status);
+  const doorLabel=$('#door27 span'),status=m.cooldown?'Остывает · '+m.cooldown+' с':m.doorSeconds?'Закрыта · '+m.doorSeconds+' с':m.door?'Дверь закрыта':'Дверь открыта';if(doorLabel.textContent!==status)setText71(doorLabel,status);
   $('#door27').classList.toggle('closed',m.door);
   const hm=new Date().toTimeString().slice(0,5);
   if(clock27.textContent!==hm)clock27.textContent=hm;
@@ -4695,15 +4570,7 @@ document.addEventListener('start27',()=>{
  zLamp(true);sfx.setVolume(document.getElementById('soundToggle')?.getAttribute('aria-pressed')==='false'?0:.66);if(!sfx.active117())sfx.start(!!options.rush);render();requestAnimationFrame(tick27)
 });
 
- const bakeDay117=daylight.init?.(plate,rearPlate,()=>{
-   const lit=lit117(),w=lit?1672:1254;
-   if(canvas.width!==w){
-     canvas.width=w;canvas.height=lit?940:705;
-     rearCanvas.width=w;rearCanvas.height=lit?941:705;
-   }
-   last=0;rearDirty=true;padKey32='';padCache42=null
- });
- // Adjacent daylight textures share the same projected corner artwork.
+ const bakeDay117=window.dayFrontReady;
  const turnBoot113=cameraMotion()?sources.map(()=>{
    const entry={};entry.job=new Promise((ok,fail)=>{entry.ok=ok;entry.fail=fail});return entry
  }):[];
@@ -4915,4 +4782,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=110"></script><script src="mission.js?v=117"></script><script src="evac.js?v=110"></script><script src="sound.js?v=118"></script><script src="intro117.js?v=118"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=119"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000"></script><script src="intro117.js?v=1000"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=1000"></script></body></html>

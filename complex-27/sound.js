@@ -103,7 +103,7 @@
     music=new Audio();radio=new Audio();
     music.preload='auto';radio.preload='auto';
     music.loop=!rush;
-    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('gas118.mp3');
+    music.src=file(rush?'Rush-Hour.m4a':'stormbound.mp3');radio.src=file('gas1000.mp3');
     const AC=window.AudioContext||window.webkitAudioContext;
     if (!AC) return;
     try {ctx=new AC({latencyHint:'interactive'})} catch {return}
@@ -492,7 +492,18 @@
     rising117=opening?now():null;voiceEnd118=voiceDuration;
     state={power:true};score=.44;duckUntil=0;nextBreath=0;
     if(ctx){ctx.resume().catch(()=>{});setup();listenUntil87=digitsUntil89=0;previousLaugh="";load86()}
-    mix(true);music.currentTime=0;music.play().catch(()=>{});
+    mix(true);music.currentTime=0;
+    music.play().catch(err=>{
+      if(err.name!=='NotAllowedError'||!active)return;
+      // Some browsers require a fresh gesture on a reloaded retry.
+      const current=generation;
+      const unlock=()=>{
+        for(const name of ['pointerdown','keydown','touchend'])window.removeEventListener(name,unlock,true);
+        if(!active||current!==generation||paused)return;
+        ctx?.resume().catch(()=>{});playScore()
+      };
+      for(const name of ['pointerdown','keydown','touchend'])window.addEventListener(name,unlock,true);
+    });
   }
   function pause(flag) {
     if(!active||paused===!!flag)return;
@@ -567,5 +578,5 @@
     }
     return ()=>{limiter.disconnect();ceiling.disconnect();out.disconnect()}
   }
-  window.sfx={prime117,trip117,active117:()=>active,pan90,resetPan90,ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
+  window.sfx={radioDuration:()=>Number.isFinite(radio?.duration)?radio.duration:8.3,prime117,trip117,active117:()=>active,pan90,resetPan90,ready86,play86,signal,endSignal,section,advanceScore,fusion,cutFusion,fadeScore,finale,start,stop,pause,play,setVolume,update};
 })();
