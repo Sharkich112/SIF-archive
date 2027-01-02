@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  window.blast117=(screen,black,motion=true)=>{
-  const rise=2000,exposure=75,animations=[];
+  const rise=3000,exposure=75,animations=[];
   let done=false;
   function finish(){
    if(done)return;
@@ -14,11 +14,13 @@
   if(!motion||!screen.animate)return;
   // Move the existing scene, including a tablet in the modal top layer.
   // Reserve just enough overscan to hide the edges throughout the shake.
-  const frames=Array.from({length:67},(_,i)=>{
-   const u=i/66,k=.085*u+.915*u*u;
-   const x=k*(.92*Math.sin(2.28*i)+.38*Math.sin(1.37*i));
-   const y=k*(1.12*Math.sin(2.56*i)+.48*Math.sin(.93*i));
-   return {translate:x+'vmin '+y+'vmin',scale:String(1+.036*k)};
+  // Accelerating lateral shoves with faster vertical jolts near the impact.
+  const frames=Array.from({length:181},(_,i)=>{
+   const u=i/180,t=u*3,k=(.13+.28*u+.59*u*u)*Math.min(1,t*9);
+   const p=2*Math.PI*(3.25*t+.55*t*t);
+   const x=k*(3.5*Math.sin(p)+1.2*Math.sin(1.63*p)+.7*Math.sin(13*t));
+   const y=k*(3.25*Math.sin(1.19*p)+1.45*Math.sin(.71*p)+.65*Math.sin(2.2*p));
+   return {translate:x+'vmin '+y+'vmin',scale:String(1+.111*k)};
   });
   for(const node of [document.body,...document.querySelectorAll('dialog[open]:not(#end27)')]){
    animations.push(node.animate(frames,{duration:rise,fill:'forwards'}));
