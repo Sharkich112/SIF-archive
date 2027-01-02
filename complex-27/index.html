@@ -424,7 +424,7 @@ html[data-signal77=eclipse] #sifWarmFront{filter:brightness(1.2) saturate(.35) h
 (()=>{const root=document.documentElement,p=document.querySelector('#powerControl'),screen=document.querySelector('#loginScreen'),form=document.querySelector('#archiveLogin'),boot=document.querySelector('#bootMessage'),pass=document.querySelector('#sifKeyInput'),status=document.querySelector('#loginStatus'),monitor=document.querySelector('#monitor');let on=false,timer,interval;boot.innerHTML='<div class="emblem"><svg viewBox="0 0 124 124" width="100%" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor"><g class="sif-ring"><circle cx="63.5" cy="60.5" r="53.2" stroke-width=".8"/><circle cx="63.5" cy="60.5" r="52" stroke-width=".8"/><g transform="rotate(0 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(45 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(90 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(135 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(180 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(225 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(270 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(315 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M63.5 22.7C45 22.7 31.2 40 31.2 61C31.2 83 45 98.4 63.5 98.4L74.2 96.1 73.3 90.4 71 86.1 77.1 90.8 73.4 80.8 78.5 84.1 78 76.1 78.3 74.7 84.4 74.7 82.3 72.1 86.8 74 84.4 70.9 94.3 71C101 44 83 22.7 63.5 22.7Z M38.7 61.9C38.7 44 49 31.2 63.5 31.2S88.1 44 88.1 61.9Z M63.5 67.5A7.2 7.2 0 0 1 67.7 80.5L70.8 89.6Q71 90.9 70 90.9H56.8Q55.5 90.9 56 89.6L58.9 80.4A7.2 7.2 0 0 1 63.5 67.5Z M63.5 68.7A6.1 6.1 0 0 0 60.6 80.1L57.7 89.3H69.2L66.3 80.1A6.1 6.1 0 0 0 63.5 68.7Z M63.5 69.5A5.3 5.3 0 0 1 65.7 79.9L68.4 88.8H58.4L61.2 79.8A5.3 5.3 0 0 1 63.5 69.5Z M100.3 65.3L98.2 68.1 98.7 68.6 101 67.1Z M102.3 71.1L97.9 72.7 100.4 75.7 102.6 72.1Z M86.5 73L90.6 76.1 96.4 75.7 87.2 72.5Z M88.9 76.8L81.2 77.7 81.4 84 84.4 82.2Z M96.5 80.6L88.1 80.4 90.2 85.7 94.9 82.6Z M102.5 81.4L97.6 81.5 99.4 85.7 102.4 82.5Z M84 84.2L86.3 87.6 89 88Z M76.3 85.4L78.3 90.7 81.2 91.3Z M89.9 87L91.6 90.1 93.2 89.3Z M82.2 88.1L84.6 92.2 87.8 92.1Z M74 89.4L76.1 96.1 78.8 94.8Z M80.1 94.1L83 97.3 85.7 96.2Z M86.9 95.3L89.2 97.4 92.7 95.5Z M75.8 98.4L74.6 102.5 74.9 103.5 78.2 101.8Z"/></svg></div><h2>СИФ</h2><div id="bootText"></div><div id="bootBar"><div id="bootFill"></div></div><div id="bootPct"></div>';const desktop=document.createElement('section');desktop.id='sifDesktop';desktop.hidden=true;desktop.innerHTML='<div id="desktopMark"><svg viewBox="0 0 124 124" width="100%" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor"><g class="sif-ring"><circle cx="63.5" cy="60.5" r="53.2" stroke-width=".8"/><circle cx="63.5" cy="60.5" r="52" stroke-width=".8"/><g transform="rotate(0 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(45 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(90 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(135 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(180 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(225 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(270 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(315 63.5 60.5)"><path d="M63.5 2.5V14 M60 14.5L63.5 18L67 14.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M63.5 22.7C45 22.7 31.2 40 31.2 61C31.2 83 45 98.4 63.5 98.4L74.2 96.1 73.3 90.4 71 86.1 77.1 90.8 73.4 80.8 78.5 84.1 78 76.1 78.3 74.7 84.4 74.7 82.3 72.1 86.8 74 84.4 70.9 94.3 71C101 44 83 22.7 63.5 22.7Z M38.7 61.9C38.7 44 49 31.2 63.5 31.2S88.1 44 88.1 61.9Z M63.5 67.5A7.2 7.2 0 0 1 67.7 80.5L70.8 89.6Q71 90.9 70 90.9H56.8Q55.5 90.9 56 89.6L58.9 80.4A7.2 7.2 0 0 1 63.5 67.5Z M63.5 68.7A6.1 6.1 0 0 0 60.6 80.1L57.7 89.3H69.2L66.3 80.1A6.1 6.1 0 0 0 63.5 68.7Z M63.5 69.5A5.3 5.3 0 0 1 65.7 79.9L68.4 88.8H58.4L61.2 79.8A5.3 5.3 0 0 1 63.5 69.5Z M100.3 65.3L98.2 68.1 98.7 68.6 101 67.1Z M102.3 71.1L97.9 72.7 100.4 75.7 102.6 72.1Z M86.5 73L90.6 76.1 96.4 75.7 87.2 72.5Z M88.9 76.8L81.2 77.7 81.4 84 84.4 82.2Z M96.5 80.6L88.1 80.4 90.2 85.7 94.9 82.6Z M102.5 81.4L97.6 81.5 99.4 85.7 102.4 82.5Z M84 84.2L86.3 87.6 89 88Z M76.3 85.4L78.3 90.7 81.2 91.3Z M89.9 87L91.6 90.1 93.2 89.3Z M82.2 88.1L84.6 92.2 87.8 92.1Z M74 89.4L76.1 96.1 78.8 94.8Z M80.1 94.1L83 97.3 85.7 96.2Z M86.9 95.3L89.2 97.4 92.7 95.5Z M75.8 98.4L74.6 102.5 74.9 103.5 78.2 101.8Z"/></svg><strong>СИФ</strong><small>ВНУТРЕННЯЯ ИНФОРМАЦИОННАЯ СИСТЕМА</small></div><div id="desktopIcons"></div><div id="taskbar"><span>СИФ / 01</span><span style="color:#7ee6b7">●</span><div style="flex:1"></div><button id="trayToggle" title="Настройки">⚙</button><button id="traySound" title="Звук">◖))</button><button id="trayMotion" title="Эффекты">◈</button><div id="clock"></div></div><div id="systemTray" hidden><button id="trayTestSound">Тест звука</button><button id="trayTestFx">Тест эффектов</button></div><div id="zumaWindow" hidden><div id="zumaTitle">Luxor Evolved · V4.2<button id="zumaClose" title="Закрыть">×</button></div><iframe id="zumaFrame" title="Luxor Evolved"></iframe></div>';monitor.append(desktop);let close=document.createElement('button');close.id='archiveClose';close.textContent='×';close.title='Закрыть окно';document.querySelector('main').append(close);function home(){desktop.hidden=false;document.querySelector('main').style.visibility='hidden'}function openArchive(i){desktop.hidden=true;tab=i;selected=null;search.value='';render();document.querySelector('main').style.visibility='visible'}close.onclick=home;const icons=desktop.querySelector('#desktopIcons');const shapes=['<path d="M8 28h32v18H8zM14 28v-8a10 10 0 0 1 20 0v8"/>','<path d="M8 8h32v36H8zM14 18h20M14 25h20M14 32h14"/>','<path d="M5 14h16l5 5h17v24H5zM5 14V8h16l5 6h17v5"/>'];['Персонажи','Канон','Сюжеты','Luxor Evolved'].forEach((name,i)=>{let b=document.createElement('button');b.innerHTML=(i===3?'<svg viewBox="0 0 48 48" fill="none" stroke="#f8d46b" stroke-width="1.7" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #eab94c)"><path d="M24 5 3 36 27 43 45 34Z M24 5 27 43 M3 36 45 34 M11 24 26 29 36 23 M7 30 26 36 40 29 M16 17 25 21 32 17"/></svg>':'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">'+shapes[i]+'</svg>')+'<span>'+name+'</span>';b.onclick=()=>{if(i<3)openArchive(i);else{document.querySelector('#zumaWindow').hidden=false;document.querySelector('#luxorNotice').hidden=false;document.querySelector('#zumaFrame').hidden=true;document.querySelector('#zumaFrame').primeLuxor?.()}};if(i===3){b.id='luxorShortcut';b.title='Luxor Evolved';desktop.append(b)}else icons.append(b)});function closeGame(){document.querySelector('#zumaWindow').hidden=true;document.querySelector('#zumaFrame').releaseLuxor?.();document.querySelector('#zumaFrame').removeAttribute('src')}document.querySelector('#zumaClose').onclick=closeGame;document.querySelector('#trayToggle').onclick=()=>{let t=document.querySelector('#systemTray');t.hidden=!t.hidden};for(const [a,b] of [['traySound','soundToggle'],['trayMotion','motionToggle'],['trayTestSound','testSound'],['trayTestFx','testFx']])document.getElementById(a).onclick=()=>document.getElementById(b).click();function clock(){let d=new Date();document.querySelector('#clock').innerHTML=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('ru-RU')}clock();setInterval(clock,1000);function progress(label,duration,done){clearInterval(interval);boot.hidden=false;form.hidden=true;document.querySelector('#bootText').textContent=label;let start=performance.now();function tick(){let n=Math.min(100,(performance.now()-start)/duration*100);document.querySelector('#bootFill').style.width=n+'%';document.querySelector('#bootPct').textContent=Math.floor(n)+'%';if(n>=100){clearInterval(interval);done()}}tick();interval=setInterval(tick,50)}document.addEventListener('sif-breaker-trip',()=>{if(on)toggleTerminalPower()});
 document.addEventListener('sif-breaker-restored',()=>{if(!on&&root.hasAttribute('data-lab27'))toggleTerminalPower()});
 const toggleTerminalPower=p.onclick=()=>{if(root.hasAttribute("data-intro117"))return;if(!on&&root.hasAttribute('data-tripped'))return;on=!on;p.setAttribute('aria-pressed',String(on));root.classList.toggle('sif-powered',on);document.dispatchEvent(new CustomEvent('sif-power',{detail:on}));clearTimeout(timer);clearInterval(interval);root.classList.remove('archive-unlocked');document.querySelector('main').style.visibility='hidden';desktop.hidden=true;closeGame();screen.hidden=!on;pass.value='';status.textContent='';if(on)document.dispatchEvent(new CustomEvent('sif-chime',{detail:'boot'}));if(on)progress('ИНИЦИАЛИЗАЦИЯ СИСТЕМЫ',root.hasAttribute('data-lab27')?(window.shiftOptions?.().rush?4000+Math.random()*2000:3500):3000+Math.random()*4000,()=>{boot.hidden=true;if(root.hasAttribute('data-lab27')){screen.hidden=true;home();document.dispatchEvent(new Event('start27'));return}form.hidden=false;pass.focus()})};
-window.addEventListener('load',()=>{
+document.addEventListener('incident-menu-ready',()=>{
  try{
   if(sessionStorage.getItem('retry27')!=='yes')return;
   sessionStorage.removeItem('retry27');
@@ -1403,7 +1403,10 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
   rearTurn:'images/lamp-warm-rear-photoframe-turn.webp',rearMainOn:'images/office-desk-back-photoframe-on.webp'
  })){
   const im=new Image();im.decoding='async';lampImages[key]=im;im.src=path;
-  im.addEventListener('load',()=>{rearDirty=true;last=0});
+  im.addEventListener('load',()=>{
+   rearDirty=true;last=0;
+   if(key==='sideWarm'||key==='frontTurn')im.decode?.().catch(()=>{});
+  });
  }
  // 39 poses including both original interactive endpoints. The offline render
  // uses the same pinhole, timing and short neck pivot as the live screens below.
@@ -1607,18 +1610,25 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
  function prepare(){
   if(prepared||!plate.complete||!plate.naturalWidth)return;
   plateCtx.drawImage(plate,0,0,W,H);const px=plateCtx.getImageData(0,0,W,H).data;
+  const texture=new Float32Array(W*H);
+  for(let n=0;n<texture.length;n++){
+   const j=n*4;
+   texture[n]=.13+Math.pow((px[j]*.25+px[j+1]*.45+px[j+2]*.30)/255,.46)*1.6;
+  }
+  for(const [x,y,w,h] of boxes)for(let row=Math.ceil(y);row<y+h;row++)
+   texture.fill(0,row*W+Math.ceil(x),row*W+Math.ceil(x+w));
   for(let i=0;i<4;i++){
-   const mask=makeCanvas(W,H),m=mask.getContext('2d'),out=m.createImageData(W,H),[sx,sy,sw,sh]=boxes[i];
-   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const p=(y*W+x)*4;let inside=false;
-    for(const [a,b,c,d] of boxes)if(x>=a&&x<a+c&&y>=b&&y<b+d){inside=true;break}
-    if(inside)continue;
-    const dx=Math.max(sx-x,0,x-sx-sw),dy=Math.max(sy-y,0,y-sy-sh);
-    const fall=Math.exp(-((dx/82)**2+(dy/66)**2));
-    const desk=y>370?Math.exp(-(((x-(sx+sw/2))/105)**2+((y-403)/43)**2))*(i>1?.25:.07):0;
-    const lum=(px[p]*.25+px[p+1]*.45+px[p+2]*.30)/255;
-    const texture=.13+Math.pow(lum,.46)*1.6;
-    out.data[p]=out.data[p+1]=out.data[p+2]=255;out.data[p+3]=Math.min(255,255*(fall*.22+desk)*texture);
+   const mask=makeCanvas(W,H),m=mask.getContext('2d',{willReadFrequently:true}),out=m.createImageData(W,H),[sx,sy,sw,sh]=boxes[i];
+   const edge=Float32Array.from({length:W},(_,x)=>Math.exp(-((Math.max(sx-x,0,x-sx-sw)/82)**2)));
+   const desk=Float32Array.from({length:W},(_,x)=>Math.exp(-(((x-(sx+sw/2))/105)**2)));
+   for(let y=0;y<H;y++){
+    const fall=Math.exp(-((Math.max(sy-y,0,y-sy-sh)/66)**2))*.22;
+    const bounce=y>370?Math.exp(-(((y-403)/43)**2))*(i>1?.25:.07):0;
+    for(let x=0;x<W;x++){
+     const n=y*W+x,p=n*4;
+     out.data[p]=out.data[p+1]=out.data[p+2]=255;
+     out.data[p+3]=255*(fall*edge[x]+bounce*desk[x])*texture[n];
+    }
    }
    m.putImageData(out,0,0);
    for(const [array,color] of [[neutral,'#b3c9cf'],[green,'#79da83']]){
@@ -1710,7 +1720,8 @@ html:not(.sif-powered) #powerControl[aria-pressed=false]:hover svg,html:not(.sif
 const reader=new Image();reader.src='images/reader.webp';
 
 const readerLayers=[];
-function paintReader(){
+reader.addEventListener('load',()=>paintReader(true),{once:true});
+function paintReader(prepareOnly=false){
  // The full-resolution plate is drawn by the interactive keypad in normal light.
  if(!reader.naturalWidth)return;
  const x=W*.803,y=H*.275,w=W*.06,h=H*.153;
@@ -1729,6 +1740,7 @@ function paintReader(){
    c.putImageData(img,0,0);readerLayers.push(layer);
   }
  }
+ if(prepareOnly)return;
  const light=[mainOn()?.38:0,deskLampOn?.14*(zRun?.light??1):0,0,0];
  for(const i of [1,3])light[usesIR(i)?3:2]+=Math.sqrt(amount[i])*(i===1?.49:.18);
  ctx.save();ctx.translate(x,y);
@@ -2268,9 +2280,12 @@ function zImpactSound(a,buffer=a.sounds?.[Number(a.closed)],volume=1){
  a.nodes.push(src);src.start();return level.gain;
 }
 // Extend the real scene beyond its frame without scaling the view or its controls.
-const zPads=new Map();
+const zPads=new Map(),padExposure=new WeakMap();
 function zPad(source){
  if(!root.hasAttribute('data-shaking'))return;
+ // Only the reflected outer margins can be seen during the 2s shake.
+ if(zRun&&padExposure.get(source)===zRun)return;
+ if(zRun)padExposure.set(source,zRun);
  let pad=zPads.get(source);
  if(!pad){
   pad=document.createElement('canvas');pad.width=420;pad.height=230;
@@ -2311,9 +2326,9 @@ function zPrepareShafts(){
  plate.id='z336Shafts';plate.setAttribute('aria-hidden','true');
  zField.before(plate);zShafts=plate;
 }
-function shaftPlate27(reactor){
- const plate=makeCanvas(824,464),c=plate.getContext('2d');
- const pixels=c.createImageData(824,464),data=pixels.data;
+const shaftCache27=new Map();
+function shaftData27(reactor){
+ const data=new Uint8ClampedArray(824*464*4);
  for(let y=0;y<464;y++)for(let x=0;x<824;x++){
   const dx=Math.abs(x-411),dy=Math.abs(y-245);
   if(dx<174&&dy<107)continue;
@@ -2333,6 +2348,12 @@ function shaftPlate27(reactor){
   data[i+2]=reactor?21+Math.min(1,intensity)*55:230;
   data[i+3]=255*intensity;
  }
+ return data;
+}
+function shaftPlate27(reactor){
+ const plate=makeCanvas(824,464),c=plate.getContext('2d');
+ const pixels=new ImageData(shaftCache27.get(reactor)||shaftData27(reactor),824,464);
+ shaftCache27.delete(reactor);
  c.putImageData(pixels,0,0);
  if(reactor){
   c.globalCompositeOperation='destination-over';
@@ -2433,14 +2454,44 @@ function yangPass75(a){
 }
 // Одни и те же буферы используются повторно, источники у каждого пролёта свои.
 const soundBank71=new Map();
-function attackBuffers71(yin){
+function warmEffects71(){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch{}
+ if(!window.Worker)return;
+ const rate=ac?.sampleRate||0;
+ const source=[zFlybyPCM,zSonicBoom,zPassPCM,zImpactPCM,shaftData27].map(f=>f.toString()).join('\n')+`
+ self.onmessage=({data:rate})=>{
+  if(rate)for(const yin of [true,false]){
+   const pcm=[false,true].map(closed=>zImpactPCM(rate,yin,closed));
+   postMessage({yin,pcm},pcm.flat().map(a=>a.buffer));
+  }
+  for(const reactor of [false,true]){
+   const pixels=shaftData27(reactor);postMessage({reactor,pixels},[pixels.buffer]);
+  }
+  postMessage({done:true})
+ }`;
+ const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+ let worker;
+ try{
+  worker=new Worker(url);
+  const stop=()=>worker.terminate();
+  worker.onerror=stop;
+  worker.onmessage=({data})=>{
+   if(data.done){stop();return}
+   if(data.pixels)shaftCache27.set(data.reactor,data.pixels);
+   else if(ac?.sampleRate===rate)attackBuffers71(data.yin,data.pcm);
+  };
+  worker.postMessage(rate);
+ }catch{worker?.terminate()}finally{URL.revokeObjectURL(url)}
+}
+document.addEventListener('incident-menu-ready',warmEffects71,{once:true});
+function attackBuffers71(yin,pcm){
  const key=ac.sampleRate+':'+yin;
  if(soundBank71.has(key))return soundBank71.get(key);
  const a={};
  if(yin&&ac){a.crackle=zElectrical(false);a.breaker=zElectrical(true)}
 
  if(ac)a.sounds=[false,true].map(closed=>{
-  const [left,right]=zImpactPCM(ac.sampleRate,yin,closed);
+  const [left,right]=pcm?.[+closed]||zImpactPCM(ac.sampleRate,yin,closed);
   const buffer=ac.createBuffer(2,left.length,ac.sampleRate);
   buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);return buffer;
  });
@@ -2814,7 +2865,7 @@ function padDraw32(){
  }
  round(92,51,656,378,7,grad(110,40,393,476,'#d7f4ff11','#cedce005','#ffffff00'));
  if(padOn32&&rushView90?.logo)rushView90.logo.tablet(c,true);
- padSurfaceUpdate33();
+ if(!heldTablet32())padSurfaceUpdate33();
  if(padOn32){c.fillStyle='#00000015';for(let y=53;y<429;y+=4)c.fillRect(92,y,656,1)}
 }
 let padCache42=null;
@@ -2902,7 +2953,12 @@ function padProject32(ctx,rect,angle,levels){
 }
 
 function flipPhoto(){if(!returning35)inspect.classList.toggle('flip')}
+function heldTablet32(){return inspect.open&&inspect.classList.contains('tablet32')&&!returning35}
+function returnTablet32(){
+ if(heldTablet32()){padSurfaceUpdate33();padKey32='';rearDirty=true}
+}
 function finishInspect35(){
+ returnTablet32();
  if(deskLift33){deskLift33.onfinish=null;deskLift33.cancel()}
  deskFade35?.cancel();deskLift33=deskFade35=deskPose35=null;returning35=false;
  if(inspect.open)inspect.close();
@@ -2915,7 +2971,7 @@ function closePhoto(){
  if(!inspect.open||returning35)return;
  const anim=deskLift33;
  if(!anim||!cameraMotion()||!(anim.currentTime>0)){finishInspect35();return}
- returning35=true;
+ returnTablet32();returning35=true;
  inspect.classList.add('return35');
  inspect.classList.remove('flip');
  // Берём текущую позу до отмены подъёма, даже если его прервали.
@@ -2986,7 +3042,7 @@ const padKeys41=['Нагрев труб и генераторов','Бак ох�
  padWrap32.append(b);return b
 });
 function padUpdate32(redraw=true){
- if(redraw){padDraw32();rearDirty=true}
+ if(redraw){padDraw32();if(!heldTablet32())rearDirty=true}
  const action=padOn32?'Выключить':'Включить';
  if(inspect.classList.contains('tablet32'))inspectAction32.textContent=action;
  padSwitch32.setAttribute('aria-label',action+' автономный терминал');
@@ -3040,15 +3096,18 @@ document.addEventListener('keydown',e=>{
  const rearBack=document.createElement('button');rearBack.type='button';rearBack.className='rear-back sif-edge';rearBack.dataset.edge='left';rearBack.setAttribute('aria-label','Повернуться к мониторам камер');rearBack.textContent='← Камеры';rearBack.hidden=true;
  view.append(rearBtn,rearBack);
  let rearMode='side',rearStep=0,rearDest=0,rearTime=0,rearFromX=0,rearFromY=0,rearPrev=-1,rearWaiting=false;
- let rearPrepared=false,rearPreparing=false,rearDirty=true,deskLevels=[0,0,0,0,0],rearDrawTime=0;
+ let rearPrepared=false,rearDirty=true,deskLevels=[0,0,0,0,0],rearDrawTime=0;
  const rearLayers=[],rearGreen=[];
  const rearMasks=[
   {x:.15,y:.24,sx:.38,sy:.48,gain:.81},{x:.29,y:.29,sx:.48,sy:.47,gain:1.04},
   {x:.13,y:.79,sx:.37,sy:.37,gain:.91},{x:.31,y:.76,sx:.49,sy:.39,gain:1.09}
  ];
+ let rearJob;
  function prepareRear(){
-  if(rearPrepared||rearPreparing||!rearPlate.naturalWidth)return;
-  rearPreparing=true;
+  if(!rearPlate.naturalWidth)return;
+  return rearJob??=buildRear();
+ }
+ async function buildRear(){
   const w=1254,h=705;
   const source=makeCanvas(w,h),sc=source.getContext('2d',{willReadFrequently:true});
   sc.drawImage(rearPlate,0,0,w,h);const base=sc.getImageData(0,0,w,h).data;
@@ -3056,6 +3115,7 @@ document.addEventListener('keydown',e=>{
   const tones=new Float32Array(w*h);
   for(let i=0;i<tones.length;i++){const j=i*4;tones[i]=Math.pow((base[j]*.23+base[j+1]*.55+base[j+2]*.22)/255,.83)*255}
   for(let index=0;index<rearMasks.length;index++){
+   await new Promise(resolve=>setTimeout(resolve,0));
    const m=rearMasks[index],layer=makeCanvas(w,h),lc=layer.getContext('2d',{willReadFrequently:true}),out=lc.createImageData(w,h);
    const greenLayer=makeCanvas(w,h),gc=greenLayer?.getContext('2d',{willReadFrequently:true}),greenOut=gc?.createImageData(w,h);
    const xf=Array.from({length:w},(_,x)=>Math.exp(-.5*((x/w-m.x)/m.sx)**2)*(.9+.38*Math.abs(x/w-.5)*2));
@@ -3069,7 +3129,7 @@ document.addEventListener('keydown',e=>{
    lc.putImageData(out,0,0);rearLayers.push(layer);
    if(gc){gc.putImageData(greenOut,0,0);rearGreen[index]=greenLayer}
   }
-  rearPrepared=true;rearPreparing=false;rearDirty=true;
+  rearPrepared=true;rearDirty=true;
  }
  function rearSchedule(){
   // Build once, between frames; never during a head turn.
@@ -3085,12 +3145,95 @@ document.addEventListener('keydown',e=>{
   }
   return [cold,green,deskLampOn?(anomaly==='777'?1.45:.29*(zRun?.light??1)):0,anomaly==='666'];
  };
+ // The cache belongs to one lighting setup. Live changes and outages always
+ // use the actual lights, even while the next set of frames is being prepared.
+ let deskWorker=null,deskKey='',deskBank=[],deskFailed=false;
+ function deskLightKey(levels){
+  if(anomaly||redMix87||zRun||root.hasAttribute('data-tripped'))return '';
+  return [deskLampOn,...levels,...states.map((on,i)=>on&&usesIR(i))].join('/');
+ }
+ function dropDesk(){
+  deskWorker?.terminate();deskWorker=null;
+  for(const image of deskBank)image?.close();
+  deskBank=[];deskKey='';
+ }
+ function deskBake(){
+  self.onmessage=async({data:{urls,levels,ir}})=>{
+   const frames=[],film=new OffscreenCanvas(960,540),mix=new OffscreenCanvas(640,360);
+   const c=film.getContext('2d',{alpha:false}),m=mix.getContext('2d',{alpha:false});
+   try{
+    for(const url of urls){
+     if(!url){frames.push(null);continue}
+     const r=await fetch(url,{cache:'force-cache'});
+     if(!r.ok)throw Error('missing plate');
+     frames.push(await createImageBitmap(await r.blob()));
+    }
+    for(let k=0;k<22;k++){
+     const x=k%6*640,y=Math.floor(k/6)*360;
+     c.globalCompositeOperation='source-over';c.globalAlpha=1;
+     if(levels[0])c.drawImage(frames[k<12?0:1],k%4*960,Math.floor(k%12/4)*540,960,540,0,0,960,540);
+     else{c.fillStyle='#000';c.fillRect(0,0,960,540)}
+     c.globalCompositeOperation='lighter';
+     if(levels.slice(1).some(Boolean)){
+      m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle='#000';m.fillRect(0,0,640,360);
+      m.globalCompositeOperation='lighter';
+      for(let n=0;n<4;n++){
+       if(!frames[2+n])continue;
+       m.globalAlpha=Math.min(1,levels[n+1]*.18);
+       if(n>0&&ir[n])m.filter='hue-rotate(280deg) saturate(1.5)';
+       m.drawImage(frames[2+n],x,y,640,360,0,0,640,360);m.filter='none'
+      }
+      c.drawImage(mix,0,0,960,540)
+     }
+     if(frames[6])c.drawImage(frames[6],x,y,640,360,0,0,960,540);
+     const frame=film.transferToImageBitmap();
+     postMessage({k,frame},[frame])
+    }
+    postMessage({done:true})
+   }catch{postMessage({failed:true})}
+   finally{for(const image of frames)image?.close()}
+  }
+ }
+ function cacheDesk(){
+  if(!opened||deskFailed||document.hidden||turning||busy07||rearMode!=='side'||!cameraMotion()||compact||
+     !window.Worker||!window.OffscreenCanvas||!window.createImageBitmap||!rearReady())return;
+  const levels=rearLightTargets(true),key=deskLightKey(levels);
+  if(!key||deskKey===key||deskWorker)return;
+  dropDesk();
+  const url=URL.createObjectURL(new Blob(['('+deskBake.toString()+')()'],{type:'text/javascript'}));
+  try{
+   const worker=deskWorker=new Worker(url);
+   deskKey=key;
+   const fail=()=>{if(deskWorker===worker){dropDesk();deskFailed=true}};
+   worker.onerror=fail;
+   worker.onmessage=({data})=>{
+    if(worker!==deskWorker){data.frame?.close();return}
+    if(data.failed){fail();return}
+    if(data.done){
+     worker.terminate();deskWorker=null;
+     idle07(()=>{if(opened&&rearMode==='side'&&!zRun&&!busy07&&!turning&&!document.hidden)padSprite32(rearLightTargets())});
+     return
+    }
+    deskBank[data.k]=data.frame
+   };
+   worker.postMessage({levels,ir:states.map((on,i)=>on&&usesIR(i)),urls:[
+    ...(deskLampOn?rearOnSheets:rearSheets).map(im=>levels[0]?im.src:null),
+    ...states.map((on,i)=>levels[i+1]?rearLightTile(i).src:null),deskLampOn?lampImages.rearTurn.src:null
+   ]})
+  }catch{dropDesk();deskFailed=true}finally{URL.revokeObjectURL(url)}
+ }
+ window.addEventListener('pagehide',dropDesk);
+ setInterval(cacheDesk,320);
  function rearReady(){return rearPrepared&&(deskLampOn?rearOnSheets:rearSheets).every(im=>im.complete&&im.naturalWidth===3840)&&states.every((on,i)=>!on||rearLightReady(rearLightTile(i)))&&(!deskLampOn||[lampImages.rearMainOn,lampImages.rearWarm,lampImages.rearTurn].every(lampLoaded))}
- function rearLightTargets(){
+ function rearLightTargets(inMotion=false){
   if(zRun?.tripped||root.hasAttribute('data-tripped'))return [0,0,0,0,0];
   if(anomaly)return anomaly==='777'?[1,1,1,1,1]:[.86,.6,.6,.6,.6];
   const key=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
-  const first=states[0]?(key?Math.min(1.35,Math.max(.35,framePower[key]/.13)):.27):0;
+  const firstGain=k=>k?Math.min(1.35,Math.max(.35,framePower[k]/.13)):.27;
+  // Only for the indirect reflection in the motion atlases. The lamps, feeds,
+  // breaker, and the actual light at both endpoints are always live.
+  const first=!states[0]?0:!inMotion?firstGain(key):
+    .8*firstGain(night?'irOn':'on')+.2*firstGain(night?'irOff':'');
   return [mainOn()?1:0,first,...[1,2,3].map(i=>states[i]?(usesIR(i)?2.2:[0,.36,.06,.24][i]):0)];
  }
  let lastGlass111=-Infinity;
@@ -3144,7 +3287,7 @@ document.addEventListener('keydown',e=>{
   rearBtn.hidden=!!dest;scene.style.visibility=dest?'hidden':'visible';
   panX=panY=targetX=targetY=pxNorm=pyNorm=0;camLast=0;last=0;lastPosition='';
   scene.style.transform='translate(-50%,-50%)';rearScene.style.transform='translate(-50%,-50%)';
-  if(dest){rearGeometry();paintRear(performance.now(),true);if(!edgeHeld)rearBack.focus({preventScroll:true})}
+  if(dest){rearGeometry();paintRear(performance.now(),rearDirty||!rearDrawTime);if(!edgeHeld)rearBack.focus({preventScroll:true})}
   else if(!edgeHeld){rearBtn.focus({preventScroll:true})}
   requestAnimationFrame(refreshEdgeHint);
  }
@@ -3155,18 +3298,21 @@ document.addEventListener('keydown',e=>{
   states.forEach((on,i)=>{if(on)prepareRearLight(i)});
   if(dest&&!rearReady()&&cameraMotion()){
    if(rearWaiting)return;rearWaiting=true;rearBtn.textContent='Стол …';rearBtn.setAttribute('aria-busy','true');
-   // The still is always usable in reduced-motion mode; on a failed atlas
-   // load leave the user at the cameras rather than showing a broken turn.
+   // The still and the controls remain usable if only the turn atlas failed.
    let start=performance.now();
-   const poll=()=>{if(!opened||rearMode!=='side'){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');return}
+   const poll=()=>{if(!opened||turning||busy07||rearMode!=='side'){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');return}
     if(rearReady()){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');rearStart(1)}
-    else if(performance.now()-start>4500){rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');rearBtn.title='Не удалось загрузить кадры. Обновите страницу для повторной попытки.'}
+    else if(performance.now()-start>4500){
+     rearWaiting=false;rearBtn.textContent='Стол →';rearBtn.removeAttribute('aria-busy');
+     if(rearPrepared)rearFinish(1);
+     else rearBtn.title='Не удалось загрузить вид стола. Повторите попытку.';
+    }
     else setTimeout(poll,90)
    };poll();return;
   }
   if(!rearPrepared){prepareRear();if(!rearPrepared)return}
   rearDest=dest?rearN:0;rearFromX=panX;rearFromY=panY;
-  if(!cameraMotion()||!rearReady()){rearFinish(dest);return}
+  if(!cameraMotion()||!rearReady()){rearDirty=true;rearFinish(dest);return}
   rearMode='turn';view.dataset.rear='turn';view.dataset.transitioning='true';rearTime=performance.now();rearPrev=-1;
   rearScene.hidden=true;rearBack.hidden=true;rearBtn.hidden=true;
   film.hidden=false;mat.hidden=false;scene.style.visibility='visible';
@@ -3200,25 +3346,29 @@ document.addEventListener('keydown',e=>{
    // the exact interactive light composite here, not a second exposure.
    paintRear(now,true);cell.drawImage(rearCanvas,...rect);padProject32(cell,rect,0,deskLevels);
   }else{
-   // Main-light atlas is already exposed at the resting desk's .45 gain.
-   if(levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
-   // Compose active camera lights at atlas resolution, then upscale once.
-   // This avoids four full-window additive blits on slower devices.
-   if(levels.slice(1).some(Boolean)){
-    const mix=rearLightContext;mix.globalAlpha=1;mix.globalCompositeOperation='source-over';mix.fillStyle='#000';mix.fillRect(0,0,640,360);
-    mix.globalCompositeOperation='lighter';
-    for(let n=0;n<4;n++){
-     const gain=Math.min(1,levels[n+1]*.18),light=rearLightTile(n);
-     if(!gain||!rearLightReady(light))continue;
-     mix.globalAlpha=gain;if(n>0&&usesIR(n))mix.filter='hue-rotate(280deg) saturate(1.5)';mix.drawImage(light,(k%6)*640,Math.floor(k/6)*360,640,360,0,0,640,360);mix.filter='none';
+   const baked=deskKey&&deskKey===deskLightKey(rearLightTargets(true))&&deskBank[k];
+   if(baked)cell.drawImage(baked,...rect);
+   else{
+    // Main-light atlas is already exposed at the resting desk's .45 gain.
+    if(levels[0])cell.drawImage(sheet,(j%4)*960,Math.floor(j/4)*540,960,540,...rect);
+    // Compose active camera lights at atlas resolution, then upscale once.
+    // This avoids four full-window additive blits on slower devices.
+    if(levels.slice(1).some(Boolean)){
+     const mix=rearLightContext;mix.globalAlpha=1;mix.globalCompositeOperation='source-over';mix.fillStyle='#000';mix.fillRect(0,0,640,360);
+     mix.globalCompositeOperation='lighter';
+     for(let n=0;n<4;n++){
+      const gain=Math.min(1,levels[n+1]*.18),light=rearLightTile(n);
+      if(!gain||!rearLightReady(light))continue;
+      mix.globalAlpha=gain;if(n>0&&usesIR(n))mix.filter='hue-rotate(280deg) saturate(1.5)';mix.drawImage(light,(k%6)*640,Math.floor(k/6)*360,640,360,0,0,640,360);mix.filter='none';
+     }
+     mix.globalAlpha=1;mix.globalCompositeOperation='source-over';
+     cell.globalCompositeOperation='lighter';cell.drawImage(rearLightMix,...rect);
     }
-    mix.globalAlpha=1;mix.globalCompositeOperation='source-over';
-    cell.globalCompositeOperation='lighter';cell.drawImage(rearLightMix,...rect);
-   }
-   const tile=[(k%6)*640,Math.floor(k/6)*360,640,360];
-   if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearTurn)){
-    cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
-    zWarm(cell,lampImages.rearTurn,...tile,...rect);
+    const tile=[(k%6)*640,Math.floor(k/6)*360,640,360];
+    if(!root.hasAttribute("data-tripped")&&deskLampOn&&lampLoaded(lampImages.rearTurn)){
+     cell.globalAlpha=1;cell.globalCompositeOperation='lighter';
+     zWarm(cell,lampImages.rearTurn,...tile,...rect);
+    }
    }
    photo88(cell,rect,yaw-90,levels);padProject32(cell,rect,yaw-90,levels);
   }
@@ -3232,6 +3382,20 @@ document.addEventListener('keydown',e=>{
  if(rearPlate.complete)rearSchedule();
  view.dataset.rear='side';
 
+ // Keep the high-resolution wall and live camera feeds in separate layers.
+ const wallBase=makeCanvas(canvas.width,canvas.height),wallCtx=wallBase.getContext('2d');
+ // Let the compositor dim the photographed lamp without reblending all four
+ // illumination masks whenever the brightness of Yang changes.
+ const warmOverlay=CSS.supports('mix-blend-mode','plus-lighter')?lampImages.sideWarm:null;
+ if(warmOverlay){
+  warmOverlay.alt='';warmOverlay.draggable=false;
+  warmOverlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:0;pointer-events:none;mix-blend-mode:plus-lighter';
+  canvas.before(warmOverlay);
+ }
+ let lastWarm=-1;
+ wallBase.setAttribute('aria-hidden','true');wallBase.style.pointerEvents='none';(warmOverlay||canvas).before(wallBase);
+ let wallKey='';
+ for(const surface of [wallBase,canvas])surface.addEventListener('contextrestored',()=>{wallKey='';last=0});
  function draw(now){
   if(!opened||document.hidden){frameId=0;return}
   if(rearMode==='back'&&(facing07||busy07)){camLast=0;frameId=requestAnimationFrame(draw);return}
@@ -3244,6 +3408,9 @@ document.addEventListener('keydown',e=>{
    view.dataset.transitioning='true';film.hidden=false;
   }
   if(rearMode==='side'){if(!cameraTick(now))return}else rearTick(now);
+  if(scene.style.visibility==='hidden'&&rearMode!=='back'){
+   last=0;frameId=requestAnimationFrame(draw);return
+  }
   if(!prepared)prepare();
   if(!due)due=now+3400;
   if(now>=due&&motion()){lamp=!lamp;due=now+(lamp?2600+Math.random()*4900:650+Math.random()*1700)}
@@ -3253,25 +3420,47 @@ document.addEventListener('keydown',e=>{
    // После потери контекста браузер возвращает единичную матрицу.
    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-   if(turning||rearMode==='turn')ctx.clearRect(0,0,W,H);
-   else{
-    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-    if(mainOn()&&prepared){ctx.globalAlpha=Math.min(1,pulse78??1);ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1}
-    if(zRun?.tripped&&prepared){
-     ctx.globalAlpha=.115;ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1;
-     for(const box of boxes)ctx.fillRect(...box);
-    }
-
-    if(deskLampOn&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
-   }
-
    const frame=night?(lamp?'irOn':'irOff'):(lamp?'on':'');
    for(let i=0;i<4;i++){
     const target=zRun?.tripped?0:anomaly?(anomaly==="777"?.45:.22):states[i]?(i===0?frame?framePower[frame]:.035:usesIR(i)?.34:[0,.055,.01,.035][i]):0;
     amount[i]+= (target*feedGain78(i)-amount[i])*Math.min(1,dt/180);
     if(amount[i]<.001)amount[i]=0;
-    if(prepared&&amount[i]){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,amount[i]*2.2);ctx.drawImage((!anomaly&&usesIR(i))?green[i]:neutral[i],0,0)}
    }
+   const partial=turning||rearMode==='turn';
+   const warm=partial||!deskLampOn?0:anomaly==='777'?5:zRun?.light??1;
+   const overlay=warmOverlay&&!redMix87?warm:0;
+   if(warmOverlay&&lastWarm!==overlay){
+    lastWarm=overlay;
+    warmOverlay.style.opacity=String(Math.min(1,overlay));
+    warmOverlay.style.filter=overlay>1?'brightness('+overlay+')':'none';
+   }
+   const nextKey=[partial,prepared,mainOn(),pulse78,zRun?.tripped,overlay?0:warm,lampLoaded(lampImages.sideWarm),
+    anomaly,redMix87,...amount.map(v=>Math.round(v*560)),...amount.map((v,i)=>v&&usesIR(i))].join('/');
+   if(nextKey!==wallKey){
+    wallKey=nextKey;
+    const ctx=wallCtx;
+    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    if(partial)ctx.clearRect(0,0,W,H);
+    else{
+     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+     if(mainOn()&&prepared){ctx.globalAlpha=Math.min(1,pulse78??1);ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1}
+     if(zRun?.tripped&&prepared){
+      ctx.globalAlpha=.115;ctx.drawImage(plate,0,0,W,H);ctx.globalAlpha=1;
+      for(const box of boxes)ctx.fillRect(...box);
+     }
+
+     if(warm&&!overlay&&lampLoaded(lampImages.sideWarm)){ctx.globalCompositeOperation='lighter';zWarm(ctx,lampImages.sideWarm,0,0,W,H);ctx.globalCompositeOperation='source-over'}
+    }
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<4;i++)if(prepared&&amount[i]){
+     const [x,y,w,h]=boxes[i],left=Math.max(0,Math.floor(x)-210),top=Math.max(0,Math.floor(y)-166);
+     const tw=Math.min(W,Math.ceil(x+w)+210)-left,th=H-top;
+     ctx.globalAlpha=Math.min(1,amount[i]*2.2);
+     ctx.drawImage((!anomaly&&usesIR(i))?green[i]:neutral[i],left,top,tw,th,left,top,tw,th)
+    }
+   }
+   ctx.clearRect(0,0,W,H);
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
    doorLight();paintReader();
    // Printed lettering follows the same projection as the monitor glass.
@@ -3305,10 +3494,11 @@ document.addEventListener('keydown',e=>{
     else {ctx.globalAlpha=i>=2?(feedNight(i)?.23:i===2?0:.08):.44;ctx.drawImage(grain[noiseIndex],x,y,w,h);ctx.globalAlpha=1;ctx.fillStyle='#a5d6bf';ctx.textAlign='left';ctx.font='8px monospace';ctx.fillText('● CAM 0'+(i+1),x+6,y+11);if(usesIR(i)){ctx.textAlign='right';ctx.fillText('ИК',x+w-6,y+11)}}
     wash74(x,y,w,h,i,now);ctx.restore();
    }
-   if(rushView90?.logo&&!zRun?.tripped)boxes.forEach(([x,y,w,h],i)=>{
-     if(states[i])ctx.drawImage(rushView90.logo.update(),x,y,w,h);
-   });
-   if(!turning&&rearMode==='side')zPad(canvas);
+   if(rushView90?.logo&&!zRun?.tripped&&states.some(Boolean)){
+    const stamp=rushView90.logo.update();
+    for(let i=0;i<4;i++)if(states[i])ctx.drawImage(stamp,...boxes[i]);
+   }
+   if(!partial)zPad(wallBase);
    view.dataset.main=String(mainOn());view.dataset.lamp=String(lamp);view.dataset.night=String(night);view.dataset.power=states.map(Number).join('');
   }
   frameId=requestAnimationFrame(draw);
@@ -3342,7 +3532,10 @@ document.addEventListener('keydown',e=>{
   if(rearMode==='turn')return;
   if(waiting){request++;clearWait();return}
   if(!opened||turnTo===0)return;
-  if(step===0){opened=false;cancelAnimationFrame(frameId);frameId=0;return}
+  if(step===0){
+   cancelAnimationFrame(frameId);turning=false;turnTo=0;
+   view.dataset.transitioning='false';view.dataset.yaw='0.00';finishExit();return
+  }
   startLight=frontLight();startTurn(0);
  }
  // Hover only reveals the unobtrusive mouse-button hint; a click turns.
@@ -3580,7 +3773,7 @@ document.addEventListener('keydown',e=>{
  }
  function gains07(back,light){
   const dark=root.hasAttribute('data-tripped'),heat=dark?0:zRun?.light??Number(deskLampOn);
-  const levels=rearLightTargets();
+  const levels=rearLightTargets(true);
   const desk=back?(dark?0:Math.min(1,levels[0]*.45+(levels[1]+levels[2]+levels[3]+levels[4])*.09)):dark?.105:light;
   const cool=dark?0:Math.min(1,(mainOn()?.84:0)+.16*(levels[1]+levels[2]+levels[3]+levels[4]));
   return [desk,Math.min(.92,cool*.13+heat*(back?.24:.12)),heat];
@@ -3592,7 +3785,7 @@ document.addEventListener('keydown',e=>{
   banks07[n]=[];keys07[n]='';
  }
  function cacheTurns07(){
-  if(failed07||baker07||busy07||turning||rearMode==='turn'||document.hidden||!cameraMotion()||zRun&&!zRun.tripped)return;
+  if(failed07||baker07||deskWorker||busy07||turning||rearMode==='turn'||document.hidden||!cameraMotion()||zRun&&!zRun.tripped)return;
   if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap){failed07=true;return}
   const lit=anomaly==='666'?.65:root.classList.contains('sif-powered')?1:.13;
   for(const n of (isBack07()||facing07&&from07==='back'?[1,0]:[0,1])){
@@ -3709,7 +3902,7 @@ document.addEventListener('keydown',e=>{
     // Даже при повторном клике ждём реального конца движения дверцы и камеры.
     await Promise.allSettled([room07,lid07].flatMap(el=>el.getAnimations().map(anim=>anim.finished)))
    }
-   if(back&&!rearPrepared){await rearPlate.decode().catch(()=>{});prepareRear();if(!rearPrepared)return}
+   if(back&&!rearPrepared){await rearPlate.decode().catch(()=>{});await prepareRear();if(!rearPrepared)return}
    let timeout07;
    const play=hot||decoded&&await Promise.race([decoded,new Promise(r=>{timeout07=setTimeout(()=>r(false),1800)})]);
    clearTimeout(timeout07);
@@ -3796,6 +3989,7 @@ document.addEventListener('keydown',e=>{
   }
  }
  function restoreView44(){
+  wallKey='';
   padCache42=padFrame41=null;padKey32='';padDraw32();
   readerLayers.length=0;
   resumeView44();
@@ -3874,12 +4068,10 @@ function mark110(c,x,y,r){
  disk(-25,7,'#f1efec');disk(25,7,'#060608');c.restore();
 }
 // A single video signal shared by the terminal, the camera bank and the tablet.
-function interference111(){
- const screen=makeCanvas(960,540),out=screen.getContext('2d');
+function renderSignal111(screen,makeCanvas,grain){
+ const out=screen.getContext('2d');
  const disc=makeCanvas(540,540),d=disc.getContext('2d');
  const lines=makeCanvas(960,540),l=lines.getContext('2d');
- const glass=makeCanvas(656,378),base=glass.getContext('2d');
- screen.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:90';
  for(let y=0;y<540;y+=3){
    l.fillStyle='#00081042';l.fillRect(0,y,960,1);
    l.fillStyle='#cefff810';l.fillRect(0,y+1,960,1);
@@ -3888,11 +4080,7 @@ function interference111(){
  halo.addColorStop(0,'#00000000');halo.addColorStop(.38,'#b3eeed66');halo.addColorStop(.53,'#79deda35');halo.addColorStop(1,'#73cdc800');
  const bar=out.createLinearGradient(0,-29,0,9);
  bar.addColorStop(0,'#9bfff000');bar.addColorStop(.75,'#bdffef21');bar.addColorStop(.76,'#00121845');bar.addColorStop(1,'#00121800');
- let frame=-1,padFrame=-1;
- function update(){
-   const n=motion()?Math.floor(mission27.t*60):0;
-   if(frame===n)return screen;
-   frame=n;
+ return n=>{
    const t=n/60,roll=(t*.24+.28)%1*620-40;
    const tear=Math.pow(Math.max(0,Math.sin(t*3.1+.4)),18);
    d.clearRect(0,0,540,540);d.fillStyle=halo;d.fillRect(0,0,540,540);
@@ -3907,16 +4095,24 @@ function interference111(){
    out.clearRect(0,0,960,540);
    // Deflect horizontal strips around a drifting sync fault.
    const fault=270+175*Math.sin(t*1.72);
+   let band=0,offset;
+   out.globalAlpha=.97;
    for(let y=0;y<540;y+=3){
      const dist=y-fault;
      const pull=(5+tear*29)*Math.exp(-Math.abs(dist)*.052)*Math.sin(dist*.52+t*17);
      const shift=4.4*Math.sin(y*.037+t*3)+2*Math.sin(y*.081-t*4.3)+pull+(Math.abs(y-roll)<6?12:0);
      const x=210+Math.round(shift);
-     if(Math.abs(dist)<24||Math.abs(y-roll)<10){
-       out.globalAlpha=.35;out.drawImage(disc,0,y,540,3,x-16-2*pull,y,540,3);
+     const smear=Math.abs(dist)<24||Math.abs(y-roll)<10;
+     if(smear||x!==offset){
+       if(y>band)out.drawImage(disc,0,band,540,y-band,offset,band,540,y-band);
+       band=y;offset=x;
+       if(smear){
+         out.globalAlpha=.35;out.drawImage(disc,0,y,540,3,x-16-2*pull,y,540,3);
+         out.globalAlpha=.97;
+       }
      }
-     out.globalAlpha=.97;out.drawImage(disc,0,y,540,3,x,y,540,3);
    }
+   out.drawImage(disc,0,band,540,540-band,offset,band,540,540-band);
    out.globalAlpha=.78;out.drawImage(grain[(n>>2)%8],0,0,960,540);
    out.globalAlpha=1;out.drawImage(lines,0,0);
    out.save();out.translate(0,roll);out.fillStyle=bar;out.fillRect(0,-29,960,38);
@@ -3928,8 +4124,62 @@ function interference111(){
      out.fillStyle=j%3?'#c2fff437':'#02040970';
      out.fillRect(x,y,12+Math.abs(seed%180),j%6?1:2);
    }
-   return screen
  }
+}
+function signalWorker111(){
+ let draw,canvas;
+ self.onmessage=({data})=>{
+  if(data.noise){
+   canvas=new OffscreenCanvas(960,540);
+   draw=renderSignal111(canvas,(w,h)=>new OffscreenCanvas(w,h),data.noise);
+   postMessage({ready:true});return
+  }
+  draw(data.n);
+  const image=canvas.transferToImageBitmap();
+  postMessage({image,n:data.n},[image])
+ }
+}
+function interference111(){
+ const screen=makeCanvas(960,540),out=screen.getContext('2d');
+ const glass=makeCanvas(656,378),base=glass.getContext('2d');
+ screen.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:90';
+ let frame=-1,padFrame=-1,render,worker,ready=false,pending=false;
+ function stop(){
+  worker?.terminate();worker=null;ready=pending=false
+ }
+ async function start(){
+  if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
+  const source=[mark110,renderSignal111,signalWorker111].map(f=>f.toString()).join('\n')+'\nsignalWorker111()';
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  try{
+   worker=new Worker(url);worker.onerror=stop;
+   worker.onmessage=({data})=>{
+    if(data.ready){ready=true;return}
+    pending=false;
+    try{
+     if(!worker||(!motion()&&data.n!==0))return;
+     out.globalCompositeOperation='copy';out.drawImage(data.image,0,0);
+     out.globalCompositeOperation='source-over';frame=data.n;
+    }finally{data.image.close()}
+   };
+   const noise=await Promise.all(grain.map(g=>createImageBitmap(g)));
+   if(worker)worker.postMessage({noise},noise);else noise.forEach(i=>i.close());
+  }catch{stop()}finally{URL.revokeObjectURL(url)}
+ }
+ function update(){
+  const n=motion()?Math.floor(mission27.t*60):0;
+  if(frame===n||pending)return screen;
+  if(ready){
+   pending=true;worker.postMessage({n});
+  }else if(!worker||frame<0){
+   render??=renderSignal111(screen,makeCanvas,grain);
+   render(n);frame=n;
+  }
+  return screen
+ }
+ screen.addEventListener('contextrestored',()=>{frame=padFrame=-1;render=null});
+ window.addEventListener('pagehide',stop,{once:true});
+ if(motion())start();
  function tablet(c,fresh=false,project=false){
    if(fresh){base.clearRect(0,0,656,378);base.drawImage(c.canvas,92,51,656,378,0,0,656,378)}
    update();
@@ -4189,7 +4439,7 @@ document.addEventListener('start27',()=>{
  const radio=document.createElement('div');radio.id='radio27';radio.hidden=true;document.body.append(radio);
 
  const repairs=document.createElement('div');repairs.id='repairs27';view.append(repairs);
- const repairBtns=m.faults.map((_,i)=>{const b=document.createElement('button');b.onclick=()=>{if(states[i]&&zOffline[channel(i)]<=performance.now())m.repair(i)};repairs.append(b);return b});
+ const repairBtns=m.faults.map((_,i)=>{const b=document.createElement('button');b.onclick=()=>{if(states[i]&&zOffline[channel(i)]<=performance.now()){m.offline[i]=0;m.repair(i)}};repairs.append(b);return b});
  const ask=$('#ask27'),drop=$('#drop27'),folders=Array.from(panel.querySelectorAll('[data-folder]'));
  let volume27=-1,lastModal='',lastTime=performance.now(),radioEnd=0,lastPaint=-1,drag=null;
  function place(i){
@@ -4378,7 +4628,8 @@ document.addEventListener('start27',()=>{
   setText71(drop.querySelector('strong'),m.running?f.label:'Перетащи папку сюда');
   setText71(drop.querySelector('small'),m.running?Math.floor(f.p)+' %  ·  '+Math.floor(f.p*f.count/100)+' / '+f.count:'или нажми на папку');
   }
-  $('.meter27 div').style.width=m.completion+'%';
+  const meter=$('.meter27 div'),percent=m.completion+'%';
+  if(meter.style.width!==percent)meter.style.width=percent;
   setText71($('#info27'),m.saved?'Передача завершена':m.dialog?'Нужно разрешение':m.running?'Идёт передача…':'Готово к приёму');
   setText71($('#sum27'),'Передано '+m.current+' / 3   ·   '+Math.floor(m.completion)+' %');
   const doorLabel=$('#door27 span'),status=m.cooldown?'Остывает · '+m.cooldown+' с':m.doorSeconds?'Закрыта · '+m.doorSeconds+' с':m.door?'Дверь закрыта':'Дверь открыта';if(doorLabel.textContent!==status)setText71(doorLabel,status);
@@ -4404,6 +4655,7 @@ document.addEventListener('start27',()=>{
   });
   if(lastModal!==m.dialog){
    lastModal=m.dialog;ask.hidden=!m.dialog;const first=m.dialog===1;
+   if(m.dialog&&motion()&&ask.animate)ask.animate([{opacity:.55},{opacity:1}],{duration:125,easing:'ease-out'});
    ask.querySelector('h3').textContent=first?'Передача приостановлена':'Контроль учётных записей';
    ask.querySelector('p').textContent=first?'Для переноса файла требуется разрешение администратора.':'Разрешить перенос от имени администратора?';
    ask.querySelector('code').textContent=f.label+' / '+String(Math.floor(f.count*f.p/100)).padStart(5,'0')+'.sif';
@@ -4550,14 +4802,15 @@ document.addEventListener('start27',()=>{
   if(padOn32&&inspect.open&&inspect.classList.contains('tablet32')&&padReading41!==reading41())padUpdate32();
   if(!m.end&&!document.hidden&&m.power&&!host.hidden&&!opened&&!busy07&&!facing07&&!turning){
    const second=Math.ceil(m.life);
-   const animateMap=m.evac<1||m.episode?.combo||m.episode?.flying||m.fusion;
+   const dangerMap=m.episode?.combo||m.episode?.flying||m.fusion;
+   const animateMap=m.evac<1||dangerMap;
    if(m.fusion?.deadline!=null){
     if(now-lastAlarm72>=31){
      dial72??=fusionDial72(alarm72);
      dial72(m.t-m.fusion.contact,m.fusion.deadline-m.t,motion());
      lastAlarm72=now
     }
-   }else if(animateMap?now-lastMap71>=15.5:second!==lastSecond){
+   }else if(animateMap?now-lastMap71>=(dangerMap?15.5:31):second!==lastSecond){
     lastMap71=now;
     map.draw(evacCanvas,m.evac,m.life,m.t,m.episode,floorCanvas,m.fusion,rushView90?.back);
     lastSecond=animateMap?-1:second;
@@ -4671,6 +4924,10 @@ document.addEventListener('sif-power',close);next();d.lastElementChild.focus({pr
 <style>
 #inspect{background:radial-gradient(ellipse,#09131c24,#01050abb);backdrop-filter:blur(7px)}
 #inspect::backdrop{background:#01040555}
+/* Only blur the stationary room. Redrawing the tablet must not resample the entire viewport. */
+#inspect.tablet32{backdrop-filter:none}
+#inspect.tablet32 .padWrap32 canvas{will-change:transform}
+body:has(#inspect.tablet32[open]) #sifWallView .rear-scene{filter:blur(5px)}
 #inspect.return35::backdrop{background:transparent;transition:background .20s}
 #inspect.return35 .card{transition:transform .16s ease-out}
 #inspect.return35[open] nav{filter:opacity(0);transition:filter .08s}
@@ -4782,4 +5039,4 @@ html:is(.sif-room-projection,.at07,.yaw07) #z336Field[data-state=pass]::before{d
 #z336Result[data-blackout]>*{visibility:hidden}
 #z336Result button{background:#10201f;border:1px solid #527673;color:#bcf5dc;padding:.8em;cursor:pointer}
 #z336Result p{margin:0 0 1.4em}
-</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000"></script><script src="intro117.js?v=1000"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=1000"></script></body></html>
+</style><link rel="stylesheet" href="mods.css?v=69"><script src="mods.js?v=1000"></script><script src="mission.js?v=1000b"></script><script src="evac.js?v=1000"></script><script src="sound.js?v=1000"></script><script src="intro117.js?v=1000"></script><script src="blast117.js?v=117"></script><script src="menu.js?v=1000b"></script></body></html>

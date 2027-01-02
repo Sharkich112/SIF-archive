@@ -181,6 +181,13 @@ class Mission {
     const impact=e&&!e.strike?(e.whiteAt&&!e.whiteHit?e.whiteAt:e.due):Infinity;
     first=Math.min(impact,this.openAt)-this.t;
   }
+  // An impact or a fusion can end the shift before the reactor runs out
+  // within the same frame. Advance only to that instant, then recheck life.
+  const deadline=this.episode?.due??this.fusion?.deadline;
+  if(deadline>this.t&&deadline<this.t+dt){
+    const maxRate=this.reactorRate+Math.ceil(dt*this.heatRate/3)*this.factor/100;
+    if(this.life<=dt*maxRate+1e-8)first=Math.min(first,deadline-this.t)
+  }
   if(this.current===2&&this.running&&!this.dialog&&!this.fusion){
     const f=this.active;
     if(f.done===f.points.length)first=Math.min(first,(100-f.p)*f.duration/100+1e-9)
